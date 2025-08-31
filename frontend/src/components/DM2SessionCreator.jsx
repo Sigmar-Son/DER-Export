@@ -200,7 +200,7 @@ const DM2SessionCreator = ({ onNavigate }) => {
                 </Label>
                 <Input
                   id="password"
-                  type="password"
+                  type="text"
                   value={formData.password}
                   onChange={(e) => handleInputChange('password', e.target.value)}
                   className="bg-slate-700 border-slate-600 text-slate-100 mt-1"
