@@ -41,7 +41,7 @@ const Home = () => {
   }
   
   if (currentView === 'dice-roller') {
-    return <DiceRoller onNavigate={handleNavigation} sessionData={navigationData} />;
+    return <DiceRoller onNavigate={handleNavigation} sessionData={navigationData?.sessionData} />;
   }
 
   return <DMSessionManager onNavigate={handleNavigation} />;
