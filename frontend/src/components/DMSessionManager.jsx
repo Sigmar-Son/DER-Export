@@ -168,6 +168,9 @@ const DMSessionManager = ({ onNavigate, sessionData }) => {
                     className="bg-slate-700 border-slate-600 text-slate-100 mt-1"
                     placeholder="Session-Passwort"
                   />
+                  <p className="text-slate-400 text-xs mt-1">
+                    Aktuelles Passwort: {sessionToDelete?.password}
+                  </p>
                 </div>
               ) : (
                 <p className="text-slate-400 text-sm italic">
