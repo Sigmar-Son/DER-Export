@@ -292,7 +292,7 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
           </Card>
 
           {/* Results */}
-          <Card className="lg:col-span-2">
+          <Card className="lg:col-span-2 bg-amber-100/90 border-2 border-yellow-400 shadow-2xl overflow-hidden">
             {currentResult ? (
               <div className={`p-8 rounded-lg border-2 ${getBackgroundColor(currentResult.w12Final)} relative`}>
                 {/* User Info - Top Left */}
