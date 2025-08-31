@@ -383,14 +383,14 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
                       <div key={result.id || idx} className={`p-3 rounded border ${getBackgroundColor(result.w12Final)} opacity-${100 - (idx * 20)}`}>
                         <div className="flex justify-between items-center text-sm">
                           <div>
-                            <span className="font-semibold">
+                            <span className="font-semibold text-red-800">
                               {result.rolledBy || 'Dungeonmaster'}
                             </span>
                           </div>
-                          <div className="flex gap-4">
+                          <div className="flex gap-4 text-red-800">
                             <span>Endergebnis: <strong>{result.total}</strong></span>
                             <span>Qualität: <strong>{result.qualityLevel}</strong></span>
-                            {result.isCritical && <span className="text-red-600 font-bold">Kritisch!</span>}
+                            {result.isCritical && <span className="text-red-700 font-bold">Kritisch!</span>}
                           </div>
                         </div>
                       </div>
