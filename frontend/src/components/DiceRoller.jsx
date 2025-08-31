@@ -384,13 +384,13 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
                         Ihr Wurf
                       </Badge>
                     </div>
-              <div className={`p-8 rounded-lg border-2 ${getBackgroundColor(currentResult.w12Final)} relative`}>
-                {/* User Info - Top Left */}
-                {currentResult.rolledBy && (
-                  <div className="absolute top-4 left-4 text-sm text-red-800 bg-amber-100/90 px-3 py-1 rounded-md border border-amber-300">
-                    {currentResult.rolledBy}
-                  </div>
-                )}
+                    <div className={`p-8 rounded-lg border-2 ${getBackgroundColor(currentResult.w12Final)} relative`}>
+                      {/* User Info - Top Left */}
+                      {currentResult.rolledBy && (
+                        <div className="absolute top-4 left-4 text-sm text-red-800 bg-amber-100/90 px-3 py-1 rounded-md border border-amber-300">
+                          {currentResult.rolledBy}
+                        </div>
+                      )}
                 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
                   {/* Quality Level - Left */}
