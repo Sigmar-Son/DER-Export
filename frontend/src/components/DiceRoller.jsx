@@ -88,9 +88,9 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
   };
 
   const getBackgroundColor = (w12Result) => {
-    if (isDesperate && w12Result === 0) return 'bg-red-100 border-red-300';
-    if (w12Result === 11) return 'bg-emerald-100 border-emerald-300';
-    return 'bg-amber-50 border-amber-200';
+    if (isDesperate && w12Result === 0) return 'bg-red-200 border-red-400';
+    if (w12Result === 11) return 'bg-amber-200 border-amber-400';
+    return 'bg-amber-100 border-amber-300';
   };
 
   const renderDiceResult = (value, isIgnored = false) => {
