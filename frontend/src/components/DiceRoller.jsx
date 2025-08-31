@@ -298,8 +298,15 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
           {/* Results */}
           <Card className="lg:col-span-2">
             {currentResult ? (
-              <div className={`p-6 rounded-lg border-2 ${getBackgroundColor(currentResult.w12Final)}`}>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className={`p-8 rounded-lg border-2 ${getBackgroundColor(currentResult.w12Final)} relative`}>
+                {/* User Info - Top Left */}
+                {currentResult.rolledBy && (
+                  <div className="absolute top-4 left-4 text-sm text-slate-600 bg-white/80 px-3 py-1 rounded-md">
+                    Gewürfelt von: {currentResult.rolledBy}
+                  </div>
+                )}
+                
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
                   {/* Quality Level - Left */}
                   <div className="text-center">
                     <h3 className="font-bold text-slate-700 mb-2">Qualitätsstufe</h3>
@@ -317,11 +324,6 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
                     {currentResult.isCritical && (
                       <div className="text-lg font-bold text-red-600 animate-pulse">
                         Kritischer Treffer!
-                      </div>
-                    )}
-                    {currentResult.rolledBy && (
-                      <div className="text-xs text-slate-600 mt-2">
-                        Gewürfelt von: {currentResult.rolledBy}
                       </div>
                     )}
                   </div>
