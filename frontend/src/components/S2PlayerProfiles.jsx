@@ -35,9 +35,18 @@ const S2PlayerProfiles = ({ onNavigate }) => {
 
   const handleDeleteProfile = (profile, e) => {
     e.stopPropagation(); // Verhindert die Auswahl beim Löschen
-    // TODO: Echte Löschung implementieren
-    console.log("Profil löschen:", profile);
-    // Hier würde normalerweise eine Bestätigung und API-Call kommen
+    
+    if (window.confirm(`Möchten Sie das Profil "${profile.ingameName || profile.name}" wirklich löschen?`)) {
+      // Profil aus LocalStorage entfernen
+      const updatedProfiles = existingProfiles.filter(p => p.id !== profile.id);
+      localStorage.setItem(`profiles_${sessionId}`, JSON.stringify(updatedProfiles));
+      setExistingProfiles(updatedProfiles);
+      
+      toast({
+        title: "Profil gelöscht",
+        description: `Profil "${profile.ingameName || profile.name}" wurde gelöscht`,
+      });
+    }
   };
 
   const handleCreateNewProfile = () => {
