@@ -37,12 +37,7 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
     };
   }, []);
 
-  // Debug-Funktion
-  const addDebugInfo = (message) => {
-    const timestamp = new Date().toLocaleTimeString();
-    setDebugInfo(prev => [...prev.slice(-4), `${timestamp}: ${message}`]);
-    console.log(`🐛 DEBUG: ${message}`);
-  };
+
 
   // Real-time Session Setup
   const setupRealTimeSession = () => {
