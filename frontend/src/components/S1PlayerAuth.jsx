@@ -40,8 +40,9 @@ const S1PlayerAuth = () => {
   };
 
   const handleProfileEditor = () => {
-    // Navigation to profile editor will be implemented
-    console.log("Navigating to profile editor...");
+    // Navigation zu S2 - Profil-Auswahl
+    console.log("Navigating to S2 - Player Profiles...");
+    window.location.href = `/s2/${sessionId}`;
   };
 
   return (
