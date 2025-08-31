@@ -40,14 +40,7 @@ const S2PlayerProfiles = ({ onNavigate }) => {
   const handleCreateNewProfile = () => {
     console.log("Neues Profil erstellen");
     // Navigation zum Profileditor (S2.1)
-    if (onNavigate) {
-      onNavigate('player-profile-editor', { 
-        sessionData: {
-          sessionId,
-          role: 'player'
-        }
-      });
-    }
+    window.location.href = `/s21/${sessionId}`;
   };
 
   const handleBackToS1 = () => {
