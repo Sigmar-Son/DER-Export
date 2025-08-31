@@ -193,7 +193,7 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Controls */}
-          <Card className="bg-slate-800/50 border-slate-600 backdrop-blur-sm">
+          <Card className="bg-amber-50/80 border-amber-300 backdrop-blur-sm shadow-lg">
             <CardHeader>
               <CardTitle className="text-amber-100 flex items-center gap-2">
                 <Dice6 className="w-5 h-5" />
