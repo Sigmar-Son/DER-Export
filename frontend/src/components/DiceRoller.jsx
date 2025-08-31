@@ -320,6 +320,11 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
                         Kritischer Treffer!
                       </div>
                     )}
+                    {currentResult.rolledBy && (
+                      <div className="text-xs text-slate-600 mt-2">
+                        Gewürfelt von: {currentResult.rolledBy}
+                      </div>
+                    )}
                   </div>
 
                   {/* Dice Details - Right */}
