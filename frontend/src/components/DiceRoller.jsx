@@ -374,7 +374,16 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
 
           {/* Results */}
           <Card className="lg:col-span-2 bg-amber-100/90 border-2 border-yellow-400 shadow-2xl overflow-hidden">
-            {currentResult ? (
+            {(currentResult || sharedCurrentResult) ? (
+              <div className="space-y-4">
+                {/* Own Result */}
+                {currentResult && (
+                  <div className="relative">
+                    <div className="absolute top-2 right-2">
+                      <Badge className="bg-green-200 border-green-400 text-green-800 text-xs">
+                        Ihr Wurf
+                      </Badge>
+                    </div>
               <div className={`p-8 rounded-lg border-2 ${getBackgroundColor(currentResult.w12Final)} relative`}>
                 {/* User Info - Top Left */}
                 {currentResult.rolledBy && (
