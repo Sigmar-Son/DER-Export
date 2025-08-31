@@ -351,9 +351,19 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
                 </div>
               </div>
             ) : (
-              <div className="p-12 text-center text-red-600 bg-amber-50/50 rounded-lg border border-amber-200">
-                <Dice1 className="w-16 h-16 mx-auto mb-4 opacity-50" />
-                <p>Klicken Sie auf "Würfeln" um zu beginnen</p>
+              <div className="p-12 text-center bg-gradient-to-br from-amber-100 via-amber-50 to-yellow-100">
+                <div className="relative">
+                  {/* Middle-earth decorative elements */}
+                  <div className="absolute -top-4 -left-4 w-8 h-8 border-2 border-amber-400 rotate-45 opacity-30"></div>
+                  <div className="absolute -top-4 -right-4 w-8 h-8 border-2 border-amber-400 rotate-45 opacity-30"></div>
+                  <div className="absolute -bottom-4 -left-4 w-8 h-8 border-2 border-amber-400 rotate-45 opacity-30"></div>
+                  <div className="absolute -bottom-4 -right-4 w-8 h-8 border-2 border-amber-400 rotate-45 opacity-30"></div>
+                  
+                  <Dice1 className="w-16 h-16 mx-auto mb-4 text-amber-600 opacity-70" />
+                  <p className="text-amber-800 italic" style={{ fontFamily: '"Cinzel", serif' }}>
+                    "Der Würfel ist bereit für Ihr Abenteuer..."
+                  </p>
+                </div>
               </div>
             )}
           </Card>
