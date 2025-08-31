@@ -66,6 +66,7 @@ function App() {
           <Route path="/s1" element={<S1PlayerAuth />} />
           <Route path="/join/:sessionId" element={<S1PlayerAuth />} />
           <Route path="/s2/:sessionId" element={<S2PlayerProfiles />} />
+          <Route path="/s21/:sessionId" element={<S21PlayerProfileEditor />} />
         </Routes>
       </BrowserRouter>
       <Toaster />
