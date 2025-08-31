@@ -343,7 +343,7 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
 
                     {currentResult.d6Rolls.length > 0 && (
                       <div>
-                        <h4 className="font-semibold text-slate-700 mb-2">Erfolgswürfel (W6)</h4>
+                        <h4 className="font-semibold text-red-800 mb-2">Erfolgswürfel (W6)</h4>
                         {renderSortedDice(
                           currentResult.d6Rolls, 
                           currentResult.d6Ignored, 
