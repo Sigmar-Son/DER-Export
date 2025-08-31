@@ -27,10 +27,79 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
     console.log("DiceRoller received sessionData:", sessionData);
   }, [sessionData]);
 
-  // Historie beim Komponenten-Mount laden
+  // Historie beim Komponenten-Mount laden und Real-time Setup
   useEffect(() => {
     loadHistory();
+    setupRealTimeSharing();
+    
+    return () => {
+      // Cleanup
+      console.log("🧹 DiceRoller unmounting - cleaning up");
+    };
   }, []);
+
+  // Real-time Sharing Setup
+  const setupRealTimeSharing = () => {
+    if (!sessionData?.sessionId) {
+      console.log("⚠️ No session ID - skipping real-time setup");
+      return;
+    }
+    
+    console.log("🔄 Setting up real-time sharing for session:", sessionData.sessionId);
+    
+    // Polling für shared current result
+    const interval = setInterval(() => {
+      loadSharedCurrentResult();
+    }, 2000);
+    
+    return () => {
+      console.log("🛑 Clearing real-time interval");
+      clearInterval(interval);
+    };
+  };
+
+  const loadSharedCurrentResult = () => {
+    if (!sessionData?.sessionId) return;
+    
+    const currentResultKey = `current_result_${sessionData.sessionId}`;
+    const storedResult = localStorage.getItem(currentResultKey);
+    
+    if (storedResult) {
+      try {
+        const parsedResult = JSON.parse(storedResult);
+        const currentUserId = sessionData.role === 'dm' 
+          ? `dm_${sessionData.dmName}` 
+          : `player_${sessionData.playerName}`;
+        
+        // Nur anzeigen wenn es nicht das eigene Ergebnis ist
+        if (parsedResult.userId !== currentUserId) {
+          setSharedCurrentResult(parsedResult);
+          console.log("🔄 Loaded shared result from:", parsedResult.rolledBy);
+        }
+      } catch (e) {
+        console.error("❌ Error parsing shared result:", e);
+      }
+    }
+  };
+
+  const shareCurrentResult = (result) => {
+    if (!sessionData?.sessionId) return;
+    
+    const currentResultKey = `current_result_${sessionData.sessionId}`;
+    const currentUserId = sessionData.role === 'dm' 
+      ? `dm_${sessionData.dmName}` 
+      : `player_${sessionData.playerName}`;
+    
+    const sharedResult = {
+      ...result,
+      userId: currentUserId,
+      sharedAt: Date.now(),
+      sessionId: sessionData.sessionId
+    };
+    
+    localStorage.setItem(currentResultKey, JSON.stringify(sharedResult));
+    console.log("📤 Shared current result for other users");
+  };
 
   const loadHistory = async () => {
     setIsLoadingHistory(true);
