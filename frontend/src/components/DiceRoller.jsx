@@ -114,7 +114,7 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
       const result = await DiceService.rollDice(config);
       
       setCurrentResult(result);
-      addDebugInfo(`🎲 Würfel geworfen: ${result.total} (${result.rolledBy})`);
+      console.log("🎲 Würfel geworfen:", result.total, "von", result.rolledBy);
       
       // Historie neu laden
       await loadHistory();
