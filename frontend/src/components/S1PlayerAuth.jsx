@@ -25,6 +25,10 @@ const S1PlayerAuth = () => {
     }
   }, [sessionId]);
 
+  // Determine if password input should be shown
+  const isTestSession = sessionId && sessionId.includes('test-');
+  const shouldShowPasswordInput = !isTestSession;
+
   // Gates of Moria Bild vom User - lokal gespeichert
   const backgroundImageUrl = "/images/moria-gates.jpg";
 
