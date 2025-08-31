@@ -52,7 +52,7 @@ const DMSessionManager = ({ onNavigate, sessionData }) => {
   const confirmDeleteSession = () => {
     if (!sessionToDelete) return;
     
-    // Check password (test sessions have no password protection)
+    // Check password - compare with actual session password
     if (sessionToDelete.hasPassword && deletePassword !== sessionToDelete.password) {
       alert('Falsches Passwort!');
       return;
