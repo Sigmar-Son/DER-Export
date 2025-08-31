@@ -21,6 +21,11 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
   const [isRolling, setIsRolling] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
 
+  // Debug session data
+  useEffect(() => {
+    console.log("DiceRoller received sessionData:", sessionData);
+  }, [sessionData]);
+
   // Historie beim Komponenten-Mount laden
   useEffect(() => {
     loadHistory();
