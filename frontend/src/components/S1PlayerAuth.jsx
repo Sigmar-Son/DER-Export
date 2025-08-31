@@ -214,6 +214,11 @@ const S1PlayerAuth = () => {
         <span style={{ fontFamily: '"Cinzel", serif' }}>S1</span>
         <span style={{ fontFamily: '"Cinzel", serif' }}>Tor der Gefährten</span>
       </div>
+      
+      {/* Copyright notice */}
+      <div className="absolute bottom-1 right-4 text-blue-300/30 text-xs">
+        <span style={{ fontFamily: '"Cinzel", serif' }}>© Bildrechte beim Urheber</span>
+      </div>
     </div>
   );
 };
