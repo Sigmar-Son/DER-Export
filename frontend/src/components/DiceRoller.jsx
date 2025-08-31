@@ -159,22 +159,19 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
           <div className="flex justify-center mb-6">
             <Badge className="bg-slate-700/80 border-slate-500 text-slate-200 px-4 py-2 text-sm backdrop-blur-sm">
               <User className="w-4 h-4 mr-2" />
-              {sessionData.role === 'dm' ? (
-                <>
-                  <span className="font-bold">Dungeonmaster</span>
-                  <span className="ml-2">{sessionData.dmName}</span>
-                </>
-              ) : (
-                <>
-                  <span className="font-bold">Spieler</span>
-                  <span className="ml-2">{sessionData.playerName}</span>
-                </>
-              )}
-              {sessionData.partyName && (
-                <span className="ml-3 text-slate-400 border-l border-slate-500 pl-3">
-                  {sessionData.partyName}
-                </span>
-              )}
+              <div className="flex flex-col items-center">
+                {sessionData.role === 'dm' ? (
+                  <>
+                    <span className="font-bold">Dungeonmaster</span>
+                    <span className="text-xs text-slate-300">{sessionData.dmName}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="font-bold">Spieler</span>
+                    <span className="text-xs text-slate-300">{sessionData.playerName}</span>
+                  </>
+                )}
+              </div>
             </Badge>
           </div>
         )}
@@ -182,7 +179,7 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-amber-100 mb-2 font-serif">
-            Der Eine Ring - Würfeltool
+            {sessionData?.partyName || "Der Eine Ring - Würfeltool"}
           </h1>
           <p className="text-emerald-200 italic">Zweite Edition</p>
         </div>
