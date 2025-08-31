@@ -9,7 +9,7 @@ import { Dice1, Dice6, Crown, Sword, Shield, Eye, Loader2 } from 'lucide-react';
 import { DiceService } from '../services/diceService';
 import { toast } from '../hooks/use-toast';
 
-const DiceRoller = () => {
+const DiceRoller = ({ onNavigate, sessionData }) => {
   const [numD6, setNumD6] = useState(2);
   const [isPreferred, setIsPreferred] = useState(false);
   const [isDisadvantaged, setIsDisadvantaged] = useState(false);
