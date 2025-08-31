@@ -1,0 +1,248 @@
+import React, { useState } from 'react';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
+import { Checkbox } from './ui/checkbox';
+import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Separator } from './ui/separator';
+import { Dice1, Dice6, Crown, Sword, Shield, Eye } from 'lucide-react';
+import { mockRoll } from '../utils/mockData';
+
+const DiceRoller = () => {
+  const [numD6, setNumD6] = useState(2);
+  const [isPreferred, setIsPreferred] = useState(false);
+  const [isDisadvantaged, setIsDisadvantaged] = useState(false);
+  const [isDesperate, setIsDesperate] = useState(false);
+  const [isExhausted, setIsExhausted] = useState(false);
+  const [currentResult, setCurrentResult] = useState(null);
+  const [history, setHistory] = useState([]);
+
+  const handleRoll = () => {
+    const result = mockRoll(numD6, { isPreferred, isDisadvantaged, isDesperate, isExhausted });
+    
+    setCurrentResult(result);
+    setHistory(prev => [result, ...prev.slice(0, 2)]);
+  };
+
+  const getBackgroundColor = (w12Result) => {
+    if (isDesperate && w12Result === 0) return 'bg-red-100 border-red-300';
+    if (w12Result === 11) return 'bg-emerald-100 border-emerald-300';
+    return 'bg-amber-50 border-amber-200';
+  };
+
+  const renderDiceResult = (value, isIgnored = false, isHighlighted = false) => {
+    const baseClasses = "inline-flex items-center justify-center w-8 h-8 rounded border-2 font-bold text-sm";
+    const colorClasses = isHighlighted 
+      ? "bg-amber-200 border-amber-400 text-amber-900" 
+      : "bg-slate-100 border-slate-300 text-slate-700";
+    
+    return (
+      <span className={`${baseClasses} ${colorClasses} ${isIgnored ? 'line-through text-red-500' : ''}`}>
+        {value}
+      </span>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-emerald-900 p-6">
+      <div className="max-w-4xl mx-auto">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold text-amber-100 mb-2 font-serif">
+            Der Eine Ring - Würfeltool
+          </h1>
+          <p className="text-emerald-200 italic">Zweite Edition</p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Controls */}
+          <Card className="bg-slate-800/50 border-slate-600 backdrop-blur-sm">
+            <CardHeader>
+              <CardTitle className="text-amber-100 flex items-center gap-2">
+                <Dice6 className="w-5 h-5" />
+                Würfelkonfiguration
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <Label htmlFor="numD6" className="text-slate-200">Anzahl W6-Würfel (max. 12)</Label>
+                <Input
+                  id="numD6"
+                  type="number"
+                  min="0"
+                  max="12"
+                  value={numD6}
+                  onChange={(e) => setNumD6(Math.max(0, Math.min(12, parseInt(e.target.value) || 0)))}
+                  className="bg-slate-700 border-slate-600 text-slate-100 mt-1"
+                />
+              </div>
+
+              <Separator className="bg-slate-600" />
+
+              <div className="space-y-3">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="preferred"
+                    checked={isPreferred}
+                    onCheckedChange={(checked) => {
+                      setIsPreferred(checked);
+                      if (checked) setIsDisadvantaged(false);
+                    }}
+                    className="border-slate-500"
+                  />
+                  <Label htmlFor="preferred" className="text-slate-200 flex items-center gap-2">
+                    <Crown className="w-4 h-4 text-amber-400" />
+                    Bevorzugter Wurf
+                  </Label>
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="disadvantaged"
+                    checked={isDisadvantaged}
+                    onCheckedChange={(checked) => {
+                      setIsDisadvantaged(checked);
+                      if (checked) setIsPreferred(false);
+                    }}
+                    className="border-slate-500"
+                  />
+                  <Label htmlFor="disadvantaged" className="text-slate-200 flex items-center gap-2">
+                    <Shield className="w-4 h-4 text-slate-400" />
+                    Benachteiligter Wurf
+                  </Label>
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="desperate"
+                    checked={isDesperate}
+                    onCheckedChange={setIsDesperate}
+                    className="border-slate-500"
+                  />
+                  <Label htmlFor="desperate" className="text-slate-200 flex items-center gap-2">
+                    <Sword className="w-4 h-4 text-red-400" />
+                    Verzweifelt
+                  </Label>
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="exhausted"
+                    checked={isExhausted}
+                    onCheckedChange={setIsExhausted}
+                    className="border-slate-500"
+                  />
+                  <Label htmlFor="exhausted" className="text-slate-200 flex items-center gap-2">
+                    <Eye className="w-4 h-4 text-purple-400" />
+                    Erschöpft
+                  </Label>
+                </div>
+              </div>
+
+              <Button 
+                onClick={handleRoll}
+                className="w-full bg-amber-600 hover:bg-amber-700 text-amber-50 font-bold py-3"
+              >
+                <Dice1 className="w-5 h-5 mr-2" />
+                Würfeln
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Results */}
+          <Card className="lg:col-span-2">
+            {currentResult ? (
+              <div className={`p-6 rounded-lg border-2 ${getBackgroundColor(currentResult.w12Final)}`}>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {/* Quality Level - Left */}
+                  <div className="text-center">
+                    <h3 className="font-bold text-slate-700 mb-2">Qualitätsstufe</h3>
+                    <div className="text-4xl font-bold text-emerald-700">
+                      {currentResult.qualityLevel}
+                    </div>
+                  </div>
+
+                  {/* Final Result - Center */}
+                  <div className="text-center">
+                    <h3 className="font-bold text-slate-700 mb-2">Endergebnis</h3>
+                    <div className="text-5xl font-bold text-slate-800 mb-2">
+                      {currentResult.total}
+                    </div>
+                    {currentResult.isCritical && (
+                      <div className="text-lg font-bold text-red-600 animate-pulse">
+                        Kritischer Treffer!
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Dice Details - Right */}
+                  <div className="space-y-4">
+                    <div>
+                      <h4 className="font-semibold text-slate-700 mb-2">Heldenwürfel (W12)</h4>
+                      <div className="flex gap-1 flex-wrap">
+                        {currentResult.w12Rolls.map((roll, idx) => 
+                          renderDiceResult(
+                            roll, 
+                            currentResult.w12Ignored && currentResult.w12Ignored.includes(roll),
+                            roll === currentResult.w12Final
+                          )
+                        )}
+                      </div>
+                    </div>
+
+                    {currentResult.d6Rolls.length > 0 && (
+                      <div>
+                        <h4 className="font-semibold text-slate-700 mb-2">Erfolgswürfel (W6)</h4>
+                        <div className="flex gap-1 flex-wrap">
+                          {currentResult.d6Rolls.map((roll, idx) => 
+                            renderDiceResult(
+                              roll, 
+                              currentResult.d6Ignored && currentResult.d6Ignored.includes(roll),
+                              false
+                            )
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="p-12 text-center text-slate-500">
+                <Dice1 className="w-16 h-16 mx-auto mb-4 opacity-50" />
+                <p>Klicken Sie auf "Würfeln" um zu beginnen</p>
+              </div>
+            )}
+          </Card>
+
+          {/* History */}
+          {history.length > 0 && (
+            <Card className="lg:col-span-3 bg-slate-800/30 border-slate-600">
+              <CardHeader>
+                <CardTitle className="text-amber-100">Würfelhistorie</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {history.map((result, idx) => (
+                    <div key={idx} className={`p-3 rounded border ${getBackgroundColor(result.w12Final)} opacity-${100 - (idx * 20)}`}>
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="font-semibold">Wurf #{history.length - idx}</span>
+                        <div className="flex gap-4">
+                          <span>Endergebnis: <strong>{result.total}</strong></span>
+                          <span>Qualität: <strong>{result.qualityLevel}</strong></span>
+                          {result.isCritical && <span className="text-red-600 font-bold">Kritisch!</span>}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default DiceRoller;

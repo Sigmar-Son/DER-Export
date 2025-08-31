@@ -32,3 +32,12 @@
         transform: rotate(360deg);
     }
 }
+
+/* Custom styles for Middle-earth theme */
+body {
+    font-family: 'Georgia', 'Times New Roman', serif;
+}
+
+.font-serif {
+    font-family: 'Georgia', 'Times New Roman', serif;
+}
