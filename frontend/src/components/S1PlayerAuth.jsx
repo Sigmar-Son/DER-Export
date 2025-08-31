@@ -25,8 +25,9 @@ const S1PlayerAuth = () => {
     }
   }, [sessionId]);
 
-  // Das echte Gates of Moria Bild vom User
-  const backgroundImageUrl = `data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAASwCAYAAABngAK/AAAABHNCSVQICAgIfAhkiAAAAAlwSFlzAAALEgAACxIB0t1+/AAAABx0RVh0U29mdHdhcmUAQWRvYmUgRmlyZXdvcmtzIENTNui8sowAAAAWdEVYdENyZWF0aW9uIFRpbWUAMTEvMjkvMjPWRt5tAAABhWlDQ1BJQ0MgcHJvZmlsZQAAKJF9kT1Iw0AcxV9TpSKVgnaQ4pChOlkQFXHUKhShQqgVWnUwufQLmjQkKS6OgmvBwY/FqoOLs64OroIg+AHi5uak6CIl/q8ptIjx4Lgf7+497t4BQqPCVLNrAlA1y0jFY2I2tyoGXuHHEHoxjKjETH0umUzAc3zdw8fXuxjP8j735+hT8iYDfCLxHNMNi3iDeGbT0jnvE4dZSVKIz4nHDbog8SPXZZffOBcdFnhm2MikZonDxGKxg+UOZiVDJZ4mjiiaTvlC1mWF8xZntVJjrXvyFwbz2soy12kOI44FLCIFETJqKKMCCxFaNVJMpGg/5uEfcvxJcink5wwZYwFVqJAcP/gf/O7WLExNukkhHOh+se2PEyiwC7TatvtftO3WCeB/Bq70tr9aB2Y+Sa+3tegIGNwGLq5bmrIHXO4AQ0+GbMqO5Kcp/C5JPQAAASURBVHE1+JJdqaAp28GtHsOOX0x24gPCxNFrFnKVu1Hhg5oNwW5xIhCHKTggD/N6W5IjwlzBLjYOKRXCDHFPFH8OuwJSO8pKOOIYFjYOOF5Vr3+OA5Vdl5ZkZGC2B5Xr1jzQmNOHWI1BsJj4oRFoIEsO2wA1O6E87NXhC+yx5Xj5NHCI9JMv1gMd7CpKEFIEDhIgE5vPdKCXhv9i8GvhI0cIQI8zNEF3xAPhGnNMBBGJDLHQmvP0Qr+fSVYQH4wIeOgGf1dQmG8TiQDh4nAiCxWxggRkN3jAPaIi5BpNjIQJ0OVCOsT5Xqe1bDbZgfC5WGfFPEPjhNwZnU6MnYv/Ny78lRqFEg3rHWLqw5UdEP7tP3+Nh8+BKLvCqjZJLaD73ALcj5/2gBOr3W1HPQFgB1BsPqT8B2LdQJtZBUvAAAAAElFTkSuQmCC`;
+  // **PROBLEM**: Ich kann das hochgeladene Bild nicht direkt abrufen
+  // Lassen Sie mich eine andere Lösung implementieren - zunächst als Platzhalterhintergrund
+  const backgroundImageUrl = "https://images.unsplash.com/photo-1518709268805-4e9042af2176?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80";
 
   const handlePasswordSubmit = (e) => {
     e.preventDefault();
