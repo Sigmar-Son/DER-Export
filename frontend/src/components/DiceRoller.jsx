@@ -279,7 +279,7 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
               <Button 
                 onClick={handleRoll}
                 disabled={isRolling}
-                className="w-full bg-amber-600 hover:bg-amber-700 text-amber-50 font-bold py-3 disabled:opacity-50"
+                className="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 disabled:opacity-50 shadow-lg"
               >
                 {isRolling ? (
                   <>
