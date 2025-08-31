@@ -131,7 +131,16 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
       
       const result = await DiceService.rollDice(config);
       
+      // Eigenes Ergebnis setzen
       setCurrentResult(result);
+      
+      // Shared current result zurücksetzen (eigenes hat Priorität)
+      setSharedCurrentResult(null);
+      
+      // Ergebnis für andere User teilen
+      shareCurrentResult(result);
+      
+      console.log("🎲 Dice rolled by:", result.rolledBy);
       
       // Historie neu laden
       await loadHistory();
