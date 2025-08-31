@@ -164,18 +164,19 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
         {/* User Session Badge */}
         {sessionData && (
           <div className="flex justify-center mb-6">
-            <Badge className="bg-slate-700/80 border-slate-500 text-slate-200 px-4 py-2 text-sm backdrop-blur-sm">
+            <Badge className="bg-amber-100/90 border-amber-400 text-amber-900 px-6 py-3 text-sm backdrop-blur-sm shadow-lg">
               <User className="w-4 h-4 mr-2" />
-              <div className="flex flex-col items-center">
+              <div className="flex flex-col items-center text-center">
                 {sessionData.role === 'dm' ? (
                   <>
-                    <span className="font-bold">Dungeonmaster</span>
-                    <span className="text-xs text-slate-300">{sessionData.dmName}</span>
+                    <span className="font-bold text-amber-900">Dungeonmaster</span>
+                    <span className="text-xs text-amber-700">{sessionData.dmName}</span>
                   </>
                 ) : (
                   <>
-                    <span className="font-bold">Spieler</span>
-                    <span className="text-xs text-slate-300">{sessionData.playerName}</span>
+                    <span className="font-bold text-amber-900">{sessionData.playerName}</span>
+                    <span className="text-xs text-amber-700">{sessionData.culture}</span>
+                    <span className="text-xs text-amber-600">{sessionData.realName}</span>
                   </>
                 )}
               </div>
