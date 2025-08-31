@@ -48,15 +48,10 @@ const DMSessionManager = ({ onNavigate, sessionData }) => {
       setIsJoinDialogOpen(true);
       setJoinPassword('');
     } else {
-      // Test session without password - direct access
+      // Test session without password - navigate to DM 2.1
       console.log("Joining session without password:", session.name);
-      // TODO: Navigate to session/dice tool
-      onNavigate('dice-roller', {
-        sessionData: {
-          partyName: session.name,
-          dmName: 'Test DM', // Placeholder for existing sessions
-          role: 'dm'
-        }
+      onNavigate('dm-session-info', {
+        sessionData: session
       });
     }
   };
