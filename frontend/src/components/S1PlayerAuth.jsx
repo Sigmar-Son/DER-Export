@@ -47,9 +47,10 @@ const S1PlayerAuth = () => {
         className="flex-1 relative min-h-[75vh]"
         style={{
           backgroundImage: `url(${backgroundImageUrl})`,
-          backgroundSize: 'cover',
+          backgroundSize: 'contain',
           backgroundPosition: 'center',
-          backgroundRepeat: 'no-repeat'
+          backgroundRepeat: 'no-repeat',
+          backgroundColor: '#1e293b' // Fallback background color
         }}
       >
         {/* Mystical overlay with subtle blue tint */}
