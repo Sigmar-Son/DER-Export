@@ -142,9 +142,8 @@ const S21PlayerProfileEditor = ({ onNavigate }) => {
         description: `Charakter "${formData.ingameName}" wurde erstellt`,
       });
 
-      // Navigation zum Dice Tool mit Spieler-Kontext
-      // Da wir im Routing-System sind, navigieren wir direkt zur Home-Seite mit Dice-Roller
-      window.location.href = `/?dice-roller&sessionId=${sessionId}&playerName=${encodeURIComponent(formData.ingameName)}&role=player&culture=${encodeURIComponent(formData.culture)}&realName=${encodeURIComponent(formData.realName)}`;
+      // Navigation zur gemeinsamen Session-URL
+      window.location.href = `/session/${sessionId}?playerName=${encodeURIComponent(formData.ingameName)}&role=player&culture=${encodeURIComponent(formData.culture)}&realName=${encodeURIComponent(formData.realName)}`;
 
     } catch (error) {
       toast({
