@@ -16,6 +16,12 @@ const S1PlayerAuth = () => {
       console.log("Session ID aus URL:", sessionId);
       // TODO: Hier später Session-Daten vom Backend laden
       setSessionData({ sessionId });
+      
+      // Check if this is a test session (no password required)
+      if (sessionId.includes('test-')) {
+        setIsPasswordCorrect(true);
+        console.log("Test session detected - skipping password requirement");
+      }
     }
   }, [sessionId]);
 
