@@ -30,12 +30,12 @@ const S2PlayerProfiles = ({ onNavigate }) => {
 
   const handleSelectProfile = (profile) => {
     console.log("Profil ausgewählt:", profile);
-    // Navigation direkt zum Dice Tool mit Spieler-Kontext
+    // Navigation zur gemeinsamen Session-URL
     const playerName = profile.ingameName || profile.name;
     const culture = profile.culture || '';
     const realName = profile.realName || '';
     
-    window.location.href = `/?dice-roller&sessionId=${sessionId}&playerName=${encodeURIComponent(playerName)}&role=player&culture=${encodeURIComponent(culture)}&realName=${encodeURIComponent(realName)}`;
+    window.location.href = `/session/${sessionId}?playerName=${encodeURIComponent(playerName)}&role=player&culture=${encodeURIComponent(culture)}&realName=${encodeURIComponent(realName)}`;
   };
 
   const handleDeleteProfile = (profile, e) => {
