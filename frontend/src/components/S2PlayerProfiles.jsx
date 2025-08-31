@@ -8,12 +8,16 @@ const S2PlayerProfiles = ({ onNavigate }) => {
   const { sessionId } = useParams();
   const [sessionData, setSessionData] = useState(null);
   
-  // Mock existing player profiles - später durch echte Daten ersetzen
-  const [existingProfiles] = useState([
-    { id: 1, name: 'Aragorn', createdDate: '2024-01-15' },
-    { id: 2, name: 'Legolas', createdDate: '2024-01-10' },
-    { id: 3, name: 'Gimli', createdDate: '2024-01-08' }
-  ]);
+  // Session-gebundene Player Profile aus LocalStorage laden
+  const [existingProfiles, setExistingProfiles] = useState([]);
+
+  useEffect(() => {
+    if (sessionId) {
+      // Lade Profile für diese Session aus LocalStorage
+      const sessionProfiles = JSON.parse(localStorage.getItem(`profiles_${sessionId}`) || '[]');
+      setExistingProfiles(sessionProfiles);
+    }
+  }, [sessionId]);
 
   useEffect(() => {
     if (sessionId) {
