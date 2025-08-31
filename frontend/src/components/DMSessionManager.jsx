@@ -101,15 +101,24 @@ const DMSessionManager = ({ onNavigate }) => {
                   <div
                     key={session.id}
                     onClick={() => handleSelectSession(session.id)}
-                    className="p-3 bg-slate-700/50 border border-slate-600 rounded-lg hover:bg-slate-600/50 cursor-pointer transition-colors"
+                    className="p-3 bg-slate-700/50 border border-slate-600 rounded-lg hover:bg-slate-600/50 cursor-pointer transition-colors group"
                   >
                     <div className="flex justify-between items-center">
-                      <div>
+                      <div className="flex-1">
                         <h3 className="text-slate-200 font-semibold">{session.name}</h3>
-                        <p className="text-slate-400 text-sm">{session.players} Spieler</p>
+                        <p className="text-slate-400 text-sm">{session.profiles} Profile hinterlegt</p>
                       </div>
-                      <div className="text-slate-400 text-xs">
-                        {session.created}
+                      <div className="flex items-center gap-3">
+                        <div className="text-slate-400 text-xs">
+                          {session.created}
+                        </div>
+                        <button
+                          onClick={(e) => handleDeleteSession(session.id, e)}
+                          className="opacity-0 group-hover:opacity-100 p-1 rounded text-red-400 hover:text-red-300 hover:bg-red-900/20 transition-all"
+                          title="Session löschen"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </div>
                     </div>
                   </div>
