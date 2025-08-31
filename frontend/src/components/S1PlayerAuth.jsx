@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 
 const S1PlayerAuth = () => {
   const { sessionId } = useParams();
