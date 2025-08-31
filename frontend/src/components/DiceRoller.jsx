@@ -276,26 +276,35 @@ const DiceRoller = () => {
           </Card>
 
           {/* History */}
-          {history.length > 0 && (
+          {(history.length > 0 || isLoadingHistory) && (
             <Card className="lg:col-span-3 bg-slate-800/30 border-slate-600">
               <CardHeader>
-                <CardTitle className="text-amber-100">Würfelhistorie</CardTitle>
+                <CardTitle className="text-amber-100 flex items-center gap-2">
+                  Würfelhistorie
+                  {isLoadingHistory && <Loader2 className="w-4 h-4 animate-spin" />}
+                </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-3">
-                  {history.map((result, idx) => (
-                    <div key={idx} className={`p-3 rounded border ${getBackgroundColor(result.w12Final)} opacity-${100 - (idx * 20)}`}>
-                      <div className="flex justify-between items-center text-sm">
-                        <span className="font-semibold">Wurf #{history.length - idx}</span>
-                        <div className="flex gap-4">
-                          <span>Endergebnis: <strong>{result.total}</strong></span>
-                          <span>Qualität: <strong>{result.qualityLevel}</strong></span>
-                          {result.isCritical && <span className="text-red-600 font-bold">Kritisch!</span>}
+                {isLoadingHistory ? (
+                  <div className="flex justify-center items-center py-8">
+                    <Loader2 className="w-8 h-8 animate-spin text-amber-400" />
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {history.map((result, idx) => (
+                      <div key={result.id || idx} className={`p-3 rounded border ${getBackgroundColor(result.w12Final)} opacity-${100 - (idx * 20)}`}>
+                        <div className="flex justify-between items-center text-sm">
+                          <span className="font-semibold">Wurf #{history.length - idx}</span>
+                          <div className="flex gap-4">
+                            <span>Endergebnis: <strong>{result.total}</strong></span>
+                            <span>Qualität: <strong>{result.qualityLevel}</strong></span>
+                            {result.isCritical && <span className="text-red-600 font-bold">Kritisch!</span>}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
           )}
