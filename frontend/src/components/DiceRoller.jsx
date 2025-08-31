@@ -154,7 +154,7 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-amber-50 via-orange-100 to-red-100 p-6">
+    <div className="min-h-screen bg-gradient-to-b from-amber-900 via-red-900 to-amber-800 p-6">
       <div className="max-w-4xl mx-auto">
         {/* User Session Badge */}
         {sessionData && (
