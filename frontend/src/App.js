@@ -34,7 +34,8 @@ const Home = () => {
             sessionId,
             playerName,
             role,
-            culture: culture || undefined
+            culture: culture || undefined,
+            realName: urlParams.get('realName') || undefined
           }
         });
       }
