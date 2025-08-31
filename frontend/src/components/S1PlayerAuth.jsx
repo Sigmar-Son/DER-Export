@@ -29,8 +29,8 @@ const S1PlayerAuth = () => {
   const isTestSession = sessionId && sessionId.includes('test-');
   const shouldShowPasswordInput = !isTestSession;
 
-  // Das echte Gates of Moria Bild im WEBP-Format vom User
-  const backgroundImageUrl = "/images/moria-gates-user.webp";
+  // Das echte Gates of Moria Bild vom User - hochgeladen
+  const backgroundImageUrl = "/images/moria-gates.jpg";
 
   const handlePasswordSubmit = (e) => {
     e.preventDefault();
