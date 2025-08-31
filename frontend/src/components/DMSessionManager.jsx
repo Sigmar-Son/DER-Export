@@ -5,13 +5,28 @@ import { Input } from './ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { Plus, Users, Crown, Trash2, X } from 'lucide-react';
 
-const DMSessionManager = ({ onNavigate }) => {
+const DMSessionManager = ({ onNavigate, sessionData }) => {
   const [existingSessions, setExistingSessions] = useState([
     // Mock data for existing sessions - will be replaced with real data later
     // profiles = DM + Spieler, hasPassword = false für Test-Sessions
-    { id: 1, name: "Mittelerde Kampagne", profiles: 5, created: "2024-01-15", hasPassword: false },
-    { id: 2, name: "Das Auenland Abenteuer", profiles: 3, created: "2024-01-10", hasPassword: false }
+    { id: 1, name: "Mittelerde Kampagne", profiles: 5, created: "2024-01-15", hasPassword: false, password: "" },
+    { id: 2, name: "Das Auenland Abenteuer", profiles: 3, created: "2024-01-10", hasPassword: false, password: "" }
   ]);
+
+  // Add new session if passed from DM2
+  useEffect(() => {
+    if (sessionData?.newSession) {
+      const newSession = {
+        id: Date.now(), // Simple ID for mock
+        name: sessionData.newSession.partyName,
+        profiles: 1, // Start with 1 (the DM)
+        created: new Date().toLocaleDateString('de-DE'),
+        hasPassword: sessionData.newSession.password !== "",
+        password: sessionData.newSession.password
+      };
+      setExistingSessions(prev => [newSession, ...prev]);
+    }
+  }, [sessionData]);
   const [deletePassword, setDeletePassword] = useState('');
   const [sessionToDelete, setSessionToDelete] = useState(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
