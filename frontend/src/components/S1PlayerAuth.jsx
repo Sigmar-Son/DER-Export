@@ -180,8 +180,8 @@ const S1PlayerAuth = () => {
       
       {/* Mystical footer elements */}
       <div className="absolute bottom-4 left-4 right-4 flex justify-between items-center text-blue-300/40 text-xs">
-        <span style={{ fontFamily: '"Cinzel", serif' }}>⚡ Mittelerde ⚡</span>
-        <span style={{ fontFamily: '"Cinzel", serif' }}>S1 - Tor der Gefährten</span>
+        <span style={{ fontFamily: '"Cinzel", serif' }}>S1</span>
+        <span style={{ fontFamily: '"Cinzel", serif' }}>Tor der Gefährten</span>
       </div>
     </div>
   );
