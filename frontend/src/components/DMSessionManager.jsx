@@ -246,6 +246,55 @@ const DMSessionManager = ({ onNavigate, sessionData }) => {
           </DialogContent>
         </Dialog>
 
+        {/* Join Session Dialog */}
+        <Dialog open={isJoinDialogOpen} onOpenChange={setIsJoinDialogOpen}>
+          <DialogContent className="bg-slate-800 border-slate-600">
+            <DialogHeader>
+              <DialogTitle className="text-amber-100">Session beitreten</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <p className="text-slate-200">
+                Session "{sessionToJoin?.name}" beitreten
+              </p>
+              {sessionToJoin?.hasPassword ? (
+                <div>
+                  <label className="text-slate-300 text-sm">Session-Passwort eingeben:</label>
+                  <Input
+                    type="password" 
+                    value={joinPassword}
+                    onChange={(e) => setJoinPassword(e.target.value)}
+                    className="bg-slate-700 border-slate-600 text-slate-100 mt-1"
+                    placeholder="Session-Passwort"
+                    onKeyPress={(e) => e.key === 'Enter' && confirmJoinSession()}
+                  />
+                  <p className="text-slate-400 text-xs mt-1">
+                    Aktuelles Passwort: {sessionToJoin?.password}
+                  </p>
+                </div>
+              ) : (
+                <p className="text-slate-400 text-sm italic">
+                  Diese Test-Session hat keinen Passwortschutz.
+                </p>
+              )}
+              <div className="flex gap-2 justify-end">
+                <Button
+                  onClick={cancelJoin}
+                  variant="outline"
+                  className="border-slate-600 text-slate-300 hover:bg-slate-700"
+                >
+                  Abbrechen
+                </Button>
+                <Button
+                  onClick={confirmJoinSession}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                >
+                  Beitreten
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
         {/* Tool Label */}
         <div className="fixed bottom-4 left-4 text-amber-200 text-sm opacity-70">
           DM 1
