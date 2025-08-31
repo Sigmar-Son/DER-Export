@@ -92,6 +92,36 @@ const DMSessionManager = ({ onNavigate, sessionData }) => {
     setDeletePassword('');
   };
 
+  const confirmJoinSession = () => {
+    if (!sessionToJoin) return;
+    
+    // Check password for protected sessions
+    if (sessionToJoin.hasPassword && joinPassword !== sessionToJoin.password) {
+      alert('Falsches Passwort!');
+      return;
+    }
+    
+    // Join session
+    console.log("Joining session:", sessionToJoin.name);
+    onNavigate('dice-roller', {
+      sessionData: {
+        partyName: sessionToJoin.name,
+        dmName: 'Session DM', // Placeholder - in real implementation this would come from session data
+        role: 'dm'
+      }
+    });
+    
+    setIsJoinDialogOpen(false);
+    setSessionToJoin(null);
+    setJoinPassword('');
+  };
+
+  const cancelJoin = () => {
+    setIsJoinDialogOpen(false);
+    setSessionToJoin(null);
+    setJoinPassword('');
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-emerald-900 p-6">
       <div className="max-w-4xl mx-auto">
