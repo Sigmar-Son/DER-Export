@@ -262,7 +262,7 @@ const DM2SessionCreator = ({ onNavigate }) => {
                     <div className="space-y-2 text-sm">
                       <p><span className="text-slate-400">Party:</span> <span className="text-slate-200">{formData.partyName}</span></p>
                       <p><span className="text-slate-400">Spielleiter:</span> <span className="text-slate-200">{formData.dmName}</span></p>
-                      <p><span className="text-slate-400">Passwort:</span> <span className="text-slate-200">{formData.password}</span></p>
+                      <p><span className="text-slate-400">Session-Passwort:</span> <span className="text-slate-200 font-mono bg-slate-600/50 px-2 py-1 rounded">{formData.password}</span></p>
                     </div>
                   </div>
 
