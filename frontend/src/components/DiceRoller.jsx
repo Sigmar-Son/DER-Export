@@ -31,75 +31,136 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
   // Historie beim Komponenten-Mount laden und Real-time Setup
   useEffect(() => {
     loadHistory();
-    setupRealTimeSharing();
+    setupRealTimeSession();
     
     return () => {
-      // Cleanup
-      console.log("🧹 DiceRoller unmounting - cleaning up");
+      cleanupSession();
     };
   }, []);
 
-  // Real-time Sharing Setup
-  const setupRealTimeSharing = () => {
+  // Debug-Funktion
+  const addDebugInfo = (message) => {
+    const timestamp = new Date().toLocaleTimeString();
+    setDebugInfo(prev => [...prev.slice(-4), `${timestamp}: ${message}`]);
+    console.log(`🐛 DEBUG: ${message}`);
+  };
+
+  // Real-time Session Setup
+  const setupRealTimeSession = () => {
     if (!sessionData?.sessionId) {
-      console.log("⚠️ No session ID - skipping real-time setup");
+      addDebugInfo("❌ Keine Session ID - Real-time Setup übersprungen");
       return;
     }
     
-    console.log("🔄 Setting up real-time sharing for session:", sessionData.sessionId);
+    addDebugInfo(`🔄 Real-time Setup für Session: ${sessionData.sessionId}`);
     
-    // Polling für shared current result
-    const interval = setInterval(() => {
-      loadSharedCurrentResult();
-    }, 2000);
+    // User zur Session hinzufügen
+    addUserToSession();
     
-    return () => {
-      console.log("🛑 Clearing real-time interval");
-      clearInterval(interval);
+    // localStorage Events für Tab-übergreifende Kommunikation
+    const handleStorageChange = (e) => {
+      if (e.key && e.key.includes(sessionData.sessionId)) {
+        addDebugInfo(`📨 Storage-Event: ${e.key}`);
+        if (e.key.includes('session_')) {
+          updateOnlineUsers();
+        }
+        if (e.key.includes('history_')) {
+          loadHistory();
+        }
+      }
     };
+    
+    window.addEventListener('storage', handleStorageChange);
+    
+    // Polling für Updates
+    const interval = setInterval(() => {
+      updateOnlineUsers();
+      loadHistory(); // Regelmäßige Historie-Updates
+    }, 3000);
+    
+    // Cleanup-Funktion speichern
+    window.diceRollerCleanup = () => {
+      window.removeEventListener('storage', handleStorageChange);
+      clearInterval(interval);
+      removeUserFromSession();
+    };
+    
+    addDebugInfo("✅ Real-time Setup abgeschlossen");
   };
 
-  const loadSharedCurrentResult = () => {
-    if (!sessionData?.sessionId) return;
-    
-    const currentResultKey = `current_result_${sessionData.sessionId}`;
-    const storedResult = localStorage.getItem(currentResultKey);
-    
-    if (storedResult) {
-      try {
-        const parsedResult = JSON.parse(storedResult);
-        const currentUserId = sessionData.role === 'dm' 
-          ? `dm_${sessionData.dmName}` 
-          : `player_${sessionData.playerName}`;
-        
-        // Nur anzeigen wenn es nicht das eigene Ergebnis ist
-        if (parsedResult.userId !== currentUserId) {
-          setSharedCurrentResult(parsedResult);
-          console.log("🔄 Loaded shared result from:", parsedResult.rolledBy);
-        }
-      } catch (e) {
-        console.error("❌ Error parsing shared result:", e);
-      }
+  const cleanupSession = () => {
+    addDebugInfo("🧹 Session-Cleanup");
+    if (window.diceRollerCleanup) {
+      window.diceRollerCleanup();
     }
   };
 
-  const shareCurrentResult = (result) => {
-    if (!sessionData?.sessionId) return;
+  const addUserToSession = () => {
+    if (!sessionData) return;
     
-    const currentResultKey = `current_result_${sessionData.sessionId}`;
-    const currentUserId = sessionData.role === 'dm' 
-      ? `dm_${sessionData.dmName}` 
-      : `player_${sessionData.playerName}`;
+    const sessionKey = `session_${sessionData.sessionId}`;
+    const sessionUsers = JSON.parse(localStorage.getItem(sessionKey) || '[]');
     
-    const sharedResult = {
-      ...result,
-      userId: currentUserId,
-      sharedAt: Date.now(),
-      sessionId: sessionData.sessionId
+    const currentUser = {
+      id: `${sessionData.role}_${sessionData.dmName || sessionData.playerName}`,
+      name: sessionData.dmName || sessionData.playerName,
+      role: sessionData.role,
+      culture: sessionData.culture,
+      realName: sessionData.realName,
+      lastSeen: Date.now(),
+      timestamp: Date.now()
     };
     
-    localStorage.setItem(currentResultKey, JSON.stringify(sharedResult));
-    console.log("📤 Shared current result for other users");
+    // User hinzufügen oder aktualisieren
+    const existingIndex = sessionUsers.findIndex(u => u.id === currentUser.id);
+    if (existingIndex >= 0) {
+      sessionUsers[existingIndex] = currentUser;
+      addDebugInfo(`🔄 User aktualisiert: ${currentUser.name}`);
+    } else {
+      sessionUsers.push(currentUser);
+      addDebugInfo(`➕ User hinzugefügt: ${currentUser.name}`);
+    }
+    
+    localStorage.setItem(sessionKey, JSON.stringify(sessionUsers));
+  };
+
+  const removeUserFromSession = () => {
+    if (!sessionData) return;
+    
+    const sessionKey = `session_${sessionData.sessionId}`;
+    const sessionUsers = JSON.parse(localStorage.getItem(sessionKey) || '[]');
+    const currentUserId = `${sessionData.role}_${sessionData.dmName || sessionData.playerName}`;
+    
+    const updatedUsers = sessionUsers.filter(u => u.id !== currentUserId);
+    localStorage.setItem(sessionKey, JSON.stringify(updatedUsers));
+    addDebugInfo(`➖ User entfernt: ${sessionData.dmName || sessionData.playerName}`);
+  };
+
+  const updateOnlineUsers = () => {
+    if (!sessionData?.sessionId) return;
+    
+    const sessionKey = `session_${sessionData.sessionId}`;
+    const sessionUsers = JSON.parse(localStorage.getItem(sessionKey) || '[]');
+    const currentUserId = `${sessionData.role}_${sessionData.dmName || sessionData.playerName}`;
+    
+    // Eigenen lastSeen aktualisieren
+    const updatedUsers = sessionUsers.map(user => 
+      user.id === currentUserId 
+        ? { ...user, lastSeen: Date.now() }
+        : user
+    );
+    
+    // Aktive User filtern (letzte 15 Sekunden)
+    const activeUsers = updatedUsers.filter(user => 
+      Date.now() - user.lastSeen < 15000
+    );
+    
+    localStorage.setItem(sessionKey, JSON.stringify(activeUsers));
+    setOnlineUsers(activeUsers);
+    
+    if (activeUsers.length > 0) {
+      addDebugInfo(`👥 Online Users: ${activeUsers.map(u => u.name).join(', ')}`);
+    }
   };
 
   const loadHistory = async () => {
