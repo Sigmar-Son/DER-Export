@@ -17,8 +17,8 @@ const DMSessionManager = ({ onNavigate }) => {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   const handleCreateNewSession = () => {
-    // Placeholder for creating new session
-    console.log("Create new session clicked");
+    // Navigate to DM2 (Session Creation)
+    onNavigate('dm-session-creator');
   };
 
   const handleSelectSession = (sessionId) => {
