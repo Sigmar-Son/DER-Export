@@ -124,13 +124,23 @@ const S2PlayerProfiles = ({ onNavigate }) => {
                             <p className="text-slate-400 text-sm">Erstellt: {profile.createdDate}</p>
                           </div>
                         </div>
-                        <Button
-                          size="sm"
-                          className="bg-emerald-600 hover:bg-emerald-700 text-emerald-50"
-                        >
-                          <Dice1 className="w-4 h-4 mr-1" />
-                          Auswählen
-                        </Button>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            size="sm"
+                            className="bg-emerald-600 hover:bg-emerald-700 text-emerald-50"
+                          >
+                            <Dice1 className="w-4 h-4 mr-1" />
+                            Auswählen
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="bg-red-600/20 border-red-500/50 text-red-300 hover:bg-red-600/40"
+                            onClick={(e) => handleDeleteProfile(profile, e)}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   ))}
