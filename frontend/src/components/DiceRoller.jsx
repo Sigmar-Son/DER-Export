@@ -209,7 +209,7 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
                 />
               </div>
 
-              <Separator className="bg-amber-300" />
+              <Separator className="bg-yellow-400" />
 
               <div className="space-y-3">
                 <div className="flex items-center space-x-2">
