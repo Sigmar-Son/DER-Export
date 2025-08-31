@@ -356,7 +356,7 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
                 </div>
               </div>
             ) : (
-              <div className="p-12 text-center text-slate-500">
+              <div className="p-12 text-center text-red-600 bg-amber-50/50 rounded-lg border border-amber-200">
                 <Dice1 className="w-16 h-16 mx-auto mb-4 opacity-50" />
                 <p>Klicken Sie auf "Würfeln" um zu beginnen</p>
               </div>
