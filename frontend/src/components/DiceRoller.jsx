@@ -88,9 +88,9 @@ const DiceRoller = () => {
                       setIsPreferred(checked);
                       if (checked) setIsDisadvantaged(false);
                     }}
-                    className="border-slate-500"
+                    className="border-slate-400 data-[state=checked]:bg-amber-600 data-[state=checked]:border-amber-600"
                   />
-                  <Label htmlFor="preferred" className="text-slate-200 flex items-center gap-2">
+                  <Label htmlFor="preferred" className="text-slate-200 flex items-center gap-2 cursor-pointer">
                     <Crown className="w-4 h-4 text-amber-400" />
                     Bevorzugter Wurf
                   </Label>
@@ -104,9 +104,9 @@ const DiceRoller = () => {
                       setIsDisadvantaged(checked);
                       if (checked) setIsPreferred(false);
                     }}
-                    className="border-slate-500"
+                    className="border-slate-400 data-[state=checked]:bg-slate-600 data-[state=checked]:border-slate-600"
                   />
-                  <Label htmlFor="disadvantaged" className="text-slate-200 flex items-center gap-2">
+                  <Label htmlFor="disadvantaged" className="text-slate-200 flex items-center gap-2 cursor-pointer">
                     <Shield className="w-4 h-4 text-slate-400" />
                     Benachteiligter Wurf
                   </Label>
@@ -117,9 +117,9 @@ const DiceRoller = () => {
                     id="desperate"
                     checked={isDesperate}
                     onCheckedChange={setIsDesperate}
-                    className="border-slate-500"
+                    className="border-slate-400 data-[state=checked]:bg-red-600 data-[state=checked]:border-red-600"
                   />
-                  <Label htmlFor="desperate" className="text-slate-200 flex items-center gap-2">
+                  <Label htmlFor="desperate" className="text-slate-200 flex items-center gap-2 cursor-pointer">
                     <Sword className="w-4 h-4 text-red-400" />
                     Verzweifelt
                   </Label>
@@ -130,9 +130,9 @@ const DiceRoller = () => {
                     id="exhausted"
                     checked={isExhausted}
                     onCheckedChange={setIsExhausted}
-                    className="border-slate-500"
+                    className="border-slate-400 data-[state=checked]:bg-purple-600 data-[state=checked]:border-purple-600"
                   />
-                  <Label htmlFor="exhausted" className="text-slate-200 flex items-center gap-2">
+                  <Label htmlFor="exhausted" className="text-slate-200 flex items-center gap-2 cursor-pointer">
                     <Eye className="w-4 h-4 text-purple-400" />
                     Erschöpft
                   </Label>
