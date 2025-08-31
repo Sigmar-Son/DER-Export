@@ -437,8 +437,77 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
                         )}
                       </div>
                     )}
+                      </div>
+                    </div>
                   </div>
-                </div>
+                )}
+
+                {/* Shared Result from Other Users */}
+                {sharedCurrentResult && (
+                  <div className="relative">
+                    <div className="absolute top-2 right-2">
+                      <Badge className="bg-blue-200 border-blue-400 text-blue-800 text-xs">
+                        Gefährte
+                      </Badge>
+                    </div>
+                    <div className={`p-8 rounded-lg border-2 ${getBackgroundColor(sharedCurrentResult.w12Final)} relative opacity-90`}>
+                      {/* User Info - Top Left */}
+                      {sharedCurrentResult.rolledBy && (
+                        <div className="absolute top-4 left-4 text-sm text-red-800 bg-amber-100/90 px-3 py-1 rounded-md border border-amber-300">
+                          {sharedCurrentResult.rolledBy}
+                        </div>
+                      )}
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
+                        {/* Quality Level - Left */}
+                        <div className="text-center">
+                          <h3 className="font-bold text-red-800 mb-2">Qualitätsstufe</h3>
+                          <div className="text-4xl font-bold text-red-700">
+                            {sharedCurrentResult.qualityLevel}
+                          </div>
+                        </div>
+
+                        {/* Final Result - Center */}
+                        <div className="text-center">
+                          <h3 className="font-bold text-red-800 mb-2">Endergebnis</h3>
+                          <div className="text-5xl font-bold text-red-900 mb-2">
+                            {sharedCurrentResult.total}
+                          </div>
+                          {sharedCurrentResult.isCritical && (
+                            <div className="text-lg font-bold text-red-700 animate-pulse">
+                              Kritischer Treffer!
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Dice Details - Right */}
+                        <div className="space-y-4">
+                          <div>
+                            <h4 className="font-semibold text-red-800 mb-2">Heldenwürfel (W12)</h4>
+                            <div className="flex flex-wrap items-center gap-2">
+                              {sharedCurrentResult.w12Rolls.map((roll, idx) => {
+                                const isIgnored = sharedCurrentResult.w12Ignored && sharedCurrentResult.w12Ignored.includes(roll);
+                                return renderDiceResult(roll, isIgnored);
+                              })}
+                            </div>
+                          </div>
+
+                          {sharedCurrentResult.d6Rolls.length > 0 && (
+                            <div>
+                              <h4 className="font-semibold text-red-800 mb-2">Erfolgswürfel (W6)</h4>
+                              <div className="flex flex-wrap items-center gap-2">
+                                {sharedCurrentResult.d6Rolls.map((roll, idx) => {
+                                  const isIgnored = sharedCurrentResult.d6Ignored && sharedCurrentResult.d6Ignored.includes(roll);
+                                  return renderDiceResult(roll, isIgnored);
+                                })}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="p-12 text-center bg-gradient-to-br from-amber-100 via-amber-50 to-yellow-100">
