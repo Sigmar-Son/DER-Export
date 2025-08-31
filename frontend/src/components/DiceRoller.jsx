@@ -302,7 +302,7 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
               <div className={`p-8 rounded-lg border-2 ${getBackgroundColor(currentResult.w12Final)} relative`}>
                 {/* User Info - Top Left */}
                 {currentResult.rolledBy && (
-                  <div className="absolute top-4 left-4 text-sm text-slate-600 bg-white/80 px-3 py-1 rounded-md">
+                  <div className="absolute top-4 left-4 text-sm text-red-800 bg-amber-100/90 px-3 py-1 rounded-md border border-amber-300">
                     {currentResult.rolledBy}
                   </div>
                 )}
@@ -310,20 +310,20 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
                   {/* Quality Level - Left */}
                   <div className="text-center">
-                    <h3 className="font-bold text-slate-700 mb-2">Qualitätsstufe</h3>
-                    <div className="text-4xl font-bold text-emerald-700">
+                    <h3 className="font-bold text-red-800 mb-2">Qualitätsstufe</h3>
+                    <div className="text-4xl font-bold text-red-700">
                       {currentResult.qualityLevel}
                     </div>
                   </div>
 
                   {/* Final Result - Center */}
                   <div className="text-center">
-                    <h3 className="font-bold text-slate-700 mb-2">Endergebnis</h3>
-                    <div className="text-5xl font-bold text-slate-800 mb-2">
+                    <h3 className="font-bold text-red-800 mb-2">Endergebnis</h3>
+                    <div className="text-5xl font-bold text-red-900 mb-2">
                       {currentResult.total}
                     </div>
                     {currentResult.isCritical && (
-                      <div className="text-lg font-bold text-red-600 animate-pulse">
+                      <div className="text-lg font-bold text-red-700 animate-pulse">
                         Kritischer Treffer!
                       </div>
                     )}
@@ -332,7 +332,7 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
                   {/* Dice Details - Right */}
                   <div className="space-y-4">
                     <div>
-                      <h4 className="font-semibold text-slate-700 mb-2">Heldenwürfel (W12)</h4>
+                      <h4 className="font-semibold text-red-800 mb-2">Heldenwürfel (W12)</h4>
                       {renderSortedDice(
                         currentResult.w12Rolls, 
                         currentResult.w12Ignored, 
