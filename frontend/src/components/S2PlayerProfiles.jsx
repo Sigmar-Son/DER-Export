@@ -26,15 +26,14 @@ const S2PlayerProfiles = ({ onNavigate }) => {
   const handleSelectProfile = (profile) => {
     console.log("Profil ausgewählt:", profile);
     // Navigation direkt zum Dice Tool mit Spieler-Kontext
-    if (onNavigate) {
-      onNavigate('dice-roller', { 
-        sessionData: {
-          sessionId,
-          playerName: profile.name,
-          role: 'player'
-        }
-      });
-    }
+    window.location.href = `/?dice-roller&sessionId=${sessionId}&playerName=${encodeURIComponent(profile.name)}&role=player`;
+  };
+
+  const handleDeleteProfile = (profile, e) => {
+    e.stopPropagation(); // Verhindert die Auswahl beim Löschen
+    // TODO: Echte Löschung implementieren
+    console.log("Profil löschen:", profile);
+    // Hier würde normalerweise eine Bestätigung und API-Call kommen
   };
 
   const handleCreateNewProfile = () => {
