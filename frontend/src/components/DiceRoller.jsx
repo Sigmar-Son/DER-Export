@@ -352,45 +352,6 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
                   </div>
                 </div>
               </div>
-                )}
-
-                {/* Shared Results from Other Users */}
-                {sharedResults.length > 0 && (
-                  <div className="border-t-2 border-yellow-400 pt-4">
-                    <h3 className="text-amber-900 font-bold mb-3 flex items-center gap-2">
-                      <Users className="w-4 h-4" />
-                      Aktuelle Würfe der Gefährten
-                    </h3>
-                    <div className="space-y-2 max-h-60 overflow-y-auto">
-                      {sharedResults.map((result, idx) => (
-                        <div key={result.id || idx} className="p-3 bg-amber-50/70 rounded border border-amber-300">
-                          <div className="flex justify-between items-center text-sm">
-                            <div className="flex items-center gap-2">
-                              <Badge className="bg-blue-200 border-blue-400 text-blue-800 text-xs">
-                                {result.rolledBy}
-                              </Badge>
-                              <span className="text-amber-800">
-                                Endergebnis: <strong>{result.total}</strong>
-                              </span>
-                              <span className="text-amber-800">
-                                Qualität: <strong>{result.qualityLevel}</strong>
-                              </span>
-                              {result.isCritical && (
-                                <Badge className="bg-red-200 border-red-400 text-red-800 text-xs">
-                                  Kritisch!
-                                </Badge>
-                              )}
-                            </div>
-                            <span className="text-amber-600 text-xs">
-                              {new Date(result.timestamp).toLocaleTimeString()}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
             ) : (
               <div className="p-12 text-center bg-gradient-to-br from-amber-100 via-amber-50 to-yellow-100">
                 <div className="relative">
