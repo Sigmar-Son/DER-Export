@@ -63,9 +63,6 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
       
       setCurrentResult(result);
       
-      // Ergebnis mit anderen Usern teilen
-      shareResult(result);
-      
       // Historie neu laden
       await loadHistory();
       
