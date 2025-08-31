@@ -294,7 +294,8 @@ const DiceRoller = () => {
                       {renderSortedDice(
                         currentResult.w12Rolls, 
                         currentResult.w12Ignored, 
-                        [currentResult.w12Final]
+                        [currentResult.w12Final],
+                        true  // isDiceTypeW12 = true für Heldenwürfel
                       )}
                     </div>
 
@@ -304,7 +305,8 @@ const DiceRoller = () => {
                         {renderSortedDice(
                           currentResult.d6Rolls, 
                           currentResult.d6Ignored, 
-                          currentResult.d6Final
+                          currentResult.d6Final,
+                          false  // isDiceTypeW12 = false für Erfolgswürfel
                         )}
                       </div>
                     )}
