@@ -133,6 +133,51 @@ const DMSessionManager = ({ onNavigate }) => {
           </Card>
         </div>
 
+        {/* Delete Session Dialog */}
+        <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+          <DialogContent className="bg-slate-800 border-slate-600">
+            <DialogHeader>
+              <DialogTitle className="text-amber-100">Session löschen</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <p className="text-slate-200">
+                Möchten Sie die Session "{sessionToDelete?.name}" wirklich löschen?
+              </p>
+              {sessionToDelete?.hasPassword ? (
+                <div>
+                  <label className="text-slate-300 text-sm">Passwort eingeben:</label>
+                  <Input
+                    type="password"
+                    value={deletePassword}
+                    onChange={(e) => setDeletePassword(e.target.value)}
+                    className="bg-slate-700 border-slate-600 text-slate-100 mt-1"
+                    placeholder="Session-Passwort"
+                  />
+                </div>
+              ) : (
+                <p className="text-slate-400 text-sm italic">
+                  Diese Test-Session hat keinen Passwortschutz.
+                </p>
+              )}
+              <div className="flex gap-2 justify-end">
+                <Button
+                  onClick={cancelDelete}
+                  variant="outline"
+                  className="border-slate-600 text-slate-300 hover:bg-slate-700"
+                >
+                  Abbrechen
+                </Button>
+                <Button
+                  onClick={confirmDeleteSession}
+                  className="bg-red-600 hover:bg-red-700 text-white"
+                >
+                  Löschen
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
         {/* Tool Label */}
         <div className="fixed bottom-4 left-4 text-amber-200 text-sm opacity-70">
           DM 1
