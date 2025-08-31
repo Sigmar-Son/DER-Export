@@ -62,6 +62,7 @@ function App() {
             <Route index element={<Home />} />
           </Route>
           <Route path="/s1" element={<S1PlayerAuth />} />
+          <Route path="/join/:sessionId" element={<S1PlayerAuth />} />
         </Routes>
       </BrowserRouter>
       <Toaster />
