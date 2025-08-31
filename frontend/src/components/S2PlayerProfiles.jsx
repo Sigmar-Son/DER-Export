@@ -134,8 +134,9 @@ const S2PlayerProfiles = ({ onNavigate }) => {
                             <User className="w-5 h-5 text-white" />
                           </div>
                           <div>
-                            <h3 className="text-emerald-200 font-semibold">{profile.name}</h3>
+                            <h3 className="text-emerald-200 font-semibold">{profile.ingameName || profile.name}</h3>
                             <p className="text-slate-400 text-sm">Erstellt: {profile.createdDate}</p>
+                            {profile.culture && <p className="text-slate-300 text-xs">{profile.culture}</p>}
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
