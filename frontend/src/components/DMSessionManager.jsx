@@ -26,6 +26,37 @@ const DMSessionManager = ({ onNavigate }) => {
     console.log("Selected session:", sessionId);
   };
 
+  const handleDeleteSession = (sessionId, event) => {
+    event.stopPropagation(); // Prevent session selection when clicking delete
+    const session = existingSessions.find(s => s.id === sessionId);
+    setSessionToDelete(session);
+    setIsDeleteDialogOpen(true);
+    setDeletePassword('');
+  };
+
+  const confirmDeleteSession = () => {
+    if (!sessionToDelete) return;
+    
+    // Check password (test sessions have no password protection)
+    if (sessionToDelete.hasPassword && deletePassword !== sessionToDelete.password) {
+      alert('Falsches Passwort!');
+      return;
+    }
+    
+    // Delete session
+    setExistingSessions(prev => prev.filter(s => s.id !== sessionToDelete.id));
+    setIsDeleteDialogOpen(false);
+    setSessionToDelete(null);
+    setDeletePassword('');
+    console.log("Session deleted:", sessionToDelete.name);
+  };
+
+  const cancelDelete = () => {
+    setIsDeleteDialogOpen(false);
+    setSessionToDelete(null);
+    setDeletePassword('');
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-emerald-900 p-6">
       <div className="max-w-4xl mx-auto">
