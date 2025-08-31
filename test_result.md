@@ -101,3 +101,144 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "Test the complete dice rolling backend for 'Der Eine Ring' dice tool with endpoints POST /api/dice/roll and GET /api/dice/history. Test all dice mechanics including W12 (0-11), W6 (1-6), preferred/disadvantaged rolls, exhausted mode, quality levels, critical hits, and data validation."
+
+backend:
+  - task: "Dice Rolling API Endpoint"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/dice_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ POST /api/dice/roll endpoint fully tested. All basic dice rolling mechanics work correctly with different numD6 values (0, 1, 6, 12). W12 rolls correctly generate 0-11, W6 rolls correctly generate 1-6. Total calculation is accurate."
+
+  - task: "W12 Preferred/Disadvantaged Mechanics"
+    implemented: true
+    working: true
+    file: "/app/backend/services/dice_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Preferred mechanics: Correctly rolls 2 W12 dice and takes the higher value. Disadvantaged mechanics: Correctly rolls 2 W12 dice and takes the lower value. Mutual exclusion properly handled - preferred takes precedence when both flags are set."
+
+  - task: "Exhausted Mode Mechanics"
+    implemented: true
+    working: true
+    file: "/app/backend/services/dice_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Exhausted mode correctly implemented. Only W6 rolls > 3 contribute to total and quality level calculation. Ignored rolls (≤3) are properly tracked in d6Ignored field."
+
+  - task: "Quality Level Calculation"
+    implemented: true
+    working: true
+    file: "/app/backend/services/dice_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Quality level calculation is accurate. Correctly counts the number of 6s in valid W6 rolls (d6Final array). Works properly in both normal and exhausted modes."
+
+  - task: "Critical Hit Detection"
+    implemented: true
+    working: true
+    file: "/app/backend/services/dice_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Critical hit detection works correctly. isCritical flag is true when W12 final result > 9, false otherwise. Tested across 30 rolls with various W12 values."
+
+  - task: "Dice History API Endpoint"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/dice_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ GET /api/dice/history endpoint works correctly. Returns last 3 dice rolls in reverse chronological order (newest first). All required fields present in response. History persistence working properly."
+
+  - task: "Data Validation and Error Handling"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/dice_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Data validation working correctly. Properly rejects negative numD6, values > 12, missing required fields, and invalid data types with HTTP 422 status. All validation test cases passed."
+
+  - task: "Desperate Mode Support"
+    implemented: true
+    working: true
+    file: "/app/backend/services/dice_service.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Desperate mode flag is properly accepted and stored in config. Does not affect backend calculations (as intended - frontend display only). All calculations remain normal."
+
+  - task: "Dice Range Validation"
+    implemented: true
+    working: true
+    file: "/app/backend/services/dice_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Dice ranges are correct. W12 rolls consistently generate values 0-11, W6 rolls consistently generate values 1-6. Tested across 50 rolls with proper range validation."
+
+frontend:
+  - task: "Frontend Integration Testing"
+    implemented: false
+    working: "NA"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "testing"
+          comment: "Frontend testing not performed as per testing agent limitations. Backend APIs are fully functional and ready for frontend integration."
+
+metadata:
+  created_by: "testing_agent"
+  version: "1.0"
+  test_sequence: 1
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "All backend dice rolling functionality tested and verified"
+  stuck_tasks: []
+  test_all: true
+  test_priority: "high_first"
+
+agent_communication:
+    - agent: "testing"
+      message: "Comprehensive backend testing completed successfully. All 19 test cases passed with 100% success rate. The dice rolling backend is fully functional with all game mechanics working correctly: W12/W6 dice ranges, preferred/disadvantaged mechanics, exhausted mode, quality levels, critical hits, history persistence, and data validation. Backend is ready for production use."
