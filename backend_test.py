@@ -11,7 +11,7 @@ from typing import Dict, List, Any
 import statistics
 
 # Backend URL from frontend/.env
-BACKEND_URL = "https://ring-dice-master.preview.emergentagent.com/api"
+BACKEND_URL = "https://tolkien-dice-app.preview.emergentagent.com/api"
 
 class DiceTestSuite:
     def __init__(self):
