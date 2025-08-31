@@ -55,7 +55,8 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
         isPreferred,
         isDisadvantaged,
         isDesperate,
-        isExhausted
+        isExhausted,
+        rolledBy: sessionData?.role === 'dm' ? 'Dungeonmaster' : sessionData?.playerName || 'Unbekannt'
       };
       
       const result = await DiceService.rollDice(config);
