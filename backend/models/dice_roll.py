@@ -29,5 +29,6 @@ class DiceRollResult(BaseModel):
     qualityLevel: int
     total: int
     isCritical: bool
+    rolledBy: Optional[str] = None
     timestamp: datetime = Field(default_factory=datetime.utcnow)
     config: DiceRollConfig
