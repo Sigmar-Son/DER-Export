@@ -16,6 +16,16 @@ const SessionDiceRoller = () => {
     const culture = searchParams.get('culture');
     const realName = searchParams.get('realName');
 
+    console.log("🔍 DEBUG - URL Parameters:", {
+      sessionId,
+      role,
+      playerName,
+      dmName,
+      partyName,
+      culture,
+      realName
+    });
+
     if (sessionId && role) {
       const sessionDataObj = {
         sessionId,
@@ -32,10 +42,9 @@ const SessionDiceRoller = () => {
       }
 
       setSessionData(sessionDataObj);
-      setSessionData(sessionDataObj);
-      console.log("Session Dice Roller - Session Data:", sessionDataObj);
+      console.log("✅ Session Dice Roller - Final Session Data:", sessionDataObj);
     } else {
-      console.log("Missing required parameters:", { sessionId, role, playerName, dmName });
+      console.log("❌ Missing required parameters:", { sessionId, role, playerName, dmName });
     }
   }, [sessionId, searchParams]);
 
