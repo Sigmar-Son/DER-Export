@@ -195,7 +195,7 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
           {/* Controls */}
           <Card className="bg-amber-50/80 border-amber-300 backdrop-blur-sm shadow-lg">
             <CardHeader>
-              <CardTitle className="text-amber-100 flex items-center gap-2">
+              <CardTitle className="text-red-800 flex items-center gap-2">
                 <Dice6 className="w-5 h-5" />
                 Würfelkonfiguration
               </CardTitle>
