@@ -59,7 +59,14 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
       };
       
       const result = await DiceService.rollDice(config);
-      setCurrentResult(result);
+      
+      // Füge Benutzerinformation zum Ergebnis hinzu
+      const resultWithUser = {
+        ...result,
+        rolledBy: sessionData?.role === 'dm' ? 'Dungeonmaster' : sessionData?.playerName || 'Unbekannt'
+      };
+      
+      setCurrentResult(resultWithUser);
       
       // Historie neu laden
       await loadHistory();
