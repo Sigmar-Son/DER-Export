@@ -132,6 +132,11 @@ const S21PlayerProfileEditor = ({ onNavigate }) => {
       
       console.log("Neues Spieler-Profil erstellt:", newProfile);
 
+      // Profil in LocalStorage speichern (session-gebunden)
+      const existingProfiles = JSON.parse(localStorage.getItem(`profiles_${sessionId}`) || '[]');
+      existingProfiles.push(newProfile);
+      localStorage.setItem(`profiles_${sessionId}`, JSON.stringify(existingProfiles));
+
       toast({
         title: "Profil erfolgreich erstellt!",
         description: `Charakter "${formData.ingameName}" wurde erstellt`,
