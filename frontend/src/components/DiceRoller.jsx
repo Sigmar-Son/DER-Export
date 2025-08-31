@@ -302,7 +302,7 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
                 {/* User Info - Top Left */}
                 {currentResult.rolledBy && (
                   <div className="absolute top-4 left-4 text-sm text-slate-600 bg-white/80 px-3 py-1 rounded-md">
-                    Gewürfelt von: {currentResult.rolledBy}
+                    {currentResult.rolledBy}
                   </div>
                 )}
                 
