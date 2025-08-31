@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
-import { Users, Plus, User, ArrowLeft, Dice1 } from 'lucide-react';
+import { Users, Plus, User, ArrowLeft, Dice1, Trash2 } from 'lucide-react';
 
 const S2PlayerProfiles = ({ onNavigate }) => {
   const { sessionId } = useParams();
