@@ -101,14 +101,10 @@ const DMSessionManager = ({ onNavigate, sessionData }) => {
       return;
     }
     
-    // Join session
+    // Navigate to DM 2.1 Session Info instead of directly to dice tool
     console.log("Joining session:", sessionToJoin.name);
-    onNavigate('dice-roller', {
-      sessionData: {
-        partyName: sessionToJoin.name,
-        dmName: 'Session DM', // Placeholder - in real implementation this would come from session data
-        role: 'dm'
-      }
+    onNavigate('dm-session-info', {
+      sessionData: sessionToJoin
     });
     
     setIsJoinDialogOpen(false);
