@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
-import { Plus, Users, Crown } from 'lucide-react';
+import { Input } from './ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
+import { Plus, Users, Crown, Trash2, X } from 'lucide-react';
 
 const DMSessionManager = ({ onNavigate }) => {
   const [existingSessions] = useState([
