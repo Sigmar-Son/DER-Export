@@ -138,18 +138,8 @@ const S21PlayerProfileEditor = ({ onNavigate }) => {
       });
 
       // Navigation zum Dice Tool mit Spieler-Kontext
-      if (onNavigate) {
-        onNavigate('dice-roller', { 
-          sessionData: {
-            sessionId,
-            playerName: formData.ingameName,
-            realName: formData.realName,
-            culture: formData.culture,
-            gender: formData.gender,
-            role: 'player'
-          }
-        });
-      }
+      // Da wir im Routing-System sind, navigieren wir direkt zur Home-Seite mit Dice-Roller
+      window.location.href = `/?dice-roller&sessionId=${sessionId}&playerName=${encodeURIComponent(formData.ingameName)}&role=player&culture=${encodeURIComponent(formData.culture)}`;
 
     } catch (error) {
       toast({
