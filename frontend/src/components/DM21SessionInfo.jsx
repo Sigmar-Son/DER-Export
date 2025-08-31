@@ -11,6 +11,13 @@ const DM21SessionInfo = ({ onNavigate, sessionData }) => {
     onNavigate('dm-session-manager');
   };
 
+  const generateSessionId = (partyName) => {
+    return partyName.toLowerCase()
+      .replace(/[^a-z0-9]/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '') + '-' + Date.now().toString(36);
+  };
+
   const handleGoToParty = () => {
     // Navigate zur gemeinsamen Session-URL
     const sessionId = generateSessionId(sessionData.name);
