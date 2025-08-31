@@ -61,10 +61,7 @@ const DM2SessionCreator = ({ onNavigate }) => {
       await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate API call
       
       // Generate persistent session link based on party name
-      const sessionId = formData.partyName.toLowerCase()
-        .replace(/[^a-z0-9]/g, '-')
-        .replace(/-+/g, '-')
-        .replace(/^-|-$/g, '') + '-' + Date.now().toString(36);
+      const sessionId = generateSessionId(formData.partyName);
       const mockLink = `${window.location.origin}/join/${sessionId}`;
       
       setSessionLink(mockLink);
