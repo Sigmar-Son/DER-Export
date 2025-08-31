@@ -24,11 +24,11 @@ const SessionDiceRoller = () => {
       };
 
       if (role === 'dm') {
-        sessionDataObj.dmName = dmName;
+        sessionDataObj.dmName = dmName || 'Dungeonmaster';
       } else {
-        sessionDataObj.playerName = playerName;
-        sessionDataObj.culture = culture;
-        sessionDataObj.realName = realName;
+        sessionDataObj.playerName = playerName || 'Spieler';
+        sessionDataObj.culture = culture || '';
+        sessionDataObj.realName = realName || '';
       }
 
       setSessionData(sessionDataObj);
