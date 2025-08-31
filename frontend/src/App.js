@@ -8,6 +8,7 @@ import DM2SessionCreator from "./components/DM2SessionCreator";
 import DM21SessionInfo from "./components/DM21SessionInfo";
 import S1PlayerAuth from "./components/S1PlayerAuth";
 import S2PlayerProfiles from "./components/S2PlayerProfiles";
+import S21PlayerProfileEditor from "./components/S21PlayerProfileEditor";
 import { Toaster } from "./components/ui/toaster";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
