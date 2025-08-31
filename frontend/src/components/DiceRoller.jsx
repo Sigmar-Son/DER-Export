@@ -297,6 +297,33 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
           </div>
         )}
 
+        {/* Online Users Display */}
+        {onlineUsers.length > 0 && (
+          <div className="flex justify-center mb-6">
+            <Card className="bg-amber-100/80 border border-yellow-400 shadow-lg">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                  <span className="text-amber-900 text-sm font-semibold">Online in dieser Session:</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {onlineUsers.map((user) => (
+                    <Badge 
+                      key={user.id} 
+                      className={`${user.role === 'dm' 
+                        ? 'bg-red-200 border-red-400 text-red-800' 
+                        : 'bg-blue-200 border-blue-400 text-blue-800'
+                      } text-xs`}
+                    >
+                      {user.role === 'dm' ? '👑' : '⚔️'} {user.name}
+                    </Badge>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-amber-200 mb-2 font-serif drop-shadow-lg">
