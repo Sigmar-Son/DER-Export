@@ -17,6 +17,29 @@ const API = `${BACKEND_URL}/api`;
 const Home = () => {
   const [currentView, setCurrentView] = useState('dm-session-manager'); // Start with DM session manager
   const [navigationData, setNavigationData] = useState(null);
+
+  useEffect(() => {
+    // Check URL parameters for dice-roller navigation
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.has('dice-roller')) {
+      const sessionId = urlParams.get('sessionId');
+      const playerName = urlParams.get('playerName');
+      const role = urlParams.get('role');
+      const culture = urlParams.get('culture');
+      
+      if (sessionId && playerName && role) {
+        setCurrentView('dice-roller');
+        setNavigationData({
+          sessionData: {
+            sessionId,
+            playerName,
+            role,
+            culture: culture || undefined
+          }
+        });
+      }
+    }
+  }, []);
   
   const helloWorldApi = async () => {
     try {
