@@ -381,11 +381,10 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
                     {history.map((result, idx) => (
                       <div key={result.id || idx} className={`p-3 rounded border ${getBackgroundColor(result.w12Final)} opacity-${100 - (idx * 20)}`}>
                         <div className="flex justify-between items-center text-sm">
-                          <div className="flex flex-col">
-                            <span className="font-semibold">Wurf #{history.length - idx}</span>
-                            {result.rolledBy && (
-                              <span className="text-xs text-slate-600">von {result.rolledBy}</span>
-                            )}
+                          <div>
+                            <span className="font-semibold">
+                              {result.rolledBy || 'Dungeonmaster'}
+                            </span>
                           </div>
                           <div className="flex gap-4">
                             <span>Endergebnis: <strong>{result.total}</strong></span>
