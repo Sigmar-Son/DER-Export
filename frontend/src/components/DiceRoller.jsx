@@ -80,16 +80,72 @@ const DiceRoller = () => {
     return 'bg-amber-50 border-amber-200';
   };
 
-  const renderDiceResult = (value, isIgnored = false, isHighlighted = false) => {
+  const renderDiceResult = (value, isIgnored = false) => {
     const baseClasses = "inline-flex items-center justify-center w-8 h-8 rounded border-2 font-bold text-sm";
-    const colorClasses = isHighlighted 
-      ? "bg-amber-200 border-amber-400 text-amber-900" 
+    const colorClasses = isIgnored 
+      ? "bg-red-100 border-red-400 text-red-800" 
       : "bg-slate-100 border-slate-300 text-slate-700";
     
     return (
-      <span className={`${baseClasses} ${colorClasses} ${isIgnored ? 'line-through text-red-500' : ''}`}>
+      <span className={`${baseClasses} ${colorClasses}`}>
         {value}
       </span>
+    );
+  };
+
+  const renderSortedDice = (allRolls, ignoredRolls, finalRolls) => {
+    // Bestimme welche Würfel ignoriert werden
+    const ignoredSet = new Set(ignoredRolls || []);
+    
+    // Bei Heldenwürfeln: wenn es Duplikate gibt, markiere das rechte als ignoriert
+    let processedRolls = [...allRolls];
+    let processedIgnored = [...(ignoredRolls || [])];
+    
+    // Für Heldenwürfel: Bei Duplikaten das rechte als ignoriert markieren
+    if (allRolls.length === 2 && allRolls[0] === allRolls[1]) {
+      // Beide W12 haben den gleichen Wert, markiere das rechte als ignoriert
+      processedIgnored = [allRolls[1]];
+    }
+    
+    // Separiere berücksichtigte und nicht berücksichtigte
+    const consideredRolls = [];
+    const notConsideredRolls = [];
+    
+    processedRolls.forEach((roll, index) => {
+      if (processedIgnored.includes(roll) && processedIgnored.length > 0) {
+        // Bei mehreren gleichen Werten: nur den entsprechenden Index ignorieren
+        const ignoredCount = processedIgnored.filter(ignored => ignored === roll).length;
+        const consideredCount = consideredRolls.filter(considered => considered === roll).length;
+        
+        if (consideredCount < (processedRolls.filter(r => r === roll).length - ignoredCount)) {
+          consideredRolls.push(roll);
+        } else {
+          notConsideredRolls.push(roll);
+        }
+      } else {
+        consideredRolls.push(roll);
+      }
+    });
+    
+    // Sortiere beide Kategorien nach Größe (absteigend)
+    const sortedConsidered = [...consideredRolls].sort((a, b) => b - a);
+    const sortedNotConsidered = [...notConsideredRolls].sort((a, b) => b - a);
+    
+    return (
+      <div className="flex gap-1 flex-wrap">
+        {/* Berücksichtigte Würfel (links) */}
+        {sortedConsidered.map((roll, idx) => 
+          <span key={`considered-${idx}`}>
+            {renderDiceResult(roll, false)}
+          </span>
+        )}
+        {/* Nicht berücksichtigte Würfel (rechts) */}
+        {sortedNotConsidered.map((roll, idx) => 
+          <span key={`ignored-${idx}`}>
+            {renderDiceResult(roll, true)}
+          </span>
+        )}
+      </div>
     );
   };
 
