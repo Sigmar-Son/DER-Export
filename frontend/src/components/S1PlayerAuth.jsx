@@ -35,10 +35,10 @@ const S1PlayerAuth = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Image Section */}
+    <div className="min-h-screen flex flex-col relative overflow-hidden">
+      {/* Mystical Background with Gates of Moria */}
       <div 
-        className="flex-1 relative min-h-[70vh]"
+        className="flex-1 relative min-h-[75vh]"
         style={{
           backgroundImage: `url(${backgroundImageUrl})`,
           backgroundSize: 'cover',
@@ -46,63 +46,142 @@ const S1PlayerAuth = () => {
           backgroundRepeat: 'no-repeat'
         }}
       >
-        {/* Dark overlay for better readability */}
-        <div className="absolute inset-0 bg-black bg-opacity-30"></div>
+        {/* Mystical overlay with subtle blue tint */}
+        <div className="absolute inset-0 bg-gradient-to-b from-indigo-900/40 via-slate-900/60 to-slate-900/80"></div>
         
-        {/* Elvish text at bottom of image */}
-        <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 z-10">
-          <h1 
-            className="text-4xl text-white font-serif italic tracking-wide text-center"
-            style={{ 
-              fontFamily: '"Uncial Antiqua", "Times New Roman", serif',
-              textShadow: '2px 2px 4px rgba(0,0,0,0.8)',
-              letterSpacing: '0.1em'
-            }}
-          >
-            Sprich Freund und tritt ein
-          </h1>
+        {/* Subtle starfield overlay for mystical effect */}
+        <div className="absolute inset-0 opacity-30">
+          <div className="absolute top-10 left-10 w-1 h-1 bg-blue-200 rounded-full animate-pulse"></div>
+          <div className="absolute top-20 right-32 w-1 h-1 bg-blue-300 rounded-full animate-pulse delay-300"></div>
+          <div className="absolute top-32 left-1/3 w-1 h-1 bg-indigo-200 rounded-full animate-pulse delay-700"></div>
+          <div className="absolute top-40 right-20 w-1 h-1 bg-blue-200 rounded-full animate-pulse delay-1000"></div>
+          <div className="absolute top-56 left-20 w-1 h-1 bg-indigo-300 rounded-full animate-pulse delay-500"></div>
+        </div>
+        
+        {/* Ancient Elvish text at bottom of image */}
+        <div className="absolute bottom-12 left-1/2 transform -translate-x-1/2 z-10">
+          <div className="text-center">
+            <h1 
+              className="text-5xl text-blue-100 font-bold tracking-widest text-center mb-2 drop-shadow-2xl"
+              style={{ 
+                fontFamily: '"Cinzel", "Trajan Pro", "Times New Roman", serif',
+                textShadow: '0 0 20px rgba(147, 197, 253, 0.6), 2px 2px 8px rgba(0,0,0,0.9)',
+                letterSpacing: '0.15em',
+                filter: 'drop-shadow(0 0 10px rgba(59, 130, 246, 0.5))'
+              }}
+            >
+              Sprich Freund und tritt ein
+            </h1>
+            <div className="w-32 h-0.5 bg-gradient-to-r from-transparent via-blue-300 to-transparent mx-auto opacity-70"></div>
+          </div>
         </div>
       </div>
 
-      {/* Input Section */}
-      <div className="bg-gradient-to-b from-gray-900 to-black py-12 px-4">
-        <div className="max-w-md mx-auto">
-          <form onSubmit={handlePasswordSubmit} className="space-y-6">
-            {/* Password Input */}
-            <div>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-4 py-3 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent"
-                placeholder="..."
-                required
-              />
+      {/* Mystical Input Section */}
+      <div className="bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 py-16 px-4 relative">
+        {/* Mystical glow effect */}
+        <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-96 h-32 bg-blue-500/10 rounded-full blur-3xl"></div>
+        
+        <div className="max-w-lg mx-auto relative z-10">
+          <form onSubmit={handlePasswordSubmit} className="space-y-8">
+            {/* Mystical Password Input with Elvish styling */}
+            <div className="relative group">
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-indigo-600/20 rounded-xl blur opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+              <div className="relative flex items-center">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full px-6 py-4 bg-slate-800/60 border border-blue-400/30 rounded-xl text-blue-100 placeholder-blue-300/50 focus:outline-none focus:ring-2 focus:ring-blue-400/50 focus:border-blue-400/50 backdrop-blur-md transition-all duration-300 font-mono text-lg tracking-wider"
+                  placeholder="∞∞∞"
+                  style={{
+                    textShadow: '0 0 10px rgba(147, 197, 253, 0.3)',
+                    fontFamily: '"Cinzel", monospace'
+                  }}
+                  required
+                />
+                {/* Password visibility toggle */}
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-4 p-2 text-blue-300/70 hover:text-blue-200 transition-colors duration-200"
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-5 h-5" />
+                  ) : (
+                    <Eye className="w-5 h-5" />
+                  )}
+                </button>
+              </div>
+              
+              {/* Mystical underline effect */}
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-blue-400/50 to-transparent transform scale-x-0 group-hover:scale-x-100 transition-transform duration-700"></div>
             </div>
 
-            {/* Submit Button (hidden, triggered by Enter) */}
+            {/* Hidden submit button */}
             <button type="submit" className="hidden">Submit</button>
           </form>
 
-          {/* Profile Editor Button - only shown when password is correct */}
+          {/* Mystical Profile Editor Button */}
           {isPasswordCorrect && (
-            <div className="mt-6">
+            <div className="mt-8 relative">
+              <div className="absolute inset-0 bg-gradient-to-r from-amber-500/20 to-yellow-500/20 rounded-xl blur opacity-75 animate-pulse"></div>
               <button
                 onClick={handleProfileEditor}
-                className="w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 shadow-lg"
+                className="relative w-full bg-gradient-to-r from-amber-600/80 to-yellow-600/80 hover:from-amber-500 hover:to-yellow-500 text-amber-50 font-bold py-4 px-8 rounded-xl transition-all duration-300 shadow-2xl backdrop-blur-md border border-amber-400/30"
+                style={{
+                  fontFamily: '"Cinzel", serif',
+                  textShadow: '0 0 10px rgba(251, 191, 36, 0.5)',
+                  letterSpacing: '0.05em'
+                }}
               >
-                Zum Profileditor
+                <span className="flex items-center justify-center space-x-2">
+                  <span>⚡</span>
+                  <span>Zum Profileditor</span>
+                  <span>⚡</span>
+                </span>
               </button>
             </div>
           )}
 
-          {/* Error message for wrong password */}
+          {/* Mystical Error message */}
           {password && password !== correctPassword && !isPasswordCorrect && (
-            <div className="mt-4 text-red-400 text-center">
-              Falsches Passwort
+            <div className="mt-6 text-center">
+              <div className="inline-block px-6 py-3 bg-red-900/20 border border-red-500/30 rounded-lg backdrop-blur-md">
+                <span 
+                  className="text-red-300 font-medium"
+                  style={{
+                    fontFamily: '"Cinzel", serif',
+                    textShadow: '0 0 5px rgba(248, 113, 113, 0.3)'
+                  }}
+                >
+                  ✦ Das Wort des Einlasses ist nicht korrekt ✦
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Mystical hint if no password entered */}
+          {!password && (
+            <div className="mt-6 text-center opacity-60">
+              <span 
+                className="text-blue-300/70 text-sm italic"
+                style={{
+                  fontFamily: '"Cinzel", serif',
+                  textShadow: '0 0 5px rgba(147, 197, 253, 0.2)'
+                }}
+              >
+                "Spreche das Wort und die Türen werden sich öffnen..."
+              </span>
             </div>
           )}
         </div>
+      </div>
+      
+      {/* Mystical footer elements */}
+      <div className="absolute bottom-4 left-4 right-4 flex justify-between items-center text-blue-300/40 text-xs">
+        <span style={{ fontFamily: '"Cinzel", serif' }}>⚡ Mittelerde ⚡</span>
+        <span style={{ fontFamily: '"Cinzel", serif' }}>S1 - Tor der Gefährten</span>
       </div>
     </div>
   );
