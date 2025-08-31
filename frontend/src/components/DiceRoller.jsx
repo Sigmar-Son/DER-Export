@@ -365,9 +365,9 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
 
           {/* History */}
           {(history.length > 0 || isLoadingHistory) && (
-            <Card className="lg:col-span-3 bg-slate-800/30 border-slate-600">
+            <Card className="lg:col-span-3 bg-amber-50/70 border-amber-300 shadow-lg">
               <CardHeader>
-                <CardTitle className="text-amber-100 flex items-center gap-2">
+                <CardTitle className="text-red-800 flex items-center gap-2">
                   Würfelhistorie
                   {isLoadingHistory && <Loader2 className="w-4 h-4 animate-spin" />}
                 </CardTitle>
