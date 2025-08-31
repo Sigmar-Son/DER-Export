@@ -12,6 +12,7 @@ const API = `${BACKEND_URL}/api`;
 
 const Home = () => {
   const [currentView, setCurrentView] = useState('dm-session-manager'); // Start with DM session manager
+  const [navigationData, setNavigationData] = useState(null);
   
   const helloWorldApi = async () => {
     try {
@@ -26,16 +27,21 @@ const Home = () => {
     helloWorldApi();
   }, []);
 
-  const handleNavigation = (view) => {
+  const handleNavigation = (view, data = null) => {
     setCurrentView(view);
+    setNavigationData(data);
   };
 
   if (currentView === 'dm-session-manager') {
     return <DMSessionManager onNavigate={handleNavigation} />;
   }
   
+  if (currentView === 'dm-session-creator') {
+    return <DM2SessionCreator onNavigate={handleNavigation} />;
+  }
+  
   if (currentView === 'dice-roller') {
-    return <DiceRoller onNavigate={handleNavigation} />;
+    return <DiceRoller onNavigate={handleNavigation} sessionData={navigationData} />;
   }
 
   return <DMSessionManager onNavigate={handleNavigation} />;
