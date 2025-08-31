@@ -40,8 +40,25 @@ const DMSessionManager = ({ onNavigate, sessionData }) => {
   };
 
   const handleSelectSession = (sessionId) => {
-    // Placeholder for selecting existing session
-    console.log("Selected session:", sessionId);
+    const session = existingSessions.find(s => s.id === sessionId);
+    
+    if (session.hasPassword) {
+      // Session requires password
+      setSessionToJoin(session);
+      setIsJoinDialogOpen(true);
+      setJoinPassword('');
+    } else {
+      // Test session without password - direct access
+      console.log("Joining session without password:", session.name);
+      // TODO: Navigate to session/dice tool
+      onNavigate('dice-roller', {
+        sessionData: {
+          partyName: session.name,
+          dmName: 'Test DM', // Placeholder for existing sessions
+          role: 'dm'
+        }
+      });
+    }
   };
 
   const handleDeleteSession = (sessionId, event) => {
