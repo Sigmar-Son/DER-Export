@@ -78,12 +78,12 @@ const DMSessionManager = ({ onNavigate }) => {
               </CardTitle>
             </CardHeader>
             <CardContent className="flex justify-center">
-              <Button
+              <button
                 onClick={handleCreateNewSession}
-                className="w-32 h-32 bg-amber-600 hover:bg-amber-700 text-amber-50 rounded-lg border-2 border-amber-500 hover:border-amber-400 transition-all"
+                className="w-16 h-16 rounded-full border-2 border-slate-400 hover:border-amber-400 bg-slate-700/50 hover:bg-slate-600/50 transition-all duration-200 flex items-center justify-center group"
               >
-                <Plus className="w-12 h-12" />
-              </Button>
+                <Plus className="w-8 h-8 text-slate-400 group-hover:text-amber-400 transition-colors" />
+              </button>
             </CardContent>
           </Card>
 
