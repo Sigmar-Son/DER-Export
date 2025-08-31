@@ -17,12 +17,61 @@ const DiceRoller = () => {
   const [isExhausted, setIsExhausted] = useState(false);
   const [currentResult, setCurrentResult] = useState(null);
   const [history, setHistory] = useState([]);
+  const [isRolling, setIsRolling] = useState(false);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
 
-  const handleRoll = () => {
-    const result = mockRoll(numD6, { isPreferred, isDisadvantaged, isDesperate, isExhausted });
-    
-    setCurrentResult(result);
-    setHistory(prev => [result, ...prev.slice(0, 2)]);
+  // Historie beim Komponenten-Mount laden
+  useEffect(() => {
+    loadHistory();
+  }, []);
+
+  const loadHistory = async () => {
+    setIsLoadingHistory(true);
+    try {
+      const historyData = await DiceService.getDiceHistory();
+      setHistory(historyData);
+    } catch (error) {
+      toast({
+        title: "Fehler",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoadingHistory(false);
+    }
+  };
+
+  const handleRoll = async () => {
+    setIsRolling(true);
+    try {
+      const config = {
+        numD6,
+        isPreferred,
+        isDisadvantaged,
+        isDesperate,
+        isExhausted
+      };
+      
+      const result = await DiceService.rollDice(config);
+      setCurrentResult(result);
+      
+      // Historie neu laden
+      await loadHistory();
+      
+      toast({
+        title: "Würfelergebnis",
+        description: `Endergebnis: ${result.total} ${result.isCritical ? '(Kritischer Treffer!)' : ''}`,
+      });
+      
+    } catch (error) {
+      toast({
+        title: "Fehler beim Würfeln",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setIsRolling(false);
+    }
   };
 
   const getBackgroundColor = (w12Result) => {
