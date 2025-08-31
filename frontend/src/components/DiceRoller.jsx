@@ -295,29 +295,21 @@ const DiceRoller = () => {
                   <div className="space-y-4">
                     <div>
                       <h4 className="font-semibold text-slate-700 mb-2">Heldenwürfel (W12)</h4>
-                      <div className="flex gap-1 flex-wrap">
-                        {currentResult.w12Rolls.map((roll, idx) => 
-                          renderDiceResult(
-                            roll, 
-                            currentResult.w12Ignored && currentResult.w12Ignored.includes(roll),
-                            roll === currentResult.w12Final
-                          )
-                        )}
-                      </div>
+                      {renderSortedDice(
+                        currentResult.w12Rolls, 
+                        currentResult.w12Ignored, 
+                        [currentResult.w12Final]
+                      )}
                     </div>
 
                     {currentResult.d6Rolls.length > 0 && (
                       <div>
                         <h4 className="font-semibold text-slate-700 mb-2">Erfolgswürfel (W6)</h4>
-                        <div className="flex gap-1 flex-wrap">
-                          {currentResult.d6Rolls.map((roll, idx) => 
-                            renderDiceResult(
-                              roll, 
-                              currentResult.d6Ignored && currentResult.d6Ignored.includes(roll),
-                              false
-                            )
-                          )}
-                        </div>
+                        {renderSortedDice(
+                          currentResult.d6Rolls, 
+                          currentResult.d6Ignored, 
+                          currentResult.d6Final
+                        )}
                       </div>
                     )}
                   </div>
