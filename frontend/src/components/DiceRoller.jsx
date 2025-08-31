@@ -181,7 +181,7 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
 
         {/* Header */}
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-red-800 mb-2 font-serif">
+          <h1 className="text-4xl font-bold text-amber-200 mb-2 font-serif drop-shadow-lg">
             {sessionData?.partyName || "Der Eine Ring - Würfeltool"}
           </h1>
         </div>
