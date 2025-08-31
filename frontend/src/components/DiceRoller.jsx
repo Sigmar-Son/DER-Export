@@ -20,6 +20,7 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
   const [history, setHistory] = useState([]);
   const [isRolling, setIsRolling] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  const [sharedCurrentResult, setSharedCurrentResult] = useState(null);
 
   // Debug session data
   useEffect(() => {
