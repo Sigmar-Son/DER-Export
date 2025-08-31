@@ -1,0 +1,99 @@
+import React, { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Button } from './ui/button';
+import { Plus, Users, Crown } from 'lucide-react';
+
+const DMSessionManager = ({ onNavigate }) => {
+  const [existingSessions] = useState([
+    // Mock data for existing sessions - will be replaced with real data later
+    { id: 1, name: "Mittelerde Kampagne", players: 4, created: "2024-01-15" },
+    { id: 2, name: "Das Auenland Abenteuer", players: 2, created: "2024-01-10" }
+  ]);
+
+  const handleCreateNewSession = () => {
+    // Placeholder for creating new session
+    console.log("Create new session clicked");
+  };
+
+  const handleSelectSession = (sessionId) => {
+    // Placeholder for selecting existing session
+    console.log("Selected session:", sessionId);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-emerald-900 p-6">
+      <div className="max-w-4xl mx-auto">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold text-amber-100 mb-2 font-serif">
+            Der Eine Ring - Spielleiter
+          </h1>
+          <p className="text-emerald-200 italic">Session-Verwaltung</p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Create New Session */}
+          <Card className="bg-slate-800/50 border-slate-600 backdrop-blur-sm">
+            <CardHeader>
+              <CardTitle className="text-amber-100 flex items-center gap-2">
+                <Crown className="w-5 h-5" />
+                Neue Session erstellen
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex justify-center">
+              <Button
+                onClick={handleCreateNewSession}
+                className="w-32 h-32 bg-amber-600 hover:bg-amber-700 text-amber-50 rounded-lg border-2 border-amber-500 hover:border-amber-400 transition-all"
+              >
+                <Plus className="w-12 h-12" />
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Existing Sessions */}
+          <Card className="bg-slate-800/50 border-slate-600 backdrop-blur-sm">
+            <CardHeader>
+              <CardTitle className="text-amber-100 flex items-center gap-2">
+                <Users className="w-5 h-5" />
+                Bestehende Sessions
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {existingSessions.length > 0 ? (
+                existingSessions.map((session) => (
+                  <div
+                    key={session.id}
+                    onClick={() => handleSelectSession(session.id)}
+                    className="p-3 bg-slate-700/50 border border-slate-600 rounded-lg hover:bg-slate-600/50 cursor-pointer transition-colors"
+                  >
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <h3 className="text-slate-200 font-semibold">{session.name}</h3>
+                        <p className="text-slate-400 text-sm">{session.players} Spieler</p>
+                      </div>
+                      <div className="text-slate-400 text-xs">
+                        {session.created}
+                      </div>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center text-slate-400 py-8">
+                  <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p>Keine Sessions vorhanden</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Tool Label */}
+        <div className="fixed bottom-4 left-4 text-amber-200 text-sm opacity-70">
+          DM 1
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default DMSessionManager;
