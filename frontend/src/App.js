@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import axios from "axios";
 import DiceRoller from "./components/DiceRoller";
 import DMSessionManager from "./components/DMSessionManager";
+import DM2SessionCreator from "./components/DM2SessionCreator";
 import { Toaster } from "./components/ui/toaster";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
