@@ -99,14 +99,9 @@ const DM2SessionCreator = ({ onNavigate }) => {
   };
 
   const handleGoToParty = () => {
-    // Navigate to dice tool with session context
-    onNavigate('dice-roller', { 
-      sessionData: {
-        partyName: formData.partyName,
-        dmName: formData.dmName,
-        role: 'dm'
-      }
-    });
+    // Navigate zur gemeinsamen Session-URL
+    const sessionId = generateSessionId(formData.partyName);
+    window.location.href = `/session/${sessionId}?dmName=${encodeURIComponent(formData.dmName)}&role=dm&partyName=${encodeURIComponent(formData.partyName)}`;
   };
 
   const handleBackToDM1WithSession = () => {
