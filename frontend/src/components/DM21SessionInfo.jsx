@@ -25,7 +25,8 @@ const DM21SessionInfo = ({ onNavigate, sessionData }) => {
   };
 
   const copyLinkToClipboard = async () => {
-    const sessionLink = `${window.location.origin}/join/${sessionData.name.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')}-session`;
+    const sessionId = generateSessionId(sessionData.name);
+    const sessionLink = `${window.location.origin}/join/${sessionId}`;
     
     try {
       await navigator.clipboard.writeText(sessionLink);
