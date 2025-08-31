@@ -12,14 +12,9 @@ const DM21SessionInfo = ({ onNavigate, sessionData }) => {
   };
 
   const handleGoToParty = () => {
-    // Navigate to dice tool with session context
-    onNavigate('dice-roller', { 
-      sessionData: {
-        partyName: sessionData.name,
-        dmName: sessionData.dmName || 'Session DM', // From existing session data
-        role: 'dm'
-      }
-    });
+    // Navigate zur gemeinsamen Session-URL
+    const sessionId = generateSessionId(sessionData.name);
+    window.location.href = `/session/${sessionId}?dmName=${encodeURIComponent(sessionData.dmName)}&role=dm&partyName=${encodeURIComponent(sessionData.name)}`;
   };
 
   const copyLinkToClipboard = async () => {
