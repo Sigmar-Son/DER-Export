@@ -7,6 +7,7 @@ const S1PlayerAuth = () => {
   const [password, setPassword] = useState('');
   const [isPasswordCorrect, setIsPasswordCorrect] = useState(false);
   const [sessionData, setSessionData] = useState(null);
+  const [showPassword, setShowPassword] = useState(false);
   const correctPassword = "Mellon"; // Standard-Passwort
 
   useEffect(() => {
