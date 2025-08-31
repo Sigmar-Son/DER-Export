@@ -355,6 +355,11 @@ const DiceRoller = () => {
             </Card>
           )}
         </div>
+        
+        {/* Tool Label */}
+        <div className="fixed bottom-4 left-4 text-amber-200 text-sm opacity-70">
+          Dicetool
+        </div>
       </div>
     </div>
   );
