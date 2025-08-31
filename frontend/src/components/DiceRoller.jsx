@@ -232,51 +232,7 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
           </div>
         )}
 
-        {/* Online Users Display */}
-        {onlineUsers.length > 0 && (
-          <div className="flex justify-center mb-6">
-            <Card className="bg-green-100/80 border-2 border-green-400 shadow-lg">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                  <span className="text-green-900 text-sm font-semibold">Online in Session {sessionData?.sessionId}:</span>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {onlineUsers.map((user) => (
-                    <Badge 
-                      key={user.id} 
-                      className={`${user.role === 'dm' 
-                        ? 'bg-red-200 border-red-400 text-red-800' 
-                        : 'bg-blue-200 border-blue-400 text-blue-800'
-                      } text-xs`}
-                    >
-                      {user.role === 'dm' ? '👑' : '⚔️'} {user.name}
-                    </Badge>
-                  ))}
-                </div>
-                <div className="text-xs text-green-700 mt-2">
-                  Letzte Aktualisierung: {new Date().toLocaleTimeString()}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        )}
 
-        {/* Debug Panel */}
-        {debugInfo.length > 0 && (
-          <div className="flex justify-center mb-6">
-            <Card className="bg-gray-100/80 border border-gray-400 shadow-lg max-w-2xl">
-              <CardContent className="p-3">
-                <div className="text-xs text-gray-700">
-                  <div className="font-semibold mb-1">🐛 Debug Info:</div>
-                  {debugInfo.map((info, idx) => (
-                    <div key={idx} className="font-mono text-xs">{info}</div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        )}
 
 
 
