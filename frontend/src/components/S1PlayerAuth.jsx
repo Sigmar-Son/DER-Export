@@ -216,8 +216,8 @@ const S1PlayerAuth = () => {
       </div>
       
       {/* Copyright notice */}
-      <div className="absolute bottom-1 right-4 text-blue-300/30 text-xs">
-        <span style={{ fontFamily: '"Cinzel", serif' }}>© Bildrechte beim Urheber</span>
+      <div className="absolute bottom-2 right-4 text-blue-300/50 text-xs">
+        <span style={{ fontFamily: '"Cinzel", serif', fontSize: '10px' }}>© Bildrechte beim Urheber</span>
       </div>
     </div>
   );
