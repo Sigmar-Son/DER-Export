@@ -30,6 +30,9 @@ const DMSessionManager = ({ onNavigate, sessionData }) => {
   const [deletePassword, setDeletePassword] = useState('');
   const [sessionToDelete, setSessionToDelete] = useState(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [joinPassword, setJoinPassword] = useState('');
+  const [sessionToJoin, setSessionToJoin] = useState(null);
+  const [isJoinDialogOpen, setIsJoinDialogOpen] = useState(false);
 
   const handleCreateNewSession = () => {
     // Navigate to DM2 (Session Creation)
