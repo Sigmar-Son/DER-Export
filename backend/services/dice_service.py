@@ -52,6 +52,7 @@ class DiceService:
             qualityLevel=quality_level,
             total=total,
             isCritical=is_critical,
+            rolledBy=request.rolledBy,
             config=config
         )
     
