@@ -34,11 +34,15 @@ const Home = () => {
   };
 
   if (currentView === 'dm-session-manager') {
-    return <DMSessionManager onNavigate={handleNavigation} />;
+    return <DMSessionManager onNavigate={handleNavigation} sessionData={navigationData} />;
   }
   
   if (currentView === 'dm-session-creator') {
     return <DM2SessionCreator onNavigate={handleNavigation} />;
+  }
+  
+  if (currentView === 'dm-session-info') {
+    return <DM21SessionInfo onNavigate={handleNavigation} sessionData={navigationData?.sessionData} />;
   }
   
   if (currentView === 'dice-roller') {
