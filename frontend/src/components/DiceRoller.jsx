@@ -191,10 +191,20 @@ const DiceRoller = () => {
 
               <Button 
                 onClick={handleRoll}
-                className="w-full bg-amber-600 hover:bg-amber-700 text-amber-50 font-bold py-3"
+                disabled={isRolling}
+                className="w-full bg-amber-600 hover:bg-amber-700 text-amber-50 font-bold py-3 disabled:opacity-50"
               >
-                <Dice1 className="w-5 h-5 mr-2" />
-                Würfeln
+                {isRolling ? (
+                  <>
+                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                    Würfelt...
+                  </>
+                ) : (
+                  <>
+                    <Dice1 className="w-5 h-5 mr-2" />
+                    Würfeln
+                  </>
+                )}
               </Button>
             </CardContent>
           </Card>
