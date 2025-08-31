@@ -32,9 +32,14 @@ const SessionDiceRoller = () => {
       }
 
       setSessionData(sessionDataObj);
+      setSessionData(sessionDataObj);
       console.log("Session Dice Roller - Session Data:", sessionDataObj);
+    } else {
+      console.log("Missing required parameters:", { sessionId, role, playerName, dmName });
     }
   }, [sessionId, searchParams]);
+
+  console.log("SessionDiceRoller render - sessionData:", sessionData);
 
   if (!sessionData) {
     return (
