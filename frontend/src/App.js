@@ -10,6 +10,8 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 const Home = () => {
+  const [currentView, setCurrentView] = useState('dm-session-manager'); // Start with DM session manager
+  
   const helloWorldApi = async () => {
     try {
       const response = await axios.get(`${API}/`);
@@ -23,7 +25,19 @@ const Home = () => {
     helloWorldApi();
   }, []);
 
-  return <DiceRoller />;
+  const handleNavigation = (view) => {
+    setCurrentView(view);
+  };
+
+  if (currentView === 'dm-session-manager') {
+    return <DMSessionManager onNavigate={handleNavigation} />;
+  }
+  
+  if (currentView === 'dice-roller') {
+    return <DiceRoller onNavigate={handleNavigation} />;
+  }
+
+  return <DMSessionManager onNavigate={handleNavigation} />;
 };
 
 function App() {
