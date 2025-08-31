@@ -94,44 +94,64 @@ const S1PlayerAuth = () => {
         <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-96 h-32 bg-blue-500/10 rounded-full blur-3xl"></div>
         
         <div className="max-w-lg mx-auto relative z-10">
-          <form onSubmit={handlePasswordSubmit} className="space-y-8">
-            {/* Mystical Password Input with Elvish styling */}
-            <div className="relative group">
-              <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-indigo-600/20 rounded-xl blur opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-              <div className="relative flex items-center">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-6 py-4 bg-slate-800/60 border border-blue-400/30 rounded-xl text-blue-100 placeholder-blue-300/50 focus:outline-none focus:ring-2 focus:ring-blue-400/50 focus:border-blue-400/50 backdrop-blur-md transition-all duration-300 font-mono text-lg tracking-wider"
-                  placeholder="∞∞∞"
-                  style={{
-                    textShadow: '0 0 10px rgba(147, 197, 253, 0.3)',
-                    fontFamily: '"Cinzel", monospace'
-                  }}
-                  required
-                />
-                {/* Password visibility toggle */}
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 p-2 text-blue-300/70 hover:text-blue-200 transition-colors duration-200"
-                >
-                  {showPassword ? (
-                    <EyeOff className="w-5 h-5" />
-                  ) : (
-                    <Eye className="w-5 h-5" />
-                  )}
-                </button>
+          {/* Show password form only for non-test sessions */}
+          {shouldShowPasswordInput && (
+            <form onSubmit={handlePasswordSubmit} className="space-y-8">
+              {/* Mystical Password Input with Elvish styling */}
+              <div className="relative group">
+                <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-indigo-600/20 rounded-xl blur opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                <div className="relative flex items-center">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full px-6 py-4 bg-slate-800/60 border border-blue-400/30 rounded-xl text-blue-100 placeholder-blue-300/50 focus:outline-none focus:ring-2 focus:ring-blue-400/50 focus:border-blue-400/50 backdrop-blur-md transition-all duration-300 font-mono text-lg tracking-wider"
+                    placeholder="∞∞∞"
+                    style={{
+                      textShadow: '0 0 10px rgba(147, 197, 253, 0.3)',
+                      fontFamily: '"Cinzel", monospace'
+                    }}
+                    required
+                  />
+                  {/* Password visibility toggle */}
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-4 p-2 text-blue-300/70 hover:text-blue-200 transition-colors duration-200"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-5 h-5" />
+                    ) : (
+                      <Eye className="w-5 h-5" />
+                    )}
+                  </button>
+                </div>
+                
+                {/* Mystical underline effect */}
+                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-blue-400/50 to-transparent transform scale-x-0 group-hover:scale-x-100 transition-transform duration-700"></div>
               </div>
-              
-              {/* Mystical underline effect */}
-              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-blue-400/50 to-transparent transform scale-x-0 group-hover:scale-x-100 transition-transform duration-700"></div>
-            </div>
 
-            {/* Hidden submit button */}
-            <button type="submit" className="hidden">Submit</button>
-          </form>
+              {/* Hidden submit button */}
+              <button type="submit" className="hidden">Submit</button>
+            </form>
+          )}
+          
+          {/* Message for test sessions */}
+          {isTestSession && (
+            <div className="text-center">
+              <div className="inline-block px-6 py-3 bg-green-900/20 border border-green-500/30 rounded-lg backdrop-blur-md">
+                <span 
+                  className="text-green-300 font-medium"
+                  style={{
+                    fontFamily: '"Cinzel", serif',
+                    textShadow: '0 0 5px rgba(134, 239, 172, 0.3)'
+                  }}
+                >
+                  ✦ Testsession - Kein Passwort erforderlich ✦
+                </span>
+              </div>
+            </div>
+          )}
 
           {/* Mystical Profile Editor Button */}
           {isPasswordCorrect && (
