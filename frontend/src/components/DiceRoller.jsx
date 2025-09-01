@@ -28,63 +28,14 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
   }, [sessionData]);
 
   useEffect(() => {
-    // Initial history load
+    // Initial history load only - no automatic updates
     loadHistory();
-
-    // Setup SSE connection for real-time updates if sessionId is available
-    let eventSource = null;
-    if (sessionData?.sessionId) {
-      console.log("🔗 Setting up SSE connection for session:", sessionData.sessionId);
-      
-      eventSource = DiceService.connectToSSE(
-        sessionData.sessionId,
-        (eventData) => {
-          console.log("📡 SSE Event received:", eventData);
-          
-          if (eventData.type === 'dice_roll') {
-            // ✅ NEUE LOGIK: Update sowohl Historie als auch currentResult für ALLE User
-            setHistory(prevHistory => {
-              const newHistory = [eventData.data, ...prevHistory.slice(0, 2)]; // Keep only 3 latest
-              return newHistory;  
-            });
-            
-            // ✅ Update current result für globale Sichtbarkeit
-            setCurrentResult(eventData.data);
-            
-            console.log("🎲 Real-time dice roll shared globally:", eventData.data.total, "by", eventData.data.rolledBy);
-          } else if (eventData.type === 'connection') {
-            console.log("✅ SSE connected:", eventData.message);
-          } else if (eventData.type === 'ping') {
-            // Keep-alive ping, do nothing
-          }
-        },
-        (error) => {
-          console.error("SSE connection error:", error);
-          // Fallback zu polling bei SSE-Fehlern
-          console.log("📊 Falling back to periodic history refresh");
-          const interval = setInterval(loadHistory, 10000); // Weniger frequent für weniger Flickering
-          window.diceRollerCleanup = () => clearInterval(interval);
-        }
-      );
-      
-      // Cleanup function
-      window.diceRollerCleanup = () => {
-        if (eventSource) {
-          console.log("🔌 Closing SSE connection");
-          eventSource.close();
-        }
-      };
-    } else {
-      // No session ID, weniger frequent polling
-      console.log("📊 No session ID, using reduced polling fallback");
-      const interval = setInterval(loadHistory, 15000); // Weniger frequent
-      window.diceRollerCleanup = () => clearInterval(interval);
-    }
-
+    
+    console.log("🔗 One-time history load completed for session:", sessionData?.sessionId);
+    
+    // No SSE, no polling, no automatic updates
     return () => {
-      if (eventSource) {
-        eventSource.close();
-      }
+      // No cleanup needed since no background processes
     };
   }, [sessionData?.sessionId]);
 
