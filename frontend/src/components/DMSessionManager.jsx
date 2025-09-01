@@ -275,9 +275,9 @@ const DMSessionManager = ({ onNavigate, sessionData }) => {
             </DialogHeader>
             <div className="space-y-4">
               <p className="text-slate-200">
-                Session "{sessionToJoin?.name}" beitreten
+                Session "{sessionToJoin?.partyName}" beitreten
               </p>
-              {sessionToJoin?.hasPassword ? (
+              {sessionToJoin?.hasPassword && (
                 <div>
                   <label className="text-slate-300 text-sm">Session-Passwort eingeben:</label>
                   <Input
@@ -288,14 +288,7 @@ const DMSessionManager = ({ onNavigate, sessionData }) => {
                     placeholder="Session-Passwort"
                     onKeyPress={(e) => e.key === 'Enter' && confirmJoinSession()}
                   />
-                  <p className="text-slate-400 text-xs mt-1">
-                    Aktuelles Passwort: {sessionToJoin?.password}
-                  </p>
                 </div>
-              ) : (
-                <p className="text-slate-400 text-sm italic">
-                  Diese Test-Session hat keinen Passwortschutz.
-                </p>
               )}
               <div className="flex gap-2 justify-end">
                 <Button
