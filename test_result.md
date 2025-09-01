@@ -239,6 +239,31 @@ test_plan:
   test_all: true
   test_priority: "high_first"
 
+frontend:
+  - task: "DM Navigation Bug Fix"
+    implemented: false
+    working: false
+    file: "/app/frontend/src/App.js"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: false
+          agent: "user"
+          comment: "User reported navigation from DMSessionManager (DM1) to DM2SessionCreator (DM2) is not working. Users remain on DM1 page when clicking 'Create New Session'."
+        - working: false
+          agent: "main"
+          comment: "Identified duplicate condition in App.js lines 68-74. Both conditions check for 'dm-session-creator' but first one executes without sessionData prop, preventing proper rendering."
+
+test_plan:
+  current_focus:
+    - "DM Navigation Bug Fix"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
 agent_communication:
     - agent: "testing"
       message: "Comprehensive backend testing completed successfully. All 19 test cases passed with 100% success rate. The dice rolling backend is fully functional with all game mechanics working correctly: W12/W6 dice ranges, preferred/disadvantaged mechanics, exhausted mode, quality levels, critical hits, history persistence, and data validation. Backend is ready for production use."
+    - agent: "main"
+      message: "Found critical navigation bug in App.js - duplicate 'dm-session-creator' conditions causing DM1→DM2 navigation failure. Proceeding to fix routing logic."
