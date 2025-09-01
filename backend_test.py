@@ -224,6 +224,7 @@ class DiceTestSuite:
     def test_exhausted_mechanics(self):
         """Test exhausted mode (only W6 > 3 count toward total)"""
         try:
+            test_session_id = "exhausted-test-session"
             payload = {
                 "numD6": 6,
                 "isPreferred": False,
@@ -235,7 +236,7 @@ class DiceTestSuite:
             # Run multiple tests to verify mechanics
             results = []
             for i in range(15):
-                response = requests.post(f"{BACKEND_URL}/dice/roll", json=payload, timeout=10)
+                response = requests.post(f"{BACKEND_URL}/dice/roll/{test_session_id}", json=payload, timeout=10)
                 if response.status_code == 200:
                     data = response.json()
                     results.append(data)
