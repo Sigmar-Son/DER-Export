@@ -9,6 +9,7 @@ import { Dice1, Dice6, Crown, Sword, Shield, Eye, Loader2, User } from 'lucide-r
 
 import { DiceService } from '../services/diceService';
 import { toast } from '../hooks/use-toast';
+import ActiveUsers from './ActiveUsers';
 
 const DiceRoller = ({ onNavigate, sessionData }) => {
   const [numD6, setNumD6] = useState(2);
