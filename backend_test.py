@@ -8,7 +8,6 @@ import requests
 import json
 import time
 import asyncio
-import aiohttp
 from typing import Dict, List, Any
 import statistics
 import uuid
