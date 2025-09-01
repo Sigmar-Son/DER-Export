@@ -70,21 +70,33 @@ const DMSessionManager = ({ onNavigate, sessionData }) => {
     setDeletePassword('');
   };
 
-  const confirmDeleteSession = () => {
+  const confirmDeleteSession = async () => {
     if (!sessionToDelete) return;
     
-    // Check password - compare with actual session password
-    if (sessionToDelete.hasPassword && deletePassword !== sessionToDelete.password) {
-      alert('Falsches Passwort!');
-      return;
+    try {
+      // Session über Backend löschen
+      await SessionService.deleteSession(sessionToDelete.id, deletePassword);
+      
+      // Session aus lokaler Liste entfernen
+      setExistingSessions(prev => prev.filter(s => s.id !== sessionToDelete.id));
+      setIsDeleteDialogOpen(false);
+      setSessionToDelete(null);
+      setDeletePassword('');
+      
+      console.log("✅ Session gelöscht:", sessionToDelete.partyName);
+      toast({
+        title: "Session gelöscht",
+        description: `"${sessionToDelete.partyName}" wurde erfolgreich gelöscht.`,
+      });
+      
+    } catch (error) {
+      console.error("❌ Fehler beim Löschen:", error);
+      toast({
+        title: "Fehler beim Löschen",
+        description: error.message,
+        variant: "destructive",
+      });
     }
-    
-    // Delete session
-    setExistingSessions(prev => prev.filter(s => s.id !== sessionToDelete.id));
-    setIsDeleteDialogOpen(false);
-    setSessionToDelete(null);
-    setDeletePassword('');
-    console.log("Session deleted:", sessionToDelete.name);
   };
 
   const cancelDelete = () => {
