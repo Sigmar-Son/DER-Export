@@ -30,7 +30,7 @@ const SessionDiceRoller = () => {
   };
 
   useEffect(() => {
-    // Extract user data from URL parameters and combine with backend data
+    // Extract user data from URL parameters
     const role = searchParams.get('role');
     const playerName = searchParams.get('playerName');
     const dmName = searchParams.get('dmName');
@@ -48,16 +48,16 @@ const SessionDiceRoller = () => {
       realName
     });
 
-    if (sessionId && role && backendSession) {
+    if (sessionId && role) {
       const sessionDataObj = {
         sessionId,
         role,
-        partyName: backendSession.partyName || partyName || `Session ${sessionId}`,
-        backendSession // Include backend session for additional context
+        partyName: (backendSession?.partyName) || partyName || `Session ${sessionId}`,
+        backendSession
       };
 
       if (role === 'dm') {
-        sessionDataObj.dmName = backendSession.dmName || dmName || 'Dungeonmaster';
+        sessionDataObj.dmName = (backendSession?.dmName) || dmName || 'Dungeonmaster';
       } else {
         sessionDataObj.playerName = playerName || 'Spieler';
         sessionDataObj.culture = culture || '';
@@ -66,24 +66,6 @@ const SessionDiceRoller = () => {
 
       setSessionData(sessionDataObj);
       console.log("✅ Session Dice Roller - Final Session Data:", sessionDataObj);
-    } else if (sessionId && role && !backendSession) {
-      // Fallback für den Fall, dass Backend-Session nicht geladen werden kann
-      console.log("⚠️  Using URL parameters only - no backend session");
-      const sessionDataObj = {
-        sessionId,
-        role,
-        partyName: partyName || `Session ${sessionId}`
-      };
-
-      if (role === 'dm') {
-        sessionDataObj.dmName = dmName || 'Dungeonmaster';
-      } else {
-        sessionDataObj.playerName = playerName || 'Spieler';
-        sessionDataObj.culture = culture || '';
-        sessionDataObj.realName = realName || '';
-      }
-
-      setSessionData(sessionDataObj);
     }
   }, [sessionId, searchParams, backendSession]);
 
