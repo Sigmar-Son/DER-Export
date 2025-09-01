@@ -323,6 +323,7 @@ class DiceTestSuite:
     def test_critical_hit_detection(self):
         """Test critical hit detection (W12 > 9)"""
         try:
+            test_session_id = "critical-test-session"
             # Test multiple rolls to get various W12 values
             results = []
             for i in range(30):
@@ -334,7 +335,7 @@ class DiceTestSuite:
                     "isExhausted": False
                 }
                 
-                response = requests.post(f"{BACKEND_URL}/dice/roll", json=payload, timeout=10)
+                response = requests.post(f"{BACKEND_URL}/dice/roll/{test_session_id}", json=payload, timeout=10)
                 if response.status_code == 200:
                     data = response.json()
                     results.append(data)
