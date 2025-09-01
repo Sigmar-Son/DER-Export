@@ -94,11 +94,12 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
       
       const result = await DiceService.rollDice(config, sessionData?.sessionId);
       
-      setCurrentResult(result);
       console.log("🎲 Würfel geworfen:", result.total, "von", result.rolledBy);
       
-      // Historie manuell neu laden nach Würfelwurf
+      // ✅ NEUE LOGIK: Sowohl Historie als auch aktuelles Ergebnis aus Backend neu laden
+      // Damit ALLE User das neueste Ergebnis sehen (nicht nur lokal)
       await loadHistory();
+      await loadCurrentResult();
       
       toast({
         title: "Würfelergebnis",
