@@ -32,11 +32,63 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
     loadHistory();
     loadCurrentResult();
     
-    console.log("🔗 Initial data load completed for session:", sessionData?.sessionId);
+    // Setup SSE for automatic interface updates when ANY user rolls dice
+    let eventSource = null;
+    if (sessionData?.sessionId) {
+      console.log("🔗 Setting up SSE for interface updates:", sessionData.sessionId);
+      
+      eventSource = DiceService.connectToSSE(
+        sessionData.sessionId,
+        (eventData) => {
+          console.log("📡 SSE Event received:", eventData);
+          
+          if (eventData.type === 'dice_roll') {
+            // ✅ NEUE LOGIK: Interface für ALLE User aktualisieren
+            // Lade sowohl Historie als auch aktuelles Ergebnis aus Backend
+            console.log("🔄 Auto-updating interface for all users after dice roll by:", eventData.data.rolledBy);
+            
+            loadHistory();
+            loadCurrentResult();
+            
+            // Optional: Toast für andere User (nicht für den Würfelnden selbst)
+            const isOwnRoll = (sessionData?.role === 'dm' && eventData.data.rolledBy === 'Dungeonmaster') ||
+                            (sessionData?.role === 'player' && eventData.data.rolledBy === sessionData?.playerName);
+            
+            if (!isOwnRoll) {
+              toast({
+                title: `${eventData.data.rolledBy} hat gewürfelt`,
+                description: `Endergebnis: ${eventData.data.total}`,
+                duration: 2000,
+              });
+            }
+          } else if (eventData.type === 'connection') {
+            console.log("✅ SSE connected:", eventData.message);
+          } else if (eventData.type === 'ping') {
+            // Keep-alive ping, do nothing
+          }
+        },
+        (error) => {
+          console.error("SSE connection error:", error);
+          // Bei SSE-Fehler keine Fallback-Updates
+          console.log("❌ SSE failed - no automatic interface updates");
+        }
+      );
+      
+      // Cleanup function
+      window.diceRollerCleanup = () => {
+        if (eventSource) {
+          console.log("🔌 Closing SSE connection");
+          eventSource.close();
+        }
+      };
+    }
     
-    // No automatic updates - data loads only on manual actions
+    console.log("🔗 Initial data load + SSE setup completed for session:", sessionData?.sessionId);
+    
     return () => {
-      // No cleanup needed since no background processes
+      if (eventSource) {
+        eventSource.close();
+      }
     };
   }, [sessionData?.sessionId]);
 
