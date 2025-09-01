@@ -54,7 +54,8 @@ const SessionDiceRoller = () => {
         sessionId,
         role,
         // ✅ PRIORITÄT: Backend partyName > URL partyName > Session ID
-        partyName: backendSession?.partyName || partyName || `Session ${sessionId}`
+        partyName: backendSession?.partyName || partyName || `Session ${sessionId}`,
+        backendSession // ✅ Include backend session for ActiveUsers component
       };
 
       if (role === 'dm') {
