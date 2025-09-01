@@ -45,10 +45,13 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
             // Add new dice roll to history immediately
             setHistory(prevHistory => {
               const newHistory = [eventData.data, ...prevHistory.slice(0, 2)]; // Keep only 3 latest
-              return newHistory;
+              return newHistory;  
             });
             
-            console.log("🎲 Real-time dice roll added to history:", eventData.data.total, "by", eventData.data.rolledBy);
+            // Update current result for all users (shared visibility)
+            setCurrentResult(eventData.data);
+            
+            console.log("🎲 Real-time dice roll shared:", eventData.data.total, "by", eventData.data.rolledBy);
           } else if (eventData.type === 'connection') {
             console.log("✅ SSE connected:", eventData.message);
           } else if (eventData.type === 'ping') {
