@@ -983,6 +983,477 @@ class DiceTestSuite:
         except Exception as e:
             self.log_test("SSE Comprehensive Workflow", False, f"Error: {str(e)}")
     
+    # ===== SESSION AND PROFILE MANAGEMENT TESTS =====
+    
+    def test_session_creation(self):
+        """Test POST /api/sessions/ to create new sessions with DM profile"""
+        try:
+            session_data = {
+                "partyName": "Die Gefährten des Rings",
+                "dmName": "Gandalf der Graue",
+                "password": "mellon123"
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/sessions/", json=session_data, timeout=10)
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Validate response structure
+                required_fields = ["id", "partyName", "dmName", "password", "profiles", "createdAt"]
+                missing_fields = [field for field in required_fields if field not in data]
+                
+                if missing_fields:
+                    self.log_test("Session Creation", False, f"Missing fields: {missing_fields}")
+                    return
+                
+                # Validate session data
+                if data["partyName"] != session_data["partyName"]:
+                    self.log_test("Session Creation", False, f"Party name mismatch: expected {session_data['partyName']}, got {data['partyName']}")
+                    return
+                
+                if data["dmName"] != session_data["dmName"]:
+                    self.log_test("Session Creation", False, f"DM name mismatch: expected {session_data['dmName']}, got {data['dmName']}")
+                    return
+                
+                if data["password"] != session_data["password"]:
+                    self.log_test("Session Creation", False, f"Password mismatch: expected {session_data['password']}, got {data['password']}")
+                    return
+                
+                # Validate DM profile is automatically created
+                if not data["profiles"] or len(data["profiles"]) != 1:
+                    self.log_test("Session Creation", False, f"Expected 1 DM profile, got {len(data['profiles']) if data['profiles'] else 0}")
+                    return
+                
+                dm_profile = data["profiles"][0]
+                if dm_profile["role"] != "dm":
+                    self.log_test("Session Creation", False, f"DM profile role should be 'dm', got {dm_profile['role']}")
+                    return
+                
+                if dm_profile["ingameName"] != session_data["dmName"]:
+                    self.log_test("Session Creation", False, f"DM profile ingameName should be {session_data['dmName']}, got {dm_profile['ingameName']}")
+                    return
+                
+                # Store session ID for other tests
+                self.test_session_id = data["id"]
+                self.test_session_password = session_data["password"]
+                
+                self.log_test("Session Creation", True, f"Session created: {data['id']} with DM profile")
+            
+            else:
+                self.log_test("Session Creation", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Session Creation", False, f"Error: {str(e)}")
+    
+    def test_session_retrieval_all(self):
+        """Test GET /api/sessions/ to list all sessions"""
+        try:
+            response = requests.get(f"{BACKEND_URL}/sessions/", timeout=10)
+            
+            if response.status_code == 200:
+                sessions = response.json()
+                
+                # Should return a list
+                if not isinstance(sessions, list):
+                    self.log_test("Session Retrieval All", False, f"Expected list, got {type(sessions)}")
+                    return
+                
+                # Each session should have required fields for listing
+                for session in sessions:
+                    required_fields = ["id", "partyName", "dmName", "hasPassword", "profileCount", "createdAt"]
+                    missing_fields = [field for field in required_fields if field not in session]
+                    
+                    if missing_fields:
+                        self.log_test("Session Retrieval All", False, f"Session missing fields: {missing_fields}")
+                        return
+                    
+                    # Validate data types
+                    if not isinstance(session["hasPassword"], bool):
+                        self.log_test("Session Retrieval All", False, f"hasPassword should be bool, got {type(session['hasPassword'])}")
+                        return
+                    
+                    if not isinstance(session["profileCount"], int):
+                        self.log_test("Session Retrieval All", False, f"profileCount should be int, got {type(session['profileCount'])}")
+                        return
+                
+                self.log_test("Session Retrieval All", True, f"Retrieved {len(sessions)} sessions with correct format")
+            
+            else:
+                self.log_test("Session Retrieval All", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Session Retrieval All", False, f"Error: {str(e)}")
+    
+    def test_session_retrieval_specific(self):
+        """Test GET /api/sessions/{session_id} to get specific session details"""
+        try:
+            # Use session created in previous test
+            if not hasattr(self, 'test_session_id'):
+                self.log_test("Session Retrieval Specific", False, "No test session available - run session creation test first")
+                return
+            
+            response = requests.get(f"{BACKEND_URL}/sessions/{self.test_session_id}", timeout=10)
+            
+            if response.status_code == 200:
+                session = response.json()
+                
+                # Validate detailed session structure
+                required_fields = ["id", "partyName", "dmName", "password", "profiles", "createdAt"]
+                missing_fields = [field for field in required_fields if field not in session]
+                
+                if missing_fields:
+                    self.log_test("Session Retrieval Specific", False, f"Missing fields: {missing_fields}")
+                    return
+                
+                # Validate session ID matches
+                if session["id"] != self.test_session_id:
+                    self.log_test("Session Retrieval Specific", False, f"Session ID mismatch: expected {self.test_session_id}, got {session['id']}")
+                    return
+                
+                # Validate profiles structure
+                if not session["profiles"] or len(session["profiles"]) < 1:
+                    self.log_test("Session Retrieval Specific", False, f"Expected at least 1 profile, got {len(session['profiles']) if session['profiles'] else 0}")
+                    return
+                
+                # Validate profile structure
+                for profile in session["profiles"]:
+                    profile_fields = ["id", "role", "ingameName", "createdAt"]
+                    missing_profile_fields = [field for field in profile_fields if field not in profile]
+                    
+                    if missing_profile_fields:
+                        self.log_test("Session Retrieval Specific", False, f"Profile missing fields: {missing_profile_fields}")
+                        return
+                
+                self.log_test("Session Retrieval Specific", True, f"Session details retrieved: {len(session['profiles'])} profiles")
+            
+            else:
+                self.log_test("Session Retrieval Specific", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Session Retrieval Specific", False, f"Error: {str(e)}")
+    
+    def test_profile_addition(self):
+        """Test POST /api/sessions/{session_id}/profiles to add player profiles"""
+        try:
+            # Use session created in previous test
+            if not hasattr(self, 'test_session_id'):
+                self.log_test("Profile Addition", False, "No test session available - run session creation test first")
+                return
+            
+            # Test adding a player profile
+            player_profile = {
+                "role": "player",
+                "ingameName": "Frodo Beutlin",
+                "realName": "Elijah Wood",
+                "culture": "Hobbit",
+                "gender": "männlich"
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/sessions/{self.test_session_id}/profiles", 
+                                   json=player_profile, timeout=10)
+            
+            if response.status_code == 200:
+                profile = response.json()
+                
+                # Validate returned profile structure
+                required_fields = ["id", "role", "ingameName", "realName", "culture", "gender", "createdAt"]
+                missing_fields = [field for field in required_fields if field not in profile]
+                
+                if missing_fields:
+                    self.log_test("Profile Addition", False, f"Missing fields in returned profile: {missing_fields}")
+                    return
+                
+                # Validate profile data
+                if profile["role"] != player_profile["role"]:
+                    self.log_test("Profile Addition", False, f"Role mismatch: expected {player_profile['role']}, got {profile['role']}")
+                    return
+                
+                if profile["ingameName"] != player_profile["ingameName"]:
+                    self.log_test("Profile Addition", False, f"ingameName mismatch: expected {player_profile['ingameName']}, got {profile['ingameName']}")
+                    return
+                
+                if profile["realName"] != player_profile["realName"]:
+                    self.log_test("Profile Addition", False, f"realName mismatch: expected {player_profile['realName']}, got {profile['realName']}")
+                    return
+                
+                if profile["culture"] != player_profile["culture"]:
+                    self.log_test("Profile Addition", False, f"culture mismatch: expected {player_profile['culture']}, got {profile['culture']}")
+                    return
+                
+                if profile["gender"] != player_profile["gender"]:
+                    self.log_test("Profile Addition", False, f"gender mismatch: expected {player_profile['gender']}, got {profile['gender']}")
+                    return
+                
+                # Store profile ID for other tests
+                self.test_profile_id = profile["id"]
+                
+                self.log_test("Profile Addition", True, f"Player profile added: {profile['ingameName']} ({profile['id']})")
+            
+            else:
+                self.log_test("Profile Addition", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Profile Addition", False, f"Error: {str(e)}")
+    
+    def test_profile_retrieval(self):
+        """Test GET /api/sessions/{session_id}/profiles to get session profiles"""
+        try:
+            # Use session created in previous test
+            if not hasattr(self, 'test_session_id'):
+                self.log_test("Profile Retrieval", False, "No test session available - run session creation test first")
+                return
+            
+            response = requests.get(f"{BACKEND_URL}/sessions/{self.test_session_id}/profiles", timeout=10)
+            
+            if response.status_code == 200:
+                profiles = response.json()
+                
+                # Should return a list
+                if not isinstance(profiles, list):
+                    self.log_test("Profile Retrieval", False, f"Expected list, got {type(profiles)}")
+                    return
+                
+                # Should have at least DM profile, possibly player profile too
+                if len(profiles) < 1:
+                    self.log_test("Profile Retrieval", False, f"Expected at least 1 profile, got {len(profiles)}")
+                    return
+                
+                # Validate profile structures
+                dm_found = False
+                player_found = False
+                
+                for profile in profiles:
+                    required_fields = ["id", "role", "ingameName", "createdAt"]
+                    missing_fields = [field for field in required_fields if field not in profile]
+                    
+                    if missing_fields:
+                        self.log_test("Profile Retrieval", False, f"Profile missing fields: {missing_fields}")
+                        return
+                    
+                    if profile["role"] == "dm":
+                        dm_found = True
+                    elif profile["role"] == "player":
+                        player_found = True
+                        # Player profiles should have additional fields
+                        player_fields = ["realName", "culture", "gender"]
+                        for field in player_fields:
+                            if field not in profile:
+                                self.log_test("Profile Retrieval", False, f"Player profile missing field: {field}")
+                                return
+                
+                if not dm_found:
+                    self.log_test("Profile Retrieval", False, "No DM profile found")
+                    return
+                
+                profile_summary = f"DM profile found"
+                if player_found:
+                    profile_summary += f", player profile found"
+                
+                self.log_test("Profile Retrieval", True, f"Retrieved {len(profiles)} profiles: {profile_summary}")
+            
+            else:
+                self.log_test("Profile Retrieval", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Profile Retrieval", False, f"Error: {str(e)}")
+    
+    def test_session_password_verification(self):
+        """Test POST /api/sessions/{session_id}/verify-password"""
+        try:
+            # Use session created in previous test
+            if not hasattr(self, 'test_session_id') or not hasattr(self, 'test_session_password'):
+                self.log_test("Session Password Verification", False, "No test session available - run session creation test first")
+                return
+            
+            # Test correct password
+            correct_password_data = {"password": self.test_session_password}
+            response = requests.post(f"{BACKEND_URL}/sessions/{self.test_session_id}/verify-password", 
+                                   json=correct_password_data, timeout=10)
+            
+            if response.status_code == 200:
+                result = response.json()
+                
+                if "valid" not in result:
+                    self.log_test("Session Password Verification - Correct", False, "Missing 'valid' field in response")
+                    return
+                
+                if result["valid"] != True:
+                    self.log_test("Session Password Verification - Correct", False, f"Expected valid=True, got {result['valid']}")
+                    return
+                
+                self.log_test("Session Password Verification - Correct", True, "Correct password verified successfully")
+            else:
+                self.log_test("Session Password Verification - Correct", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            # Test incorrect password
+            incorrect_password_data = {"password": "wrongpassword"}
+            response = requests.post(f"{BACKEND_URL}/sessions/{self.test_session_id}/verify-password", 
+                                   json=incorrect_password_data, timeout=10)
+            
+            if response.status_code == 200:
+                result = response.json()
+                
+                if "valid" not in result:
+                    self.log_test("Session Password Verification - Incorrect", False, "Missing 'valid' field in response")
+                    return
+                
+                if result["valid"] != False:
+                    self.log_test("Session Password Verification - Incorrect", False, f"Expected valid=False, got {result['valid']}")
+                    return
+                
+                self.log_test("Session Password Verification - Incorrect", True, "Incorrect password rejected successfully")
+            else:
+                self.log_test("Session Password Verification - Incorrect", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Session Password Verification", False, f"Error: {str(e)}")
+    
+    def test_session_dice_integration(self):
+        """Test integration with dice rolling - session-specific dice rolling and history"""
+        try:
+            # Use session created in previous test
+            if not hasattr(self, 'test_session_id'):
+                self.log_test("Session Dice Integration", False, "No test session available - run session creation test first")
+                return
+            
+            # Test dice rolling with session ID
+            dice_payload = {
+                "numD6": 3,
+                "isPreferred": False,
+                "isDisadvantaged": False,
+                "isDesperate": False,
+                "isExhausted": False,
+                "rolledBy": "Frodo Beutlin"
+            }
+            
+            roll_response = requests.post(f"{BACKEND_URL}/dice/roll/{self.test_session_id}", 
+                                        json=dice_payload, timeout=10)
+            
+            if roll_response.status_code != 200:
+                self.log_test("Session Dice Integration - Roll", False, f"Dice roll failed: HTTP {roll_response.status_code}: {roll_response.text}")
+                return
+            
+            roll_data = roll_response.json()
+            
+            # Validate dice roll structure
+            required_fields = ["w12Rolls", "w12Final", "d6Rolls", "d6Final", "qualityLevel", "total", "isCritical", "rolledBy"]
+            missing_fields = [field for field in required_fields if field not in roll_data]
+            
+            if missing_fields:
+                self.log_test("Session Dice Integration - Roll", False, f"Missing fields in dice roll: {missing_fields}")
+                return
+            
+            if roll_data["rolledBy"] != dice_payload["rolledBy"]:
+                self.log_test("Session Dice Integration - Roll", False, f"rolledBy mismatch: expected {dice_payload['rolledBy']}, got {roll_data['rolledBy']}")
+                return
+            
+            self.log_test("Session Dice Integration - Roll", True, f"Dice roll successful: W12={roll_data['w12Final']}, Total={roll_data['total']}")
+            
+            # Test session-specific history
+            time.sleep(0.1)  # Small delay to ensure timestamp ordering
+            
+            history_response = requests.get(f"{BACKEND_URL}/dice/history/{self.test_session_id}", timeout=10)
+            
+            if history_response.status_code != 200:
+                self.log_test("Session Dice Integration - History", False, f"History retrieval failed: HTTP {history_response.status_code}: {history_response.text}")
+                return
+            
+            history = history_response.json()
+            
+            # Should return a list with at least our roll
+            if not isinstance(history, list) or len(history) < 1:
+                self.log_test("Session Dice Integration - History", False, f"Expected list with at least 1 roll, got {type(history)} with {len(history) if isinstance(history, list) else 0} items")
+                return
+            
+            # Check that our roll is in the history
+            found_our_roll = False
+            for roll in history:
+                if roll.get("rolledBy") == dice_payload["rolledBy"]:
+                    found_our_roll = True
+                    break
+            
+            if not found_our_roll:
+                self.log_test("Session Dice Integration - History", False, f"Our roll not found in history")
+                return
+            
+            self.log_test("Session Dice Integration - History", True, f"Session-specific history working: {len(history)} rolls found")
+            
+        except Exception as e:
+            self.log_test("Session Dice Integration", False, f"Error: {str(e)}")
+    
+    def test_session_deletion(self):
+        """Test DELETE /api/sessions/{session_id} with password verification"""
+        try:
+            # Create a temporary session for deletion test
+            temp_session_data = {
+                "partyName": "Temp Session for Deletion",
+                "dmName": "Temp DM",
+                "password": "temppass123"
+            }
+            
+            create_response = requests.post(f"{BACKEND_URL}/sessions/", json=temp_session_data, timeout=10)
+            
+            if create_response.status_code != 200:
+                self.log_test("Session Deletion - Setup", False, f"Failed to create temp session: HTTP {create_response.status_code}")
+                return
+            
+            temp_session = create_response.json()
+            temp_session_id = temp_session["id"]
+            
+            # Test deletion with wrong password
+            wrong_password_data = {"password": "wrongpassword"}
+            delete_response = requests.delete(f"{BACKEND_URL}/sessions/{temp_session_id}", 
+                                            json=wrong_password_data, timeout=10)
+            
+            # Should fail with wrong password
+            if delete_response.status_code == 200:
+                self.log_test("Session Deletion - Wrong Password", False, "Deletion should have failed with wrong password")
+                return
+            
+            self.log_test("Session Deletion - Wrong Password", True, f"Correctly rejected wrong password: HTTP {delete_response.status_code}")
+            
+            # Test deletion with correct password
+            correct_password_data = {"password": temp_session_data["password"]}
+            delete_response = requests.delete(f"{BACKEND_URL}/sessions/{temp_session_id}", 
+                                            json=correct_password_data, timeout=10)
+            
+            if delete_response.status_code != 200:
+                self.log_test("Session Deletion - Correct Password", False, f"Deletion failed with correct password: HTTP {delete_response.status_code}: {delete_response.text}")
+                return
+            
+            result = delete_response.json()
+            if "message" not in result:
+                self.log_test("Session Deletion - Correct Password", False, "Missing success message in response")
+                return
+            
+            # Verify session is actually deleted
+            verify_response = requests.get(f"{BACKEND_URL}/sessions/{temp_session_id}", timeout=10)
+            if verify_response.status_code == 200:
+                self.log_test("Session Deletion - Verification", False, "Session still exists after deletion")
+                return
+            
+            self.log_test("Session Deletion", True, f"Session successfully deleted and verified removed")
+            
+        except Exception as e:
+            self.log_test("Session Deletion", False, f"Error: {str(e)}")
+    
+    def run_session_tests(self):
+        """Run all session and profile management tests"""
+        print("\n" + "=" * 60)
+        print("RUNNING SESSION AND PROFILE MANAGEMENT TESTS")
+        print("=" * 60)
+        
+        self.test_session_creation()
+        self.test_session_retrieval_all()
+        self.test_session_retrieval_specific()
+        self.test_profile_addition()
+        self.test_profile_retrieval()
+        self.test_session_password_verification()
+        self.test_session_dice_integration()
+        self.test_session_deletion()
+    
     def run_sse_tests(self):
         """Run all SSE-related tests"""
         print("\n" + "=" * 60)
