@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Users, Plus, User, ArrowLeft, Dice1, Trash2 } from 'lucide-react';
+import { SessionService } from '../services/sessionService';
 import { toast } from '../hooks/use-toast';
 
 const S2PlayerProfiles = ({ onNavigate }) => {
