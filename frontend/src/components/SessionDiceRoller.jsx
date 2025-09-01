@@ -84,7 +84,8 @@ const SessionDiceRoller = () => {
           playerName: playerName || 'Spieler',
           dmName: backendSession?.dmName || dmName || 'Dungeonmaster',
           culture: culture || '',
-          realName: realName || ''
+          realName: realName || '',
+          backendSession // ✅ Include backend session in fallback too
         };
         setSessionData(fallbackSessionData);
         console.log("⚠️ Using fallback session data:", fallbackSessionData);
