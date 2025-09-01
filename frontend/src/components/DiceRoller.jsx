@@ -27,15 +27,63 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
     console.log("DiceRoller received sessionData:", sessionData);
   }, [sessionData]);
 
-  // Historie beim Komponenten-Mount laden und Real-time Setup
   useEffect(() => {
+    // Initial history load
     loadHistory();
-    setupRealTimeSession();
-    
+
+    // Setup SSE connection for real-time updates if sessionId is available
+    let eventSource = null;
+    if (sessionData?.sessionId) {
+      console.log("🔗 Setting up SSE connection for session:", sessionData.sessionId);
+      
+      eventSource = DiceService.connectToSSE(
+        sessionData.sessionId,
+        (eventData) => {
+          console.log("📡 SSE Event received:", eventData);
+          
+          if (eventData.type === 'dice_roll') {
+            // Add new dice roll to history immediately
+            setHistory(prevHistory => {
+              const newHistory = [eventData.data, ...prevHistory.slice(0, 2)]; // Keep only 3 latest
+              return newHistory;
+            });
+            
+            console.log("🎲 Real-time dice roll added to history:", eventData.data.total, "by", eventData.data.rolledBy);
+          } else if (eventData.type === 'connection') {
+            console.log("✅ SSE connected:", eventData.message);
+          } else if (eventData.type === 'ping') {
+            // Keep-alive ping, do nothing
+          }
+        },
+        (error) => {
+          console.error("SSE connection error:", error);
+          // Fallback to polling if SSE fails
+          console.log("📊 Falling back to periodic history refresh");
+          const interval = setInterval(loadHistory, 5000);
+          window.diceRollerCleanup = () => clearInterval(interval);
+        }
+      );
+      
+      // Cleanup function
+      window.diceRollerCleanup = () => {
+        if (eventSource) {
+          console.log("🔌 Closing SSE connection");
+          eventSource.close();
+        }
+      };
+    } else {
+      // No session ID, use polling fallback
+      console.log("📊 No session ID, using polling fallback");
+      const interval = setInterval(loadHistory, 5000);
+      window.diceRollerCleanup = () => clearInterval(interval);
+    }
+
     return () => {
-      cleanupSession();
+      if (eventSource) {
+        eventSource.close();
+      }
     };
-  }, []);
+  }, [sessionData?.sessionId]);
 
 
 
