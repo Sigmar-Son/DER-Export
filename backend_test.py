@@ -54,13 +54,16 @@ class DiceTestSuite:
             return False
     
     def test_basic_dice_roll(self):
-        """Test basic dice rolling with different numD6 values"""
+        """Test basic dice rolling with different numD6 values (legacy endpoint compatibility)"""
         test_cases = [
             {"numD6": 0, "description": "No D6 dice"},
             {"numD6": 1, "description": "Single D6"},
             {"numD6": 6, "description": "Six D6 dice"},
             {"numD6": 12, "description": "Maximum D6 dice"}
         ]
+        
+        # Use a test session for legacy tests
+        test_session_id = "legacy-test-session"
         
         for case in test_cases:
             try:
@@ -72,7 +75,7 @@ class DiceTestSuite:
                     "isExhausted": False
                 }
                 
-                response = requests.post(f"{BACKEND_URL}/dice/roll", json=payload, timeout=10)
+                response = requests.post(f"{BACKEND_URL}/dice/roll/{test_session_id}", json=payload, timeout=10)
                 
                 if response.status_code == 200:
                     data = response.json()
