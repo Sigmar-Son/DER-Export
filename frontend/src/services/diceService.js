@@ -24,6 +24,20 @@ export class DiceService {
     }
   }
 
+  static async getLatestResult(sessionId) {
+    try {
+      const response = await axios.get(`${API}/dice/latest/${sessionId}`);
+      return response.data;
+    } catch (error) {
+      if (error.response?.status === 404) {
+        // Kein Ergebnis vorhanden - das ist normal für neue Sessions
+        return null;
+      }
+      console.error('Fehler beim Laden des neuesten Ergebnisses:', error);
+      throw new Error('Neuestes Ergebnis konnte nicht geladen werden.');
+    }
+  }
+
   static connectToSSE(sessionId, onEvent, onError) {
     const sseUrl = `${API}/sse/session/${sessionId}`;
     const eventSource = new EventSource(sseUrl);
