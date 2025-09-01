@@ -236,27 +236,18 @@ const DMSessionManager = ({ onNavigate, sessionData }) => {
             </DialogHeader>
             <div className="space-y-4">
               <p className="text-slate-200">
-                Möchten Sie die Session "{sessionToDelete?.name}" wirklich löschen?
+                Möchten Sie die Session "{sessionToDelete?.partyName}" wirklich löschen?
               </p>
-              {sessionToDelete?.hasPassword ? (
-                <div>
-                  <label className="text-slate-300 text-sm">Passwort eingeben:</label>
-                  <Input
-                    type="password"
-                    value={deletePassword}
-                    onChange={(e) => setDeletePassword(e.target.value)}
-                    className="bg-slate-700 border-slate-600 text-slate-100 mt-1"
-                    placeholder="Session-Passwort"
-                  />
-                  <p className="text-slate-400 text-xs mt-1">
-                    Aktuelles Passwort: {sessionToDelete?.password}
-                  </p>
-                </div>
-              ) : (
-                <p className="text-slate-400 text-sm italic">
-                  Diese Test-Session hat keinen Passwortschutz.
-                </p>
-              )}
+              <div>
+                <label className="text-slate-300 text-sm">Passwort eingeben:</label>
+                <Input
+                  type="password"
+                  value={deletePassword}
+                  onChange={(e) => setDeletePassword(e.target.value)}
+                  className="bg-slate-700 border-slate-600 text-slate-100 mt-1"
+                  placeholder="Session-Passwort"
+                />
+              </div>
               <div className="flex gap-2 justify-end">
                 <Button
                   onClick={cancelDelete}
