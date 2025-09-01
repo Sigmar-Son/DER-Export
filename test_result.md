@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Test the complete dice rolling backend for 'Der Eine Ring' dice tool with endpoints POST /api/dice/roll and GET /api/dice/history. Test all dice mechanics including W12 (0-11), W6 (1-6), preferred/disadvantaged rolls, exhausted mode, quality levels, critical hits, and data validation."
+user_problem_statement: "Test the new Session and Profile Management system: session creation, retrieval, profile management, password verification, session deletion, and integration with dice rolling system."
 
 backend:
   - task: "Dice Rolling API Endpoint"
