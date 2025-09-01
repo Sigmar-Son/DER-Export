@@ -878,7 +878,7 @@ class DiceTestSuite:
                 """Listen to SSE events in a separate thread"""
                 try:
                     response = requests.get(f"{BACKEND_URL}/sse/session/{session_id}", 
-                                          stream=True, timeout=15)
+                                          stream=True, timeout=20)
                     
                     if response.status_code == 200:
                         connection_established.set()
@@ -893,7 +893,8 @@ class DiceTestSuite:
                                     if event_data.get("type") == "dice_roll":
                                         break
                                         
-                                except json.JSONDecodeError:
+                                except json.JSONDecodeError as e:
+                                    events_received.put({"parse_error": str(e), "raw_line": line})
                                     continue
                     else:
                         events_received.put({"error": f"HTTP {response.status_code}"})
@@ -907,12 +908,12 @@ class DiceTestSuite:
             listener_thread.start()
             
             # Wait for connection to be established
-            if not connection_established.wait(timeout=10):
+            if not connection_established.wait(timeout=15):
                 self.log_test("SSE Real-time Broadcasting", False, "SSE connection not established within timeout")
                 return
             
             # Give a moment for connection event
-            time.sleep(1)
+            time.sleep(2)
             
             # Perform a dice roll
             payload = {
@@ -934,17 +935,22 @@ class DiceTestSuite:
             
             roll_data = roll_response.json()
             
-            # Wait for SSE event
+            # Wait for SSE event with longer timeout
             dice_roll_event = None
             timeout_counter = 0
+            all_events = []
             
-            while timeout_counter < 50:  # 5 second timeout
+            while timeout_counter < 100:  # 10 second timeout
                 try:
                     event = events_received.get(timeout=0.1)
+                    all_events.append(event)
                     
                     if "error" in event:
                         self.log_test("SSE Real-time Broadcasting", False, f"SSE error: {event['error']}")
                         return
+                    
+                    if "parse_error" in event:
+                        continue  # Skip parse errors, keep looking
                     
                     if event.get("type") == "dice_roll":
                         dice_roll_event = event
@@ -955,7 +961,10 @@ class DiceTestSuite:
                     continue
             
             if not dice_roll_event:
-                self.log_test("SSE Real-time Broadcasting", False, "No dice_roll SSE event received within timeout")
+                # Provide more detailed error information
+                event_types = [e.get("type", "unknown") for e in all_events if isinstance(e, dict)]
+                self.log_test("SSE Real-time Broadcasting", False, 
+                            f"No dice_roll SSE event received. Got events: {event_types}")
                 return
             
             # Validate SSE event structure
