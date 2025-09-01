@@ -54,8 +54,8 @@ const DMSessionManager = ({ onNavigate, sessionData }) => {
       setIsJoinDialogOpen(true);
       setJoinPassword('');
     } else {
-      // Test session without password - navigate to DM 2.1
-      console.log("Joining session without password:", session.name);
+      // Session without password - navigate to DM 2.1
+      console.log("Joining session without password:", session.partyName);
       onNavigate('dm-session-info', {
         sessionData: session
       });
