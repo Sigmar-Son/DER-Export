@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import DiceRoller from './DiceRoller';
-import { SessionService } from '../services/sessionService';
-import { toast } from '../hooks/use-toast';
 
 const SessionDiceRoller = () => {
   const { sessionId } = useParams();
