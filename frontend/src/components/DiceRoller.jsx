@@ -63,6 +63,22 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
     }
   };
 
+  const loadCurrentResult = async () => {
+    if (!sessionData?.sessionId) {
+      console.log("❌ No session ID available for loading current result");
+      return;
+    }
+    
+    try {
+      const latestResult = await DiceService.getLatestResult(sessionData.sessionId);
+      setCurrentResult(latestResult);
+      console.log("📋 Latest result loaded from backend:", latestResult);
+    } catch (error) {
+      console.error("Error loading latest result:", error);
+      // Don't show toast for this error - it's not critical
+    }
+  };
+
   const handleRoll = async () => {
     setIsRolling(true);
     try {
