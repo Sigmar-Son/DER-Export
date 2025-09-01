@@ -4,6 +4,8 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { Plus, Users, Crown, Trash2, X } from 'lucide-react';
+import { SessionService } from '../services/sessionService';
+import { toast } from '../hooks/use-toast';
 
 const DMSessionManager = ({ onNavigate, sessionData }) => {
   const [existingSessions, setExistingSessions] = useState([
