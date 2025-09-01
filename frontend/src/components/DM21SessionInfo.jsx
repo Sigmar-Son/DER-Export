@@ -5,6 +5,7 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Link, ArrowLeft, Dice1 } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
+import { SessionService } from '../services/sessionService';
 
 const DM21SessionInfo = ({ onNavigate, sessionData }) => {
   const handleBackToDM1 = () => {
