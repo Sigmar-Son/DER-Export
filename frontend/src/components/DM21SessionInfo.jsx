@@ -12,22 +12,13 @@ const DM21SessionInfo = ({ onNavigate, sessionData }) => {
     onNavigate('dm-session-manager');
   };
 
-  const generateSessionId = (partyName) => {
-    return partyName.toLowerCase()
-      .replace(/[^a-z0-9]/g, '-')
-      .replace(/-+/g, '-')
-      .replace(/^-|-$/g, '') + '-' + Date.now().toString(36);
-  };
-
   const handleGoToParty = () => {
-    // Navigate zur gemeinsamen Session-URL
-    const sessionId = generateSessionId(sessionData.name);
-    window.location.href = `/session/${sessionId}?dmName=${encodeURIComponent(sessionData.dmName)}&role=dm&partyName=${encodeURIComponent(sessionData.name)}`;
+    // Navigate zur gemeinsamen Session-URL mit Backend-Session-ID
+    window.location.href = `/session/${sessionData.id}?dmName=${encodeURIComponent(sessionData.dmName)}&role=dm&partyName=${encodeURIComponent(sessionData.partyName)}`;
   };
 
   const copyLinkToClipboard = async () => {
-    const sessionId = generateSessionId(sessionData.name);
-    const sessionLink = `${window.location.origin}/join/${sessionId}`;
+    const sessionLink = SessionService.generateSessionLink(sessionData.id);
     
     try {
       await navigator.clipboard.writeText(sessionLink);
@@ -44,8 +35,8 @@ const DM21SessionInfo = ({ onNavigate, sessionData }) => {
     }
   };
 
-  // Generate session link based on session name
-  const sessionLink = `${window.location.origin}/join/${sessionData.name.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')}-session`;
+  // Generate session link for players
+  const sessionLink = SessionService.generateSessionLink(sessionData.id);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-emerald-900 p-6">
