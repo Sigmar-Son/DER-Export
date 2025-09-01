@@ -53,6 +53,31 @@ async def roll_dice(session_id: str, request: DiceRollRequest, db: AsyncIOMotorD
         logger.error(f"Error in dice roll for session {session_id}: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Fehler beim Würfeln: {str(e)}")
 
+@router.get("/latest/{session_id}", response_model=DiceRollResult)
+async def get_latest_dice_result(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Holt das neueste Würfelergebnis für eine Session"""
+    try:
+        # Das neueste Würfelergebnis für diese Session holen
+        latest_roll = await db.dice_rolls.find({"session_id": session_id}).sort("timestamp", -1).limit(1).to_list(1)
+        
+        if not latest_roll:
+            raise HTTPException(status_code=404, detail="Keine Würfelergebnisse für diese Session gefunden")
+        
+        # MongoDB _id entfernen und in DiceRollResult konvertieren
+        roll = latest_roll[0]
+        if "_id" in roll:
+            del roll["_id"]
+        if "session_id" in roll:
+            del roll["session_id"]  # Remove session_id from response
+            
+        return DiceRollResult(**roll)
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error loading latest result for session {session_id}: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Fehler beim Laden des neuesten Ergebnisses: {str(e)}")
+
 @router.get("/history/{session_id}", response_model=List[DiceRollResult])
 async def get_dice_history(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
     """Holt die letzten 3 Würfelwürfe für eine Session"""
