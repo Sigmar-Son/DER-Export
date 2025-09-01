@@ -600,6 +600,440 @@ class DiceTestSuite:
         except Exception as e:
             self.log_test("Dice Ranges", False, f"Error: {str(e)}")
     
+    def test_sse_connection_establishment(self):
+        """Test SSE connection establishment and headers"""
+        try:
+            session_id = str(uuid.uuid4())
+            
+            # Test SSE endpoint connection
+            response = requests.get(f"{BACKEND_URL}/sse/session/{session_id}", 
+                                  stream=True, timeout=5)
+            
+            if response.status_code == 200:
+                # Check SSE headers
+                headers = response.headers
+                expected_headers = {
+                    "content-type": "text/event-stream",
+                    "cache-control": "no-cache",
+                    "connection": "keep-alive"
+                }
+                
+                missing_headers = []
+                for header, expected_value in expected_headers.items():
+                    if header not in headers:
+                        missing_headers.append(header)
+                    elif expected_value.lower() not in headers[header].lower():
+                        missing_headers.append(f"{header} (wrong value: {headers[header]})")
+                
+                if missing_headers:
+                    self.log_test("SSE Connection Headers", False, f"Missing/incorrect headers: {missing_headers}")
+                    return
+                
+                # Try to read initial connection event
+                try:
+                    # Read first few bytes to check SSE format
+                    chunk = next(response.iter_content(chunk_size=1024, decode_unicode=True))
+                    if "data:" in chunk:
+                        self.log_test("SSE Connection Establishment", True, f"SSE stream established with proper headers and format")
+                    else:
+                        self.log_test("SSE Connection Establishment", False, f"Invalid SSE format: {chunk[:100]}")
+                except Exception as e:
+                    self.log_test("SSE Connection Establishment", False, f"Error reading SSE stream: {str(e)}")
+                
+            else:
+                self.log_test("SSE Connection Establishment", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("SSE Connection Establishment", False, f"Error: {str(e)}")
+    
+    def test_session_specific_dice_rolling(self):
+        """Test session-specific dice rolling with various session IDs"""
+        try:
+            session_ids = [str(uuid.uuid4()) for _ in range(3)]
+            
+            for session_id in session_ids:
+                payload = {
+                    "numD6": 3,
+                    "isPreferred": False,
+                    "isDisadvantaged": False,
+                    "isDesperate": False,
+                    "isExhausted": False,
+                    "rolledBy": f"TestPlayer_{session_id[:8]}"
+                }
+                
+                # Test dice roll with session_id
+                response = requests.post(f"{BACKEND_URL}/dice/roll/{session_id}", 
+                                       json=payload, timeout=10)
+                
+                if response.status_code == 200:
+                    data = response.json()
+                    
+                    # Validate response structure (same as before)
+                    required_fields = ["w12Rolls", "w12Final", "d6Rolls", "d6Final", 
+                                     "qualityLevel", "total", "isCritical", "rolledBy"]
+                    missing_fields = [field for field in required_fields if field not in data]
+                    
+                    if missing_fields:
+                        self.log_test(f"Session Dice Roll - {session_id[:8]}", False, 
+                                    f"Missing fields: {missing_fields}")
+                        return
+                    
+                    # Validate dice mechanics still work
+                    if not (0 <= data["w12Final"] <= 11):
+                        self.log_test(f"Session Dice Roll - {session_id[:8]}", False, 
+                                    f"W12 out of range: {data['w12Final']}")
+                        return
+                    
+                    if len(data["d6Rolls"]) != 3:
+                        self.log_test(f"Session Dice Roll - {session_id[:8]}", False, 
+                                    f"Wrong D6 count: expected 3, got {len(data['d6Rolls'])}")
+                        return
+                    
+                    # Validate rolledBy field
+                    if data["rolledBy"] != payload["rolledBy"]:
+                        self.log_test(f"Session Dice Roll - {session_id[:8]}", False, 
+                                    f"rolledBy mismatch: expected {payload['rolledBy']}, got {data['rolledBy']}")
+                        return
+                    
+                    self.log_test(f"Session Dice Roll - {session_id[:8]}", True, 
+                                f"Roll successful: W12={data['w12Final']}, Total={data['total']}, Player={data['rolledBy']}")
+                
+                else:
+                    self.log_test(f"Session Dice Roll - {session_id[:8]}", False, 
+                                f"HTTP {response.status_code}: {response.text}")
+                    return
+            
+            self.log_test("Session-Specific Dice Rolling", True, f"All {len(session_ids)} sessions tested successfully")
+            
+        except Exception as e:
+            self.log_test("Session-Specific Dice Rolling", False, f"Error: {str(e)}")
+    
+    def test_session_specific_history(self):
+        """Test session-specific history retrieval and isolation"""
+        try:
+            # Create two different sessions
+            session1_id = str(uuid.uuid4())
+            session2_id = str(uuid.uuid4())
+            
+            # Make rolls in session 1
+            session1_rolls = []
+            for i in range(3):
+                payload = {
+                    "numD6": 2,
+                    "isPreferred": False,
+                    "isDisadvantaged": False,
+                    "isDesperate": False,
+                    "isExhausted": False,
+                    "rolledBy": f"Player1_Roll{i+1}"
+                }
+                
+                response = requests.post(f"{BACKEND_URL}/dice/roll/{session1_id}", 
+                                       json=payload, timeout=10)
+                if response.status_code == 200:
+                    session1_rolls.append(response.json())
+                    time.sleep(0.1)  # Small delay for timestamp ordering
+                else:
+                    self.log_test("Session History Setup", False, f"Failed to create session1 roll {i+1}")
+                    return
+            
+            # Make rolls in session 2
+            session2_rolls = []
+            for i in range(2):
+                payload = {
+                    "numD6": 1,
+                    "isPreferred": True,
+                    "isDisadvantaged": False,
+                    "isDesperate": False,
+                    "isExhausted": False,
+                    "rolledBy": f"Player2_Roll{i+1}"
+                }
+                
+                response = requests.post(f"{BACKEND_URL}/dice/roll/{session2_id}", 
+                                       json=payload, timeout=10)
+                if response.status_code == 200:
+                    session2_rolls.append(response.json())
+                    time.sleep(0.1)
+                else:
+                    self.log_test("Session History Setup", False, f"Failed to create session2 roll {i+1}")
+                    return
+            
+            # Test session 1 history
+            response1 = requests.get(f"{BACKEND_URL}/dice/history/{session1_id}", timeout=10)
+            if response1.status_code != 200:
+                self.log_test("Session 1 History", False, f"HTTP {response1.status_code}: {response1.text}")
+                return
+            
+            history1 = response1.json()
+            
+            # Test session 2 history
+            response2 = requests.get(f"{BACKEND_URL}/dice/history/{session2_id}", timeout=10)
+            if response2.status_code != 200:
+                self.log_test("Session 2 History", False, f"HTTP {response2.status_code}: {response2.text}")
+                return
+            
+            history2 = response2.json()
+            
+            # Validate session isolation
+            if len(history1) != 3:
+                self.log_test("Session History Isolation", False, f"Session 1 should have 3 rolls, got {len(history1)}")
+                return
+            
+            if len(history2) != 2:
+                self.log_test("Session History Isolation", False, f"Session 2 should have 2 rolls, got {len(history2)}")
+                return
+            
+            # Validate that histories contain correct players
+            session1_players = [roll["rolledBy"] for roll in history1]
+            session2_players = [roll["rolledBy"] for roll in history2]
+            
+            # Check session 1 players
+            for player in session1_players:
+                if not player.startswith("Player1_"):
+                    self.log_test("Session History Isolation", False, 
+                                f"Session 1 contains wrong player: {player}")
+                    return
+            
+            # Check session 2 players
+            for player in session2_players:
+                if not player.startswith("Player2_"):
+                    self.log_test("Session History Isolation", False, 
+                                f"Session 2 contains wrong player: {player}")
+                    return
+            
+            # Validate chronological order (newest first)
+            for history, session_name in [(history1, "Session 1"), (history2, "Session 2")]:
+                if len(history) > 1:
+                    timestamps = [roll["timestamp"] for roll in history]
+                    if timestamps != sorted(timestamps, reverse=True):
+                        self.log_test("Session History Order", False, 
+                                    f"{session_name} history not in reverse chronological order")
+                        return
+            
+            self.log_test("Session-Specific History", True, 
+                        f"Session isolation verified: S1={len(history1)} rolls, S2={len(history2)} rolls")
+            
+        except Exception as e:
+            self.log_test("Session-Specific History", False, f"Error: {str(e)}")
+    
+    def test_sse_session_management(self):
+        """Test SSE session management and active sessions endpoint"""
+        try:
+            # Get initial active sessions
+            response = requests.get(f"{BACKEND_URL}/sse/sessions", timeout=10)
+            if response.status_code != 200:
+                self.log_test("SSE Sessions Endpoint", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            initial_sessions = response.json()
+            
+            # Validate response structure
+            if "active_sessions" not in initial_sessions or "total_sessions" not in initial_sessions:
+                self.log_test("SSE Sessions Structure", False, f"Missing required fields in response: {initial_sessions}")
+                return
+            
+            if not isinstance(initial_sessions["active_sessions"], dict):
+                self.log_test("SSE Sessions Structure", False, f"active_sessions should be dict, got {type(initial_sessions['active_sessions'])}")
+                return
+            
+            if not isinstance(initial_sessions["total_sessions"], int):
+                self.log_test("SSE Sessions Structure", False, f"total_sessions should be int, got {type(initial_sessions['total_sessions'])}")
+                return
+            
+            # Validate total_sessions matches active_sessions count
+            expected_total = len(initial_sessions["active_sessions"])
+            if initial_sessions["total_sessions"] != expected_total:
+                self.log_test("SSE Sessions Count", False, 
+                            f"total_sessions ({initial_sessions['total_sessions']}) doesn't match active_sessions count ({expected_total})")
+                return
+            
+            self.log_test("SSE Session Management", True, 
+                        f"Sessions endpoint working: {initial_sessions['total_sessions']} active sessions")
+            
+        except Exception as e:
+            self.log_test("SSE Session Management", False, f"Error: {str(e)}")
+    
+    def test_real_time_broadcasting(self):
+        """Test real-time SSE broadcasting of dice rolls"""
+        try:
+            session_id = str(uuid.uuid4())
+            events_received = Queue()
+            connection_established = threading.Event()
+            
+            def sse_listener():
+                """Listen to SSE events in a separate thread"""
+                try:
+                    response = requests.get(f"{BACKEND_URL}/sse/session/{session_id}", 
+                                          stream=True, timeout=15)
+                    
+                    if response.status_code == 200:
+                        connection_established.set()
+                        
+                        for line in response.iter_lines(decode_unicode=True):
+                            if line.startswith('data:'):
+                                try:
+                                    event_data = json.loads(line[5:].strip())
+                                    events_received.put(event_data)
+                                    
+                                    # Stop after receiving dice_roll event
+                                    if event_data.get("type") == "dice_roll":
+                                        break
+                                        
+                                except json.JSONDecodeError:
+                                    continue
+                    else:
+                        events_received.put({"error": f"HTTP {response.status_code}"})
+                        
+                except Exception as e:
+                    events_received.put({"error": str(e)})
+            
+            # Start SSE listener in background thread
+            listener_thread = threading.Thread(target=sse_listener)
+            listener_thread.daemon = True
+            listener_thread.start()
+            
+            # Wait for connection to be established
+            if not connection_established.wait(timeout=10):
+                self.log_test("SSE Real-time Broadcasting", False, "SSE connection not established within timeout")
+                return
+            
+            # Give a moment for connection event
+            time.sleep(1)
+            
+            # Perform a dice roll
+            payload = {
+                "numD6": 2,
+                "isPreferred": False,
+                "isDisadvantaged": False,
+                "isDesperate": False,
+                "isExhausted": False,
+                "rolledBy": "SSETestPlayer"
+            }
+            
+            roll_response = requests.post(f"{BACKEND_URL}/dice/roll/{session_id}", 
+                                        json=payload, timeout=10)
+            
+            if roll_response.status_code != 200:
+                self.log_test("SSE Broadcasting - Dice Roll", False, 
+                            f"Dice roll failed: HTTP {roll_response.status_code}")
+                return
+            
+            roll_data = roll_response.json()
+            
+            # Wait for SSE event
+            dice_roll_event = None
+            timeout_counter = 0
+            
+            while timeout_counter < 50:  # 5 second timeout
+                try:
+                    event = events_received.get(timeout=0.1)
+                    
+                    if "error" in event:
+                        self.log_test("SSE Real-time Broadcasting", False, f"SSE error: {event['error']}")
+                        return
+                    
+                    if event.get("type") == "dice_roll":
+                        dice_roll_event = event
+                        break
+                    
+                except:
+                    timeout_counter += 1
+                    continue
+            
+            if not dice_roll_event:
+                self.log_test("SSE Real-time Broadcasting", False, "No dice_roll SSE event received within timeout")
+                return
+            
+            # Validate SSE event structure
+            if "data" not in dice_roll_event:
+                self.log_test("SSE Event Structure", False, f"Missing 'data' field in SSE event: {dice_roll_event}")
+                return
+            
+            sse_data = dice_roll_event["data"]
+            
+            # Compare SSE data with original roll data
+            key_fields = ["w12Final", "total", "qualityLevel", "isCritical", "rolledBy"]
+            for field in key_fields:
+                if field not in sse_data:
+                    self.log_test("SSE Event Data", False, f"Missing field '{field}' in SSE data")
+                    return
+                
+                if sse_data[field] != roll_data[field]:
+                    self.log_test("SSE Event Data", False, 
+                                f"Field '{field}' mismatch: SSE={sse_data[field]}, Roll={roll_data[field]}")
+                    return
+            
+            self.log_test("SSE Real-time Broadcasting", True, 
+                        f"SSE event received and validated: type={dice_roll_event['type']}, player={sse_data['rolledBy']}")
+            
+        except Exception as e:
+            self.log_test("SSE Real-time Broadcasting", False, f"Error: {str(e)}")
+    
+    def test_sse_comprehensive_workflow(self):
+        """Test complete SSE workflow with multiple sessions"""
+        try:
+            # Test multiple sessions working independently
+            session_a = str(uuid.uuid4())
+            session_b = str(uuid.uuid4())
+            
+            # Make rolls in both sessions
+            for session_id, player_name in [(session_a, "PlayerA"), (session_b, "PlayerB")]:
+                payload = {
+                    "numD6": 1,
+                    "isPreferred": False,
+                    "isDisadvantaged": False,
+                    "isDesperate": False,
+                    "isExhausted": False,
+                    "rolledBy": player_name
+                }
+                
+                response = requests.post(f"{BACKEND_URL}/dice/roll/{session_id}", 
+                                       json=payload, timeout=10)
+                
+                if response.status_code != 200:
+                    self.log_test("SSE Workflow - Multi-Session", False, 
+                                f"Roll failed for {session_id}: HTTP {response.status_code}")
+                    return
+            
+            # Check that both sessions have their own history
+            for session_id, expected_player in [(session_a, "PlayerA"), (session_b, "PlayerB")]:
+                history_response = requests.get(f"{BACKEND_URL}/dice/history/{session_id}", timeout=10)
+                
+                if history_response.status_code != 200:
+                    self.log_test("SSE Workflow - History Check", False, 
+                                f"History failed for {session_id}: HTTP {history_response.status_code}")
+                    return
+                
+                history = history_response.json()
+                
+                if len(history) != 1:
+                    self.log_test("SSE Workflow - History Count", False, 
+                                f"Expected 1 roll for {session_id}, got {len(history)}")
+                    return
+                
+                if history[0]["rolledBy"] != expected_player:
+                    self.log_test("SSE Workflow - History Player", False, 
+                                f"Wrong player in {session_id}: expected {expected_player}, got {history[0]['rolledBy']}")
+                    return
+            
+            self.log_test("SSE Comprehensive Workflow", True, 
+                        "Multi-session workflow verified: sessions isolated, history correct")
+            
+        except Exception as e:
+            self.log_test("SSE Comprehensive Workflow", False, f"Error: {str(e)}")
+    
+    def run_sse_tests(self):
+        """Run all SSE-related tests"""
+        print("\n" + "=" * 60)
+        print("RUNNING SSE TESTS")
+        print("=" * 60)
+        
+        self.test_sse_connection_establishment()
+        self.test_session_specific_dice_rolling()
+        self.test_session_specific_history()
+        self.test_sse_session_management()
+        self.test_real_time_broadcasting()
+        self.test_sse_comprehensive_workflow()
+    
     def run_all_tests(self):
         """Run all test suites"""
         print("=" * 60)
@@ -611,11 +1045,14 @@ class DiceTestSuite:
             print("\n❌ API connectivity failed. Cannot proceed with other tests.")
             return
         
+        # Run SSE tests first (new functionality)
+        self.run_sse_tests()
+        
         print("\n" + "=" * 60)
-        print("RUNNING COMPREHENSIVE TESTS")
+        print("RUNNING LEGACY DICE MECHANICS TESTS")
         print("=" * 60)
         
-        # Run all test suites
+        # Run existing dice mechanics tests
         self.test_basic_dice_roll()
         self.test_preferred_mechanics()
         self.test_disadvantaged_mechanics()
