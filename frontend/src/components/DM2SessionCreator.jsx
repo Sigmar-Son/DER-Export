@@ -96,14 +96,6 @@ const DM2SessionCreator = ({ onNavigate }) => {
     onNavigate('dm-session-manager');
   };
 
-  const generateSessionId = (partyName) => {
-    // Erstelle eine eindeutige Session-ID basierend auf Party-Name
-    const cleanName = partyName.toLowerCase().replace(/[^a-z0-9]/g, '-');
-    const timestamp = Date.now().toString(36);
-    const random = Math.random().toString(36).substring(2, 8);
-    return `${cleanName}-${timestamp}-${random}`;
-  };
-
   const handleGoToParty = () => {
     // Navigate zur gemeinsamen Session-URL mit Backend-Session-ID
     if (sessionData) {
