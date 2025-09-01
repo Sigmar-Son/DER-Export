@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Separator } from './ui/separator';
 import { User, Scroll, Crown, ArrowLeft, Dice1 } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
+import { SessionService } from '../services/sessionService';
 
 const S21PlayerProfileEditor = ({ onNavigate }) => {
   const { sessionId } = useParams();
