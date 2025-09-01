@@ -112,14 +112,8 @@ const DM2SessionCreator = ({ onNavigate }) => {
   };
 
   const handleBackToDM1WithSession = () => {
-    // Navigate back to DM1 with session data to add to list
-    onNavigate('dm-session-manager', {
-      newSession: {
-        partyName: formData.partyName,
-        dmName: formData.dmName,
-        password: formData.password
-      }
-    });
+    // Navigate back to DM1 - Session wird jetzt im Backend gespeichert
+    onNavigate('dm-session-manager');
   };
 
   const copyLinkToClipboard = async () => {
