@@ -28,12 +28,13 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
   }, [sessionData]);
 
   useEffect(() => {
-    // Initial history load only - no automatic updates
+    // Initial load: Both history and current result from backend
     loadHistory();
+    loadCurrentResult();
     
-    console.log("🔗 One-time history load completed for session:", sessionData?.sessionId);
+    console.log("🔗 Initial data load completed for session:", sessionData?.sessionId);
     
-    // No SSE, no polling, no automatic updates
+    // No automatic updates - data loads only on manual actions
     return () => {
       // No cleanup needed since no background processes
     };
