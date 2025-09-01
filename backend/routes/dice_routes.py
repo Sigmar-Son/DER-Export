@@ -40,9 +40,14 @@ async def roll_dice(session_id: str, request: DiceRollRequest, db: AsyncIOMotorD
             await db.dice_rolls.delete_many({"_id": {"$in": oldest_ids}})
         
         # SSE Event an alle Verbindungen in der Session senden
+        result_dict_for_sse = result.dict()
+        # Convert datetime to string for JSON serialization
+        if 'timestamp' in result_dict_for_sse:
+            result_dict_for_sse['timestamp'] = result_dict_for_sse['timestamp'].isoformat()
+        
         await sse_service.broadcast_to_session(session_id, {
             "type": "dice_roll",
-            "data": result.dict()
+            "data": result_dict_for_sse
         })
         
         logger.info(f"Dice roll broadcast to session {session_id}: {result.total} by {result.rolledBy}")
