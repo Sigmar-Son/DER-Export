@@ -66,10 +66,6 @@ const Home = () => {
   }
   
   if (currentView === 'dm-session-creator') {
-    return <DM2SessionCreator onNavigate={handleNavigation} />;
-  }
-  
-  if (currentView === 'dm-session-creator') {
     return <DM2SessionCreator onNavigate={handleNavigation} sessionData={navigationData?.sessionData} />;
   }
   
