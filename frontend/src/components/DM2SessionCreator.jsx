@@ -59,23 +59,21 @@ const DM2SessionCreator = ({ onNavigate }) => {
 
     setIsCreating(true);
     try {
-      // Mock session creation - will be replaced with real API call
-      await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate API call
-      
-      // Generate persistent session link based on party name
-      const sessionId = generateSessionId(formData.partyName);
-      const mockLink = `${window.location.origin}/join/${sessionId}`;
-      
-      setSessionLink(mockLink);
-      setSessionCreated(true);
-      
-      console.log("Session erstellt:", {
+      // Session im Backend erstellen
+      const createdSession = await SessionService.createSession({
         partyName: formData.partyName,
         dmName: formData.dmName,
-        password: formData.password,
-        sessionId,
-        link: mockLink
+        password: formData.password
       });
+      
+      // Session-Link generieren
+      const link = SessionService.generateSessionLink(createdSession.id);
+      
+      setSessionData(createdSession);
+      setSessionLink(link);
+      setSessionCreated(true);
+      
+      console.log("✅ Session erfolgreich erstellt:", createdSession);
 
       toast({
         title: "Session erfolgreich erstellt!",
@@ -83,6 +81,7 @@ const DM2SessionCreator = ({ onNavigate }) => {
       });
 
     } catch (error) {
+      console.error("❌ Fehler beim Erstellen der Session:", error);
       toast({
         title: "Fehler beim Erstellen der Session",
         description: error.message,
