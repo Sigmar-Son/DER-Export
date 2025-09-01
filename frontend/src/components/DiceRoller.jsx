@@ -89,9 +89,14 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
 
 
   const loadHistory = async () => {
+    if (!sessionData?.sessionId) {
+      console.log("❌ No session ID available for loading history");
+      return;
+    }
+    
     setIsLoadingHistory(true);
     try {
-      const historyData = await DiceService.getDiceHistory();
+      const historyData = await DiceService.getDiceHistory(sessionData.sessionId);
       setHistory(historyData);
     } catch (error) {
       toast({
