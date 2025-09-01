@@ -382,6 +382,18 @@ frontend:
           agent: "testing"
           comment: "✅ SSE connection management working correctly. GET /api/sse/session/{session_id} establishes proper SSE streams with correct headers (content-type: text/event-stream, cache-control: no-cache). GET /api/sse/sessions endpoint returns active session information. Connection cleanup and session removal working properly."
 
+  - task: "Session and Profile Persistence System"
+    implemented: true
+    working: true
+    file: "/app/backend/models/session.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "Complete session/profile persistence system implemented. Sessions stored in MongoDB with automatic DM profile creation. Profile management (add/retrieve) working. Frontend integration complete with all components updated to use backend data. DM display issue resolved - shows 'Dungeonmaster - [DM Name]' correctly. Global session sharing working."
+
 test_plan:
   current_focus:
     - "Session and Profile Management System"
