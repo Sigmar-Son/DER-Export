@@ -573,6 +573,7 @@ class DiceTestSuite:
     def test_dice_ranges(self):
         """Test that W12 rolls are 0-11 and W6 rolls are 1-6"""
         try:
+            test_session_id = "ranges-test-session"
             # Collect many rolls to test ranges
             w12_values = []
             w6_values = []
@@ -586,7 +587,7 @@ class DiceTestSuite:
                     "isExhausted": False
                 }
                 
-                response = requests.post(f"{BACKEND_URL}/dice/roll", json=payload, timeout=10)
+                response = requests.post(f"{BACKEND_URL}/dice/roll/{test_session_id}", json=payload, timeout=10)
                 if response.status_code == 200:
                     data = response.json()
                     w12_values.extend(data["w12Rolls"])
