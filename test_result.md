@@ -258,9 +258,22 @@ frontend:
           agent: "main"
           comment: "Fixed duplicate condition in App.js. Removed redundant condition and kept single properly structured one. Navigation from DM1 to DM2 now works correctly - verified with screenshot testing."
 
+  - task: "Server-Sent Events Implementation"
+    implemented: true
+    working: false
+    file: "/app/backend/services/sse_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "Implemented SSE service, routes, and frontend integration. Created sse_service.py, sse_routes.py, updated dice_routes.py to broadcast events, and modified frontend to use EventSource. Backend needs testing to verify SSE functionality."
+
 test_plan:
   current_focus:
-    - "DM Navigation Bug Fix"
+    - "DM Navigation Bug Fix"  
+    - "Server-Sent Events Implementation"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -270,3 +283,5 @@ agent_communication:
       message: "Comprehensive backend testing completed successfully. All 19 test cases passed with 100% success rate. The dice rolling backend is fully functional with all game mechanics working correctly: W12/W6 dice ranges, preferred/disadvantaged mechanics, exhausted mode, quality levels, critical hits, history persistence, and data validation. Backend is ready for production use."
     - agent: "main"
       message: "Found critical navigation bug in App.js - duplicate 'dm-session-creator' conditions causing DM1→DM2 navigation failure. Proceeding to fix routing logic."
+    - agent: "main"  
+      message: "Implemented Server-Sent Events for real-time dice sharing. Added SSE service, routes, updated dice API to be session-specific, and modified frontend to use EventSource. Need backend testing to verify SSE functionality."
