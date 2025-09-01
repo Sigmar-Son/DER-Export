@@ -78,16 +78,13 @@ const ActiveUsers = ({ sessionData, backendSession }) => {
               
               <div className="text-center">
                 {/* Main Display Name */}
-                <div className={`
-                  font-bold text-sm
-                  ${user.role === 'dm' ? 'text-amber-900' : 'text-red-800'}
-                `}>
+                <div className="font-bold text-sm text-black">
                   {user.displayName}
                 </div>
                 
                 {/* DM: Sub name */}
                 {user.role === 'dm' && (
-                  <div className="text-xs text-amber-700 mt-1 font-medium">
+                  <div className="text-xs text-black mt-1 font-normal">
                     {user.subName}
                   </div>
                 )}
@@ -96,12 +93,12 @@ const ActiveUsers = ({ sessionData, backendSession }) => {
                 {user.role === 'player' && (
                   <>
                     {user.culture && (
-                      <div className="text-xs text-red-600 mt-1 leading-tight font-medium">
+                      <div className="text-xs text-black mt-1 leading-tight font-normal">
                         {user.culture}
                       </div>
                     )}
                     {user.realName && (
-                      <div className="text-xs text-amber-700 mt-1">
+                      <div className="text-xs text-black mt-1 font-normal">
                         ({user.realName})
                       </div>
                     )}
