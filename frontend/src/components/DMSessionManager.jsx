@@ -105,24 +105,40 @@ const DMSessionManager = ({ onNavigate, sessionData }) => {
     setDeletePassword('');
   };
 
-  const confirmJoinSession = () => {
+  const confirmJoinSession = async () => {
     if (!sessionToJoin) return;
     
-    // Check password for protected sessions
-    if (sessionToJoin.hasPassword && joinPassword !== sessionToJoin.password) {
-      alert('Falsches Passwort!');
-      return;
+    try {
+      // Passwort über Backend verifizieren
+      const isValid = await SessionService.verifySessionPassword(sessionToJoin.id, joinPassword);
+      
+      if (!isValid) {
+        toast({
+          title: "Falsches Passwort",
+          description: "Das eingegebene Passwort ist falsch.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      // Navigate to DM 2.1 Session Info
+      console.log("✅ Session beigetreten:", sessionToJoin.partyName);
+      onNavigate('dm-session-info', {
+        sessionData: sessionToJoin
+      });
+      
+      setIsJoinDialogOpen(false);
+      setSessionToJoin(null);
+      setJoinPassword('');
+      
+    } catch (error) {
+      console.error("❌ Fehler beim Beitreten:", error);
+      toast({
+        title: "Fehler beim Beitreten",
+        description: "Verbindung zur Session fehlgeschlagen.",
+        variant: "destructive",
+      });
     }
-    
-    // Navigate to DM 2.1 Session Info instead of directly to dice tool
-    console.log("Joining session:", sessionToJoin.name);
-    onNavigate('dm-session-info', {
-      sessionData: sessionToJoin
-    });
-    
-    setIsJoinDialogOpen(false);
-    setSessionToJoin(null);
-    setJoinPassword('');
   };
 
   const cancelJoin = () => {
