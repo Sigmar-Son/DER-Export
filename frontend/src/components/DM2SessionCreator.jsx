@@ -16,6 +16,7 @@ const DM2SessionCreator = ({ onNavigate }) => {
   });
   const [sessionCreated, setSessionCreated] = useState(false);
   const [sessionLink, setSessionLink] = useState('');
+  const [sessionData, setSessionData] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
 
   const handleInputChange = (field, value) => {
