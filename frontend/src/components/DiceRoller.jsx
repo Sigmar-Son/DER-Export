@@ -87,49 +87,6 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
 
 
 
-  // Real-time Session Setup mit sessionStorage
-  const setupRealTimeSession = () => {
-    if (!sessionData?.sessionId) {
-      console.log("❌ Keine Session ID - Real-time Setup übersprungen");
-      return;
-    }
-    
-    console.log("🔄 Real-time Setup für Session:", sessionData.sessionId);
-    
-    // sessionStorage Events für Tab-übergreifende Kommunikation
-    const handleStorageChange = (e) => {
-      if (e.key && e.key.includes(sessionData.sessionId)) {
-        console.log("📨 Storage-Event:", e.key);
-        if (e.key.includes('history_')) {
-          loadHistory();
-        }
-      }
-    };
-    
-    // Für sessionStorage funktionieren storage-Events nicht zwischen Tabs
-    // Aber innerhalb derselben Session werden die Daten geteilt
-    window.addEventListener('storage', handleStorageChange);
-    
-    // Regelmäßige Historie-Updates
-    const interval = setInterval(() => {
-      loadHistory();
-    }, 3000);
-    
-    // Cleanup-Funktion speichern
-    window.diceRollerCleanup = () => {
-      window.removeEventListener('storage', handleStorageChange);
-      clearInterval(interval);
-    };
-    
-    console.log("✅ Real-time Setup abgeschlossen");
-  };
-
-  const cleanupSession = () => {
-    console.log("🧹 Session-Cleanup");
-    if (window.diceRollerCleanup) {
-      window.diceRollerCleanup();
-    }
-  };
 
   const loadHistory = async () => {
     setIsLoadingHistory(true);
