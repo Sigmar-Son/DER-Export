@@ -4,9 +4,9 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 export class DiceService {
-  static async rollDice(config) {
+  static async rollDice(config, sessionId) {
     try {
-      const response = await axios.post(`${API}/dice/roll`, config);
+      const response = await axios.post(`${API}/dice/roll/${sessionId}`, config);
       return response.data;
     } catch (error) {
       console.error('Fehler beim Würfeln:', error);
@@ -14,13 +14,38 @@ export class DiceService {
     }
   }
 
-  static async getDiceHistory() {
+  static async getDiceHistory(sessionId) {
     try {
-      const response = await axios.get(`${API}/dice/history`);
+      const response = await axios.get(`${API}/dice/history/${sessionId}`);
       return response.data;
     } catch (error) {
       console.error('Fehler beim Laden der Historie:', error);
       throw new Error('Historie konnte nicht geladen werden.');
     }
+  }
+
+  static connectToSSE(sessionId, onEvent, onError) {
+    const sseUrl = `${API}/sse/session/${sessionId}`;
+    const eventSource = new EventSource(sseUrl);
+
+    eventSource.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (onEvent) {
+          onEvent(data);
+        }
+      } catch (error) {
+        console.error('Error parsing SSE event:', error);
+      }
+    };
+
+    eventSource.onerror = (error) => {
+      console.error('SSE connection error:', error);
+      if (onError) {
+        onError(error);
+      }
+    };
+
+    return eventSource;
   }
 }
