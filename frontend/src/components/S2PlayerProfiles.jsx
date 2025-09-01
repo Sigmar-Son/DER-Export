@@ -9,25 +9,39 @@ import { toast } from '../hooks/use-toast';
 const S2PlayerProfiles = ({ onNavigate }) => {
   const { sessionId } = useParams();
   const [sessionData, setSessionData] = useState(null);
-  
-  // Session-gebundene Player Profile aus LocalStorage laden
   const [existingProfiles, setExistingProfiles] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     if (sessionId) {
-      // Lade Profile für diese Session aus LocalStorage
-      const sessionProfiles = JSON.parse(localStorage.getItem(`profiles_${sessionId}`) || '[]');
-      setExistingProfiles(sessionProfiles);
+      loadSessionData();
     }
   }, [sessionId]);
 
-  useEffect(() => {
-    if (sessionId) {
-      console.log("S2: Session ID aus URL:", sessionId);
-      // TODO: Session-Daten vom Backend laden
-      setSessionData({ sessionId });
+  const loadSessionData = async () => {
+    setIsLoading(true);
+    try {
+      // Session-Daten und Profile vom Backend laden
+      const session = await SessionService.getSession(sessionId);
+      setSessionData(session);
+      
+      // Nur Spieler-Profile laden (DM-Profil ausschließen)
+      const playerProfiles = session.profiles.filter(profile => profile.role === 'player');
+      setExistingProfiles(playerProfiles);
+      
+      console.log("✅ S2: Session und Profile geladen:", session);
+      
+    } catch (error) {
+      console.error("❌ Fehler beim Laden der Session:", error);
+      toast({
+        title: "Fehler",
+        description: "Session konnte nicht geladen werden.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
     }
-  }, [sessionId]);
+  };
 
   const handleSelectProfile = (profile) => {
     console.log("Profil ausgewählt:", profile);
