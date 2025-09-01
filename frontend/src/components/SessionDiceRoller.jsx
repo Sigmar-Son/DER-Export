@@ -25,6 +25,9 @@ const SessionDiceRoller = () => {
       culture,
       realName
     });
+    
+    console.log("🔍 DEBUG - Raw URL:", window.location.href);
+    console.log("🔍 DEBUG - All searchParams:", Array.from(searchParams.entries()));
 
     if (sessionId && role) {
       const sessionDataObj = {
