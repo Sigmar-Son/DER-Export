@@ -12,6 +12,7 @@ from datetime import datetime
 
 # Import routes
 from routes.dice_routes import router as dice_router
+from routes.sse_routes import router as sse_router
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
