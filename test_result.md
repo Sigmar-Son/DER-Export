@@ -396,8 +396,8 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Session and Profile Management System"
-    - "Session-Dice Integration"
+    - "Session and Profile Persistence System fully functional"
+    - "All core functionality working correctly"
   stuck_tasks: []
   test_all: true
   test_priority: "high_first"
