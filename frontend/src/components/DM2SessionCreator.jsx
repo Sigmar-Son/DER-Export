@@ -259,8 +259,10 @@ const DM2SessionCreator = ({ onNavigate }) => {
                   <div className="bg-slate-700/50 p-4 rounded-lg border border-slate-600">
                     <h3 className="text-emerald-200 font-semibold mb-2">Session erstellt!</h3>
                     <div className="space-y-2 text-sm">
+                      <p><span className="text-slate-400">Session ID:</span> <span className="text-slate-200 font-mono text-xs">{sessionData?.id}</span></p>
                       <p><span className="text-slate-400">Party:</span> <span className="text-slate-200">{formData.partyName}</span></p>
                       <p><span className="text-slate-400">Spielleiter:</span> <span className="text-slate-200">{formData.dmName}</span></p>
+                      <p><span className="text-slate-400">Profile:</span> <span className="text-slate-200">{sessionData?.profiles?.length || 0} (DM-Profil erstellt)</span></p>
                       <p><span className="text-slate-400">Session-Passwort:</span> <span className="text-slate-200 font-mono bg-slate-600/50 px-2 py-1 rounded">{formData.password}</span></p>
                     </div>
                   </div>
