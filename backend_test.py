@@ -461,6 +461,7 @@ class DiceTestSuite:
     def test_dice_history(self):
         """Test history persistence and retrieval"""
         try:
+            test_session_id = "history-test-session"
             # Clear any existing history by making some rolls
             for i in range(5):
                 payload = {
@@ -470,11 +471,11 @@ class DiceTestSuite:
                     "isDesperate": False,
                     "isExhausted": False
                 }
-                requests.post(f"{BACKEND_URL}/dice/roll", json=payload, timeout=10)
+                requests.post(f"{BACKEND_URL}/dice/roll/{test_session_id}", json=payload, timeout=10)
                 time.sleep(0.1)  # Small delay to ensure different timestamps
             
             # Get history
-            response = requests.get(f"{BACKEND_URL}/dice/history", timeout=10)
+            response = requests.get(f"{BACKEND_URL}/dice/history/{test_session_id}", timeout=10)
             
             if response.status_code == 200:
                 history = response.json()
