@@ -29,8 +29,11 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
 
   useEffect(() => {
     // Initial load: Both history and current result from backend
-    loadHistory();
-    loadCurrentResult();
+    const initData = async () => {
+      await loadHistory();
+      await loadCurrentResult();
+    };
+    initData();
     
     // Setup SSE for automatic interface updates when ANY user rolls dice
     let eventSource = null;
@@ -39,16 +42,22 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
       
       eventSource = DiceService.connectToSSE(
         sessionData.sessionId,
-        (eventData) => {
+        async (eventData) => {
           console.log("📡 SSE Event received:", eventData);
           
           if (eventData.type === 'dice_roll') {
-            // ✅ NEUE LOGIK: Interface für ALLE User aktualisieren
-            // Lade sowohl Historie als auch aktuelles Ergebnis aus Backend
+            // ✅ BUGFIX: Interface für ALLE User aktualisieren
             console.log("🔄 Auto-updating interface for all users after dice roll by:", eventData.data.rolledBy);
             
-            loadHistory();
-            loadCurrentResult();
+            try {
+              // Explizit beide Funktionen erneut ausführen
+              await loadHistory();
+              await loadCurrentResult();
+              
+              console.log("✅ Interface updated successfully via SSE");
+            } catch (error) {
+              console.error("❌ Error updating interface via SSE:", error);
+            }
             
             // Optional: Toast für andere User (nicht für den Würfelnden selbst)
             const isOwnRoll = (sessionData?.role === 'dm' && eventData.data.rolledBy === 'Dungeonmaster') ||
@@ -69,7 +78,6 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
         },
         (error) => {
           console.error("SSE connection error:", error);
-          // Bei SSE-Fehler keine Fallback-Updates
           console.log("❌ SSE failed - no automatic interface updates");
         }
       );
