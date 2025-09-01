@@ -105,9 +105,10 @@ const DM2SessionCreator = ({ onNavigate }) => {
   };
 
   const handleGoToParty = () => {
-    // Navigate zur gemeinsamen Session-URL
-    const sessionId = generateSessionId(formData.partyName);
-    window.location.href = `/session/${sessionId}?dmName=${encodeURIComponent(formData.dmName)}&role=dm&partyName=${encodeURIComponent(formData.partyName)}`;
+    // Navigate zur gemeinsamen Session-URL mit Backend-Session-ID
+    if (sessionData) {
+      window.location.href = `/session/${sessionData.id}?dmName=${encodeURIComponent(formData.dmName)}&role=dm&partyName=${encodeURIComponent(formData.partyName)}`;
+    }
   };
 
   const handleBackToDM1WithSession = () => {
