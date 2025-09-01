@@ -19,28 +19,38 @@ async def get_database() -> AsyncIOMotorDatabase:
 
 router = APIRouter(prefix="/dice", tags=["dice"])
 
-@router.post("/roll", response_model=DiceRollResult)
-async def roll_dice(request: DiceRollRequest, db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Führt einen Würfelwurf durch und speichert das Ergebnis"""
+@router.post("/roll/{session_id}", response_model=DiceRollResult)
+async def roll_dice(session_id: str, request: DiceRollRequest, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Führt einen Würfelwurf durch, speichert das Ergebnis und sendet SSE-Update"""
     try:
         # Würfeln
         result = DiceService.roll_dice(request)
         
         # In MongoDB speichern
         result_dict = result.dict()
+        result_dict["session_id"] = session_id
         await db.dice_rolls.insert_one(result_dict)
         
-        # Alte Einträge bereinigen (nur die letzten 50 behalten)
-        total_count = await db.dice_rolls.count_documents({})
-        if total_count > 50:
-            # Älteste Einträge löschen
-            oldest_docs = await db.dice_rolls.find().sort("timestamp", 1).limit(total_count - 50).to_list(total_count - 50)
+        # Alte Einträge bereinigen (nur die letzten 50 pro Session behalten)
+        session_count = await db.dice_rolls.count_documents({"session_id": session_id})
+        if session_count > 50:
+            # Älteste Einträge für diese Session löschen
+            oldest_docs = await db.dice_rolls.find({"session_id": session_id}).sort("timestamp", 1).limit(session_count - 50).to_list(session_count - 50)
             oldest_ids = [doc["_id"] for doc in oldest_docs]
             await db.dice_rolls.delete_many({"_id": {"$in": oldest_ids}})
+        
+        # SSE Event an alle Verbindungen in der Session senden
+        await sse_service.broadcast_to_session(session_id, {
+            "type": "dice_roll",
+            "data": result.dict()
+        })
+        
+        logger.info(f"Dice roll broadcast to session {session_id}: {result.total} by {result.rolledBy}")
         
         return result
         
     except Exception as e:
+        logger.error(f"Error in dice roll for session {session_id}: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Fehler beim Würfeln: {str(e)}")
 
 @router.get("/history", response_model=List[DiceRollResult])
