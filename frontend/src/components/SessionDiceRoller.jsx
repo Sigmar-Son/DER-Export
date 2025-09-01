@@ -23,11 +23,9 @@ const SessionDiceRoller = () => {
       console.log("📂 Backend Session loaded:", session);
     } catch (error) {
       console.error("❌ Failed to load backend session:", error);
-      toast({
-        title: "Session-Fehler",
-        description: "Session-Daten konnten nicht geladen werden.",
-        variant: "destructive",
-      });
+      // Fehler nicht als Toast anzeigen, um Blocking zu vermeiden
+      // Fallback: verwende URL-Parameter ohne Backend-Session
+      setBackendSession(null);
     }
   };
 
