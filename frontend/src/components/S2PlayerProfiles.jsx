@@ -133,7 +133,12 @@ const S2PlayerProfiles = ({ onNavigate }) => {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {existingProfiles.length === 0 ? (
+              {isLoading ? (
+                <div className="text-center text-slate-400 py-8">
+                  <div className="w-8 h-8 mx-auto mb-4 border-2 border-slate-400 border-t-transparent rounded-full animate-spin"></div>
+                  <p>Profile werden geladen...</p>
+                </div>
+              ) : existingProfiles.length === 0 ? (
                 <div className="text-center text-slate-400 py-12">
                   <Users className="w-16 h-16 mx-auto mb-4 opacity-50" />
                   <p className="mb-2">Keine Profile vorhanden</p>
