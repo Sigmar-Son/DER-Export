@@ -8,29 +8,9 @@ const SessionDiceRoller = () => {
   const { sessionId } = useParams();
   const [searchParams] = useSearchParams();
   const [sessionData, setSessionData] = useState(null);
-  const [backendSession, setBackendSession] = useState(null);
 
   useEffect(() => {
-    if (sessionId) {
-      loadBackendSession();
-    }
-  }, [sessionId]);
-
-  const loadBackendSession = async () => {
-    try {
-      const session = await SessionService.getSession(sessionId);
-      setBackendSession(session);
-      console.log("📂 Backend Session loaded:", session);
-    } catch (error) {
-      console.error("❌ Failed to load backend session:", error);
-      // Fehler nicht als Toast anzeigen, um Blocking zu vermeiden
-      // Fallback: verwende URL-Parameter ohne Backend-Session
-      setBackendSession(null);
-    }
-  };
-
-  useEffect(() => {
-    // Extract user data from URL parameters
+    // Extract user data from URL parameters - Simple approach without backend dependency
     const role = searchParams.get('role');
     const playerName = searchParams.get('playerName');
     const dmName = searchParams.get('dmName');
@@ -52,12 +32,11 @@ const SessionDiceRoller = () => {
       const sessionDataObj = {
         sessionId,
         role,
-        partyName: (backendSession?.partyName) || partyName || `Session ${sessionId}`,
-        backendSession
+        partyName: partyName || `Session ${sessionId}`
       };
 
       if (role === 'dm') {
-        sessionDataObj.dmName = (backendSession?.dmName) || dmName || 'Dungeonmaster';
+        sessionDataObj.dmName = dmName || 'Dungeonmaster';
       } else {
         sessionDataObj.playerName = playerName || 'Spieler';
         sessionDataObj.culture = culture || '';
@@ -67,7 +46,7 @@ const SessionDiceRoller = () => {
       setSessionData(sessionDataObj);
       console.log("✅ Session Dice Roller - Final Session Data:", sessionDataObj);
     }
-  }, [sessionId, searchParams, backendSession]);
+  }, [sessionId, searchParams]);
 
   console.log("SessionDiceRoller render - sessionData:", sessionData);
 
