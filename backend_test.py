@@ -405,6 +405,7 @@ class DiceTestSuite:
     def test_desperate_mode(self):
         """Test desperate mode (should not affect backend calculation)"""
         try:
+            test_session_id = "desperate-test-session"
             # Test with desperate mode on
             payload_desperate = {
                 "numD6": 4,
@@ -424,8 +425,8 @@ class DiceTestSuite:
             }
             
             # Both should produce valid results with same calculation logic
-            response_desperate = requests.post(f"{BACKEND_URL}/dice/roll", json=payload_desperate, timeout=10)
-            response_normal = requests.post(f"{BACKEND_URL}/dice/roll", json=payload_normal, timeout=10)
+            response_desperate = requests.post(f"{BACKEND_URL}/dice/roll/{test_session_id}", json=payload_desperate, timeout=10)
+            response_normal = requests.post(f"{BACKEND_URL}/dice/roll/{test_session_id}", json=payload_normal, timeout=10)
             
             if response_desperate.status_code == 200 and response_normal.status_code == 200:
                 data_desperate = response_desperate.json()
