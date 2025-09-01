@@ -45,12 +45,13 @@ const S2PlayerProfiles = ({ onNavigate }) => {
 
   const handleSelectProfile = (profile) => {
     console.log("Profil ausgewählt:", profile);
-    // Navigation zur gemeinsamen Session-URL
+    // Navigation zur gemeinsamen Session-URL mit partyName aus sessionData
     const playerName = profile.ingameName || profile.name;
     const culture = profile.culture || '';
     const realName = profile.realName || '';
+    const partyName = sessionData?.partyName || `Session ${sessionId}`;
     
-    window.location.href = `/session/${sessionId}?playerName=${encodeURIComponent(playerName)}&role=player&culture=${encodeURIComponent(culture)}&realName=${encodeURIComponent(realName)}`;
+    window.location.href = `/session/${sessionId}?playerName=${encodeURIComponent(playerName)}&role=player&culture=${encodeURIComponent(culture)}&realName=${encodeURIComponent(realName)}&partyName=${encodeURIComponent(partyName)}`;
   };
 
   const handleDeleteProfile = (profile, e) => {
