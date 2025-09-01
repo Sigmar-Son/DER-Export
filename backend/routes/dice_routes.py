@@ -53,21 +53,24 @@ async def roll_dice(session_id: str, request: DiceRollRequest, db: AsyncIOMotorD
         logger.error(f"Error in dice roll for session {session_id}: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Fehler beim Würfeln: {str(e)}")
 
-@router.get("/history", response_model=List[DiceRollResult])
-async def get_dice_history(db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Holt die letzten 3 Würfelwürfe"""
+@router.get("/history/{session_id}", response_model=List[DiceRollResult])
+async def get_dice_history(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Holt die letzten 3 Würfelwürfe für eine Session"""
     try:
-        # Die letzten 3 Würfe holen (nach Timestamp sortiert)
-        rolls = await db.dice_rolls.find().sort("timestamp", -1).limit(3).to_list(3)
+        # Die letzten 3 Würfe für diese Session holen (nach Timestamp sortiert)
+        rolls = await db.dice_rolls.find({"session_id": session_id}).sort("timestamp", -1).limit(3).to_list(3)
         
         # MongoDB _id entfernen und in DiceRollResult konvertieren
         results = []
         for roll in rolls:
             if "_id" in roll:
                 del roll["_id"]
+            if "session_id" in roll:
+                del roll["session_id"]  # Remove session_id from response
             results.append(DiceRollResult(**roll))
         
         return results
         
     except Exception as e:
+        logger.error(f"Error loading history for session {session_id}: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Fehler beim Laden der Historie: {str(e)}")
