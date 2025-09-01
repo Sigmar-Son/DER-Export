@@ -260,6 +260,12 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
           </h1>
         </div>
 
+        {/* Active Users Display */}
+        <ActiveUsers 
+          sessionData={sessionData} 
+          backendSession={sessionData?.backendSession} 
+        />
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Controls */}
           <Card className="bg-amber-100/90 border-2 border-yellow-400 backdrop-blur-sm shadow-2xl">
