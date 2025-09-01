@@ -288,6 +288,7 @@ class DiceTestSuite:
     def test_quality_level_calculation(self):
         """Test quality level calculation (count of 6s in valid W6 rolls)"""
         try:
+            test_session_id = "quality-test-session"
             payload = {
                 "numD6": 8,
                 "isPreferred": False,
@@ -299,7 +300,7 @@ class DiceTestSuite:
             # Run multiple tests to verify quality calculation
             results = []
             for i in range(20):
-                response = requests.post(f"{BACKEND_URL}/dice/roll", json=payload, timeout=10)
+                response = requests.post(f"{BACKEND_URL}/dice/roll/{test_session_id}", json=payload, timeout=10)
                 if response.status_code == 200:
                     data = response.json()
                     results.append(data)
