@@ -186,7 +186,12 @@ const DMSessionManager = ({ onNavigate, sessionData }) => {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              {existingSessions.length > 0 ? (
+              {isLoading ? (
+                <div className="text-center text-slate-400 py-8">
+                  <div className="w-8 h-8 mx-auto mb-4 border-2 border-slate-400 border-t-transparent rounded-full animate-spin"></div>
+                  <p>Sessions werden geladen...</p>
+                </div>
+              ) : existingSessions.length > 0 ? (
                 existingSessions.map((session) => (
                   <div
                     key={session.id}
@@ -195,12 +200,12 @@ const DMSessionManager = ({ onNavigate, sessionData }) => {
                   >
                     <div className="flex justify-between items-center">
                       <div className="flex-1">
-                        <h3 className="text-slate-200 font-semibold">{session.name}</h3>
-                        <p className="text-slate-400 text-sm">{session.profiles} Profile hinterlegt</p>
+                        <h3 className="text-slate-200 font-semibold">{session.partyName}</h3>
+                        <p className="text-slate-400 text-sm">{session.profileCount} Profile hinterlegt</p>
                       </div>
                       <div className="flex items-center gap-3">
                         <div className="text-slate-400 text-xs">
-                          {session.created}
+                          {new Date(session.createdAt).toLocaleDateString('de-DE')}
                         </div>
                         <button
                           onClick={(e) => handleDeleteSession(session.id, e)}
