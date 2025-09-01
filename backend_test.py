@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 """
 Comprehensive Backend Tests for Der Eine Ring Dice Tool
-Tests all dice rolling mechanics and API endpoints
+Tests all dice rolling mechanics, API endpoints, and SSE functionality
 """
 
 import requests
 import json
 import time
+import asyncio
+import aiohttp
 from typing import Dict, List, Any
 import statistics
+import uuid
+import threading
+from queue import Queue
 
 # Backend URL from frontend/.env
 BACKEND_URL = "https://lotr-dice-master.preview.emergentagent.com/api"
