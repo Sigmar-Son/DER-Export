@@ -115,28 +115,16 @@ const S21PlayerProfileEditor = ({ onNavigate }) => {
 
     setIsCreating(true);
     try {
-      // Mock Profil-Erstellung - später durch echte API ersetzen
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      // Eindeutige Profil-ID generieren (an Session gebunden)
-      const profileId = `${sessionId}-${formData.ingameName.toLowerCase().replace(/\s+/g, '-')}-${Date.now().toString(36)}`;
-      
-      const newProfile = {
-        id: profileId,
-        sessionId,
-        realName: formData.realName,
+      // Profil im Backend erstellen
+      const newProfile = await SessionService.addProfileToSession(sessionId, {
+        role: 'player',
         ingameName: formData.ingameName,
-        gender: formData.gender,
+        realName: formData.realName,
         culture: formData.culture,
-        createdDate: new Date().toISOString().split('T')[0]
-      };
+        gender: formData.gender
+      });
       
-      console.log("Neues Spieler-Profil erstellt:", newProfile);
-
-      // Profil in LocalStorage speichern (session-gebunden)
-      const existingProfiles = JSON.parse(localStorage.getItem(`profiles_${sessionId}`) || '[]');
-      existingProfiles.push(newProfile);
-      localStorage.setItem(`profiles_${sessionId}`, JSON.stringify(existingProfiles));
+      console.log("✅ Neues Spieler-Profil erstellt:", newProfile);
 
       toast({
         title: "Profil erfolgreich erstellt!",
@@ -147,6 +135,7 @@ const S21PlayerProfileEditor = ({ onNavigate }) => {
       window.location.href = `/session/${sessionId}?playerName=${encodeURIComponent(formData.ingameName)}&role=player&culture=${encodeURIComponent(formData.culture)}&realName=${encodeURIComponent(formData.realName)}`;
 
     } catch (error) {
+      console.error("❌ Fehler beim Erstellen des Profils:", error);
       toast({
         title: "Fehler beim Erstellen des Profils",
         description: error.message,
