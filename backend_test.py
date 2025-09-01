@@ -1470,7 +1470,7 @@ class DiceTestSuite:
     def run_all_tests(self):
         """Run all test suites"""
         print("=" * 60)
-        print("DICE ROLLING BACKEND TEST SUITE")
+        print("COMPREHENSIVE BACKEND TEST SUITE")
         print("=" * 60)
         
         # Test API connectivity first
@@ -1478,11 +1478,14 @@ class DiceTestSuite:
             print("\n❌ API connectivity failed. Cannot proceed with other tests.")
             return
         
-        # Run SSE tests first (new functionality)
+        # Run Session and Profile Management tests (new functionality)
+        self.run_session_tests()
+        
+        # Run SSE tests 
         self.run_sse_tests()
         
         print("\n" + "=" * 60)
-        print("RUNNING LEGACY DICE MECHANICS TESTS")
+        print("RUNNING DICE MECHANICS TESTS")
         print("=" * 60)
         
         # Run existing dice mechanics tests
