@@ -42,16 +42,16 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
           console.log("📡 SSE Event received:", eventData);
           
           if (eventData.type === 'dice_roll') {
-            // Add new dice roll to history immediately
+            // ✅ NEUE LOGIK: Update sowohl Historie als auch currentResult für ALLE User
             setHistory(prevHistory => {
               const newHistory = [eventData.data, ...prevHistory.slice(0, 2)]; // Keep only 3 latest
               return newHistory;  
             });
             
-            // Update current result for all users (shared visibility)
+            // ✅ Update current result für globale Sichtbarkeit
             setCurrentResult(eventData.data);
             
-            console.log("🎲 Real-time dice roll shared:", eventData.data.total, "by", eventData.data.rolledBy);
+            console.log("🎲 Real-time dice roll shared globally:", eventData.data.total, "by", eventData.data.rolledBy);
           } else if (eventData.type === 'connection') {
             console.log("✅ SSE connected:", eventData.message);
           } else if (eventData.type === 'ping') {
@@ -60,9 +60,9 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
         },
         (error) => {
           console.error("SSE connection error:", error);
-          // Fallback to polling if SSE fails
+          // Fallback zu polling bei SSE-Fehlern
           console.log("📊 Falling back to periodic history refresh");
-          const interval = setInterval(loadHistory, 5000);
+          const interval = setInterval(loadHistory, 10000); // Weniger frequent für weniger Flickering
           window.diceRollerCleanup = () => clearInterval(interval);
         }
       );
@@ -75,9 +75,9 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
         }
       };
     } else {
-      // No session ID, use polling fallback
-      console.log("📊 No session ID, using polling fallback");
-      const interval = setInterval(loadHistory, 5000);
+      // No session ID, weniger frequent polling
+      console.log("📊 No session ID, using reduced polling fallback");
+      const interval = setInterval(loadHistory, 15000); // Weniger frequent
       window.diceRollerCleanup = () => clearInterval(interval);
     }
 
