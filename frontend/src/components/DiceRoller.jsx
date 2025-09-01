@@ -121,7 +121,7 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
         rolledBy: sessionData?.role === 'dm' ? 'Dungeonmaster' : sessionData?.playerName || 'Unbekannt'
       };
       
-      const result = await DiceService.rollDice(config);
+      const result = await DiceService.rollDice(config, sessionData?.sessionId);
       
       setCurrentResult(result);
       console.log("🎲 Würfel geworfen:", result.total, "von", result.rolledBy);
