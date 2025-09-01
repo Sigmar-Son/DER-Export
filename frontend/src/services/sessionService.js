@@ -1,0 +1,98 @@
+import axios from 'axios';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
+
+export class SessionService {
+  
+  // Session Management
+  static async createSession(sessionData) {
+    try {
+      const response = await axios.post(`${API}/sessions/`, sessionData);
+      return response.data;
+    } catch (error) {
+      console.error('Fehler beim Erstellen der Session:', error);
+      throw new Error(error.response?.data?.detail || 'Session konnte nicht erstellt werden.');
+    }
+  }
+
+  static async getAllSessions() {
+    try {
+      const response = await axios.get(`${API}/sessions/`);
+      return response.data;
+    } catch (error) {
+      console.error('Fehler beim Laden der Sessions:', error);
+      throw new Error('Sessions konnten nicht geladen werden.');
+    }
+  }
+
+  static async getSession(sessionId) {
+    try {
+      const response = await axios.get(`${API}/sessions/${sessionId}`);
+      return response.data;
+    } catch (error) {
+      console.error('Fehler beim Laden der Session:', error);
+      if (error.response?.status === 404) {
+        throw new Error('Session nicht gefunden.');
+      }
+      throw new Error('Session konnte nicht geladen werden.');
+    }
+  }
+
+  static async deleteSession(sessionId, password) {
+    try {
+      const response = await axios.delete(`${API}/sessions/${sessionId}`, {
+        data: { password }
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Fehler beim Löschen der Session:', error);
+      throw new Error(error.response?.data?.detail || 'Session konnte nicht gelöscht werden.');
+    }
+  }
+
+  static async verifySessionPassword(sessionId, password) {
+    try {
+      const response = await axios.post(`${API}/sessions/${sessionId}/verify-password`, {
+        password
+      });
+      return response.data.valid;
+    } catch (error) {
+      console.error('Fehler bei Passwort-Verifizierung:', error);
+      return false;
+    }
+  }
+
+  // Profile Management
+  static async addProfileToSession(sessionId, profileData) {
+    try {
+      const response = await axios.post(`${API}/sessions/${sessionId}/profiles`, profileData);
+      return response.data;
+    } catch (error) {
+      console.error('Fehler beim Hinzufügen des Profils:', error);
+      throw new Error(error.response?.data?.detail || 'Profil konnte nicht hinzugefügt werden.');
+    }
+  }
+
+  static async getSessionProfiles(sessionId) {
+    try {
+      const response = await axios.get(`${API}/sessions/${sessionId}/profiles`);
+      return response.data;
+    } catch (error) {
+      console.error('Fehler beim Laden der Profile:', error);
+      throw new Error('Profile konnten nicht geladen werden.');
+    }
+  }
+
+  // Utility Functions
+  static generateSessionId(partyName) {
+    const cleanName = partyName.toLowerCase().replace(/[^a-z0-9]/g, '-');
+    const timestamp = Date.now().toString(36);
+    const random = Math.random().toString(36).substring(2, 8);
+    return `${cleanName}-${timestamp}-${random}`;
+  }
+
+  static generateSessionLink(sessionId) {
+    return `${window.location.origin}/join/${sessionId}`;
+  }
+}
