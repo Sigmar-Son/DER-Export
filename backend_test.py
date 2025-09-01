@@ -173,6 +173,7 @@ class DiceTestSuite:
     def test_disadvantaged_mechanics(self):
         """Test disadvantaged W12 mechanics (2 W12, take lower)"""
         try:
+            test_session_id = "disadvantaged-test-session"
             payload = {
                 "numD6": 3,
                 "isPreferred": False,
@@ -184,7 +185,7 @@ class DiceTestSuite:
             # Run multiple tests to verify mechanics
             results = []
             for i in range(10):
-                response = requests.post(f"{BACKEND_URL}/dice/roll", json=payload, timeout=10)
+                response = requests.post(f"{BACKEND_URL}/dice/roll/{test_session_id}", json=payload, timeout=10)
                 if response.status_code == 200:
                     data = response.json()
                     results.append(data)
