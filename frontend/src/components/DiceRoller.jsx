@@ -148,10 +148,9 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
       
       console.log("🎲 Würfel geworfen:", result.total, "von", result.rolledBy);
       
-      // ✅ NEUE LOGIK: Sowohl Historie als auch aktuelles Ergebnis aus Backend neu laden
-      // Damit ALLE User das neueste Ergebnis sehen (nicht nur lokal)
-      await loadHistory();
-      await loadCurrentResult();
+      // ✅ KEINE LOKALEN UPDATES MEHR NÖTIG
+      // SSE wird automatisch alle User (inkl. diesen) über dice_roll Event informieren
+      // Dadurch wird loadHistory() + loadCurrentResult() für ALLE User ausgeführt
       
       toast({
         title: "Würfelergebnis",
