@@ -43,6 +43,27 @@ const SessionDiceRoller = () => {
 
       setSessionData(sessionDataObj);
       console.log("✅ Session Dice Roller - Final Session Data:", sessionDataObj);
+    } else {
+      // Log why the condition failed
+      console.error("❌ SessionDiceRoller condition failed:", {
+        sessionId: sessionId ? "✅" : "❌ MISSING",
+        role: role ? "✅" : "❌ MISSING"
+      });
+      
+      // Set minimal sessionData to prevent infinite loading
+      if (sessionId) {
+        const fallbackSessionData = {
+          sessionId,
+          role: role || 'player',
+          partyName: partyName || `Session ${sessionId}`,
+          playerName: playerName || 'Spieler',
+          dmName: dmName || 'Dungeonmaster',
+          culture: culture || '',
+          realName: realName || ''
+        };
+        setSessionData(fallbackSessionData);
+        console.log("⚠️ Using fallback session data:", fallbackSessionData);
+      }
     }
   }, [sessionId, searchParams]);
 
