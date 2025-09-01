@@ -361,6 +361,7 @@ class DiceTestSuite:
     def test_mutual_exclusion(self):
         """Test mutual exclusion of preferred/disadvantaged"""
         try:
+            test_session_id = "mutual-test-session"
             payload = {
                 "numD6": 3,
                 "isPreferred": True,
@@ -369,7 +370,7 @@ class DiceTestSuite:
                 "isExhausted": False
             }
             
-            response = requests.post(f"{BACKEND_URL}/dice/roll", json=payload, timeout=10)
+            response = requests.post(f"{BACKEND_URL}/dice/roll/{test_session_id}", json=payload, timeout=10)
             
             if response.status_code == 200:
                 data = response.json()
