@@ -8,9 +8,31 @@ const SessionDiceRoller = () => {
   const { sessionId } = useParams();
   const [searchParams] = useSearchParams();
   const [sessionData, setSessionData] = useState(null);
+  const [backendSession, setBackendSession] = useState(null);
 
   useEffect(() => {
-    // Extract user data from URL parameters
+    if (sessionId) {
+      loadBackendSession();
+    }
+  }, [sessionId]);
+
+  const loadBackendSession = async () => {
+    try {
+      const session = await SessionService.getSession(sessionId);
+      setBackendSession(session);
+      console.log("📂 Backend Session loaded:", session);
+    } catch (error) {
+      console.error("❌ Failed to load backend session:", error);
+      toast({
+        title: "Session-Fehler",
+        description: "Session-Daten konnten nicht geladen werden.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  useEffect(() => {
+    // Extract user data from URL parameters and combine with backend data
     const role = searchParams.get('role');
     const playerName = searchParams.get('playerName');
     const dmName = searchParams.get('dmName');
@@ -28,7 +50,27 @@ const SessionDiceRoller = () => {
       realName
     });
 
-    if (sessionId && role) {
+    if (sessionId && role && backendSession) {
+      const sessionDataObj = {
+        sessionId,
+        role,
+        partyName: backendSession.partyName || partyName || `Session ${sessionId}`,
+        backendSession // Include backend session for additional context
+      };
+
+      if (role === 'dm') {
+        sessionDataObj.dmName = backendSession.dmName || dmName || 'Dungeonmaster';
+      } else {
+        sessionDataObj.playerName = playerName || 'Spieler';
+        sessionDataObj.culture = culture || '';
+        sessionDataObj.realName = realName || '';
+      }
+
+      setSessionData(sessionDataObj);
+      console.log("✅ Session Dice Roller - Final Session Data:", sessionDataObj);
+    } else if (sessionId && role && !backendSession) {
+      // Fallback für den Fall, dass Backend-Session nicht geladen werden kann
+      console.log("⚠️  Using URL parameters only - no backend session");
       const sessionDataObj = {
         sessionId,
         role,
@@ -44,11 +86,8 @@ const SessionDiceRoller = () => {
       }
 
       setSessionData(sessionDataObj);
-      console.log("✅ Session Dice Roller - Final Session Data:", sessionDataObj);
-    } else {
-      console.log("❌ Missing required parameters:", { sessionId, role, playerName, dmName });
     }
-  }, [sessionId, searchParams]);
+  }, [sessionId, searchParams, backendSession]);
 
   console.log("SessionDiceRoller render - sessionData:", sessionData);
 
