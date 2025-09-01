@@ -59,7 +59,7 @@ const ActiveUsers = ({ sessionData, backendSession }) => {
                 relative p-3 rounded-lg border-2 min-w-[140px] transition-all
                 ${user.role === 'dm' 
                   ? 'bg-gradient-to-b from-yellow-100/95 to-amber-100/95 border-yellow-400 shadow-lg shadow-yellow-400/30' 
-                  : 'bg-gradient-to-b from-amber-50/90 to-red-50/80 border-red-400/60 shadow-md shadow-red-400/20'
+                  : 'bg-gradient-to-b from-amber-50/95 to-amber-100/90 border-amber-400/70 shadow-md shadow-amber-400/20'
                 }
                 ${user.isActive ? 'ring-2 ring-emerald-400 ring-opacity-60' : ''}
               `}
