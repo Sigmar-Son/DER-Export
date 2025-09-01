@@ -131,8 +131,18 @@ const S21PlayerProfileEditor = ({ onNavigate }) => {
         description: `Charakter "${formData.ingameName}" wurde erstellt`,
       });
 
-      // Navigation zur gemeinsamen Session-URL
-      window.location.href = `/session/${sessionId}?playerName=${encodeURIComponent(formData.ingameName)}&role=player&culture=${encodeURIComponent(formData.culture)}&realName=${encodeURIComponent(formData.realName)}`;
+      // Session-Daten laden um partyName zu bekommen
+      try {
+        const session = await SessionService.getSession(sessionId);
+        const partyName = session.partyName || `Session ${sessionId}`;
+        
+        // Navigation zur gemeinsamen Session-URL mit allen Parametern
+        window.location.href = `/session/${sessionId}?playerName=${encodeURIComponent(formData.ingameName)}&role=player&culture=${encodeURIComponent(formData.culture)}&realName=${encodeURIComponent(formData.realName)}&partyName=${encodeURIComponent(partyName)}`;
+      } catch (sessionError) {
+        console.error("❌ Could not load session data, using fallback:", sessionError);
+        // Fallback ohne partyName
+        window.location.href = `/session/${sessionId}?playerName=${encodeURIComponent(formData.ingameName)}&role=player&culture=${encodeURIComponent(formData.culture)}&realName=${encodeURIComponent(formData.realName)}`;
+      }
 
     } catch (error) {
       console.error("❌ Fehler beim Erstellen des Profils:", error);
