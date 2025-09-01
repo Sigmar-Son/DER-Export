@@ -156,10 +156,9 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
       
       console.log("🎲 Würfel geworfen:", result.total, "von", result.rolledBy);
       
-      // ✅ BUGFIX: Sofortige lokale Updates für den würfelnden User
-      // SSE updated dann automatisch alle anderen User
-      await loadHistory();
-      await loadCurrentResult();
+      // ✅ KEINE LOKALEN UPDATES - Alle User (inklusive würfelnder User) 
+      // erhalten Updates NUR über SSE Event vom Backend
+      console.log("⏳ Waiting for SSE update to refresh interface for all users...");
       
       toast({
         title: "Würfelergebnis",
