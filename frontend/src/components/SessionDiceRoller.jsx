@@ -7,9 +7,28 @@ const SessionDiceRoller = () => {
   const { sessionId } = useParams();
   const [searchParams] = useSearchParams();
   const [sessionData, setSessionData] = useState(null);
+  const [backendSession, setBackendSession] = useState(null);
+
+  // Load backend session for accurate party name
+  useEffect(() => {
+    if (sessionId) {
+      loadBackendSession();
+    }
+  }, [sessionId]);
+
+  const loadBackendSession = async () => {
+    try {
+      const session = await SessionService.getSession(sessionId);
+      setBackendSession(session);
+      console.log("📂 Backend Session loaded:", session);
+    } catch (error) {
+      console.error("❌ Failed to load backend session, using URL fallback:", error);
+      setBackendSession(null);
+    }
+  };
 
   useEffect(() => {
-    // Extract user data from URL parameters - Simple approach without backend dependency
+    // Extract user data from URL parameters
     const role = searchParams.get('role');
     const playerName = searchParams.get('playerName');
     const dmName = searchParams.get('dmName');
@@ -34,11 +53,12 @@ const SessionDiceRoller = () => {
       const sessionDataObj = {
         sessionId,
         role,
-        partyName: partyName || `Session ${sessionId}`
+        // ✅ PRIORITÄT: Backend partyName > URL partyName > Session ID
+        partyName: backendSession?.partyName || partyName || `Session ${sessionId}`
       };
 
       if (role === 'dm') {
-        sessionDataObj.dmName = dmName || 'Dungeonmaster';
+        sessionDataObj.dmName = backendSession?.dmName || dmName || 'Dungeonmaster';
       } else {
         sessionDataObj.playerName = playerName || 'Spieler';
         sessionDataObj.culture = culture || '';
@@ -59,9 +79,9 @@ const SessionDiceRoller = () => {
         const fallbackSessionData = {
           sessionId,
           role: role || 'player',
-          partyName: partyName || `Session ${sessionId}`,
+          partyName: backendSession?.partyName || partyName || `Session ${sessionId}`,
           playerName: playerName || 'Spieler',
-          dmName: dmName || 'Dungeonmaster',
+          dmName: backendSession?.dmName || dmName || 'Dungeonmaster',
           culture: culture || '',
           realName: realName || ''
         };
@@ -69,7 +89,7 @@ const SessionDiceRoller = () => {
         console.log("⚠️ Using fallback session data:", fallbackSessionData);
       }
     }
-  }, [sessionId, searchParams]);
+  }, [sessionId, searchParams, backendSession]); // ✅ Include backendSession in dependencies
 
   console.log("SessionDiceRoller render - sessionData:", sessionData);
 
