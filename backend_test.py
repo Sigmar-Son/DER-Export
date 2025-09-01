@@ -515,6 +515,7 @@ class DiceTestSuite:
     
     def test_data_validation(self):
         """Test data validation and error handling"""
+        test_session_id = "validation-test-session"
         test_cases = [
             {
                 "name": "Negative numD6",
@@ -542,7 +543,7 @@ class DiceTestSuite:
         
         for case in test_cases:
             try:
-                response = requests.post(f"{BACKEND_URL}/dice/roll", json=case["payload"], timeout=10)
+                response = requests.post(f"{BACKEND_URL}/dice/roll/{test_session_id}", json=case["payload"], timeout=10)
                 
                 if case["should_fail"]:
                     if response.status_code != 200:
