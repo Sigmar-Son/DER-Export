@@ -3,8 +3,12 @@ from typing import List
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from models.dice_roll import DiceRollRequest, DiceRollResult
 from services.dice_service import DiceService
+from services.sse_service import sse_service
 import os
 from motor.motor_asyncio import AsyncIOMotorClient
+import logging
+
+logger = logging.getLogger(__name__)
 
 # Database dependency
 async def get_database() -> AsyncIOMotorDatabase:
