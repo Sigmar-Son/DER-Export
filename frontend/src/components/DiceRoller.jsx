@@ -80,7 +80,8 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
       setCurrentResult(result);
       console.log("🎲 Würfel geworfen:", result.total, "von", result.rolledBy);
       
-      // Historie wird automatisch via SSE aktualisiert - kein manueller loadHistory() Call nötig
+      // Historie manuell neu laden nach Würfelwurf
+      await loadHistory();
       
       toast({
         title: "Würfelergebnis",
