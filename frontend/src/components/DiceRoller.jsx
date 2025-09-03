@@ -201,14 +201,14 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
     return 'bg-amber-100 border-amber-300';
   };
 
-  const renderDiceResult = (value, isIgnored = false) => {
+  const renderDiceResult = (value, isIgnored = false, key = null) => {
     const baseClasses = "inline-flex items-center justify-center w-8 h-8 rounded border-2 font-bold text-sm";
     const colorClasses = isIgnored 
       ? "bg-red-200 border-red-500 text-red-800" 
       : "bg-amber-100 border-amber-400 text-red-800";
     
     return (
-      <span className={`${baseClasses} ${colorClasses}`}>
+      <span key={key} className={`${baseClasses} ${colorClasses}`}>
         {value}
       </span>
     );
