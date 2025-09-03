@@ -106,7 +106,7 @@ const SessionDiceRoller = () => {
     );
   }
 
-  return <DiceRoller sessionData={sessionData} />;
+  return <DiceRoller sessionData={sessionData} setSessionData={setSessionData} />;
 };
 
 export default SessionDiceRoller;
