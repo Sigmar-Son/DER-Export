@@ -47,14 +47,12 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
           console.log("📡 SSE Event received:", eventData);
           
           if (eventData.type === 'dice_roll') {
-            // ✅ BUGFIX: Interface für ALLE User aktualisieren
+            // ✅ Interface für ALLE User aktualisieren
             console.log("🔄 Auto-updating interface for all users after dice roll by:", eventData.data.rolledBy);
             
             try {
-              // Explizit beide Funktionen erneut ausführen
               await loadHistory();
               await loadCurrentResult();
-              
               console.log("✅ Interface updated successfully via SSE");
             } catch (error) {
               console.error("❌ Error updating interface via SSE:", error);
@@ -70,6 +68,25 @@ const DiceRoller = ({ onNavigate, sessionData }) => {
                 description: `Endergebnis: ${eventData.data.total}`,
                 duration: 2000,
               });
+            }
+          } else if (eventData.type === 'user_joined') {
+            // ✅ BUGFIX: User beigetreten - Active Users Badge aktualisieren
+            console.log("👥 User joined session - reloading active users");
+            
+            // Trigger re-render of ActiveUsers component by updating sessionData
+            if (sessionData?.backendSession) {
+              try {
+                const updatedSession = await SessionService.getSession(sessionData.sessionId);
+                // Force ActiveUsers component to re-render with new data
+                setSessionData(prev => ({
+                  ...prev,
+                  backendSession: updatedSession,
+                  _userJoinedTimestamp: Date.now() // Force re-render trigger
+                }));
+                console.log("✅ Active users updated after user joined");
+              } catch (error) {
+                console.error("❌ Error updating active users:", error);
+              }
             }
           } else if (eventData.type === 'connection') {
             console.log("✅ SSE connected:", eventData.message);
