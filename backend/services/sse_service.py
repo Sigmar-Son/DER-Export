@@ -34,6 +34,13 @@ class SSEService:
             "connection_id": connection_id
         })
         
+        # Send user_joined event to trigger badge updates for all users
+        await self.broadcast_to_session(session_id, {
+            "type": "user_joined",
+            "message": "User joined session - update active users display",
+            "session_id": session_id
+        })
+        
         try:
             # Keep the connection alive and send events
             async for event in self._event_stream(queue, connection_id):
