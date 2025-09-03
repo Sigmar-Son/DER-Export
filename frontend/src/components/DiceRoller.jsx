@@ -8,6 +8,7 @@ import { Separator } from './ui/separator';
 import { Dice1, Dice6, Crown, Sword, Shield, Eye, Loader2, User } from 'lucide-react';
 
 import { DiceService } from '../services/diceService';
+import { SessionService } from '../services/sessionService';
 import { toast } from '../hooks/use-toast';
 import ActiveUsers from './ActiveUsers';
 
