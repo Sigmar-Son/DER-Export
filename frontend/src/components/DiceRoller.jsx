@@ -218,27 +218,31 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
     // Bestimme welche Würfel ignoriert werden
     let processedIgnored = [...(ignoredRolls || [])];
     
-    // NUR für Heldenwürfel (W12): Bei Duplikaten das rechte als ignoriert markieren
-    if (isDiceTypeW12 && allRolls.length === 2 && allRolls[0] === allRolls[1]) {
-      // Beide W12 haben den gleichen Wert, markiere das rechte als ignoriert
-      processedIgnored = [allRolls[1]];
-    }
-    
     // Separiere berücksichtigte und nicht berücksichtigte
     const consideredRolls = [];
     const notConsideredRolls = [];
     
     allRolls.forEach((roll, index) => {
-      if (processedIgnored.includes(roll) && processedIgnored.length > 0) {
-        // Bei mehreren gleichen Werten: nur den entsprechenden Index ignorieren
+      // ✅ BUGFIX: Index-basierte Ignorierung für W12 bei identischen Werten
+      let isIgnored = false;
+      
+      if (isDiceTypeW12 && allRolls.length === 2 && allRolls[0] === allRolls[1]) {
+        // Bei identischen W12-Werten: nur den ZWEITEN (Index 1) ignorieren
+        isIgnored = (index === 1);
+      } else if (processedIgnored.includes(roll) && processedIgnored.length > 0) {
+        // Standard-Ignorierung für andere Fälle
         const ignoredCount = processedIgnored.filter(ignored => ignored === roll).length;
         const consideredCount = consideredRolls.filter(considered => considered === roll).length;
         
         if (consideredCount < (allRolls.filter(r => r === roll).length - ignoredCount)) {
-          consideredRolls.push(roll);
+          isIgnored = false;
         } else {
-          notConsideredRolls.push(roll);
+          isIgnored = true;
         }
+      }
+      
+      if (isIgnored) {
+        notConsideredRolls.push(roll);
       } else {
         consideredRolls.push(roll);
       }
