@@ -12,7 +12,7 @@ import { SessionService } from '../services/sessionService';
 import { toast } from '../hooks/use-toast';
 import ActiveUsers from './ActiveUsers';
 
-const DiceRoller = ({ onNavigate, sessionData }) => {
+const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const [numD6, setNumD6] = useState(2);
   const [isPreferred, setIsPreferred] = useState(false);
   const [isDisadvantaged, setIsDisadvantaged] = useState(false);
