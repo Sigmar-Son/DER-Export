@@ -432,8 +432,21 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                       <h4 className="font-semibold text-red-800 mb-2">Heldenwürfel (W12)</h4>
                       <div className="flex flex-wrap items-center gap-2">
                         {currentResult.w12Rolls.map((roll, idx) => {
-                          const isIgnored = currentResult.w12Ignored && currentResult.w12Ignored.includes(roll);
-                          return renderDiceResult(roll, isIgnored);
+                          // ✅ BUGFIX: Index-basierte Ignorierung für W12 
+                          let isIgnored = false;
+                          
+                          if (currentResult.w12Ignored && currentResult.w12Ignored.length > 0) {
+                            // Bei identischen W12-Werten: verwende Index statt Wert-Vergleich
+                            if (currentResult.w12Rolls.length === 2 && currentResult.w12Rolls[0] === currentResult.w12Rolls[1]) {
+                              // Identische Werte: das zweite (Index 1) ist ignoriert
+                              isIgnored = (idx === 1);
+                            } else {
+                              // Verschiedene Werte: normale Ignorierung per Wert
+                              isIgnored = currentResult.w12Ignored.includes(roll);
+                            }
+                          }
+                          
+                          return renderDiceResult(roll, isIgnored, `w12-${idx}`);
                         })}
                       </div>
                     </div>
