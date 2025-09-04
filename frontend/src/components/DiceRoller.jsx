@@ -91,6 +91,21 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                 console.error("❌ Error updating active users:", error);
               }
             }
+          } else if (eventData.type === 'logbook_update') {
+            // ✅ Logbuch-Updates für alle User
+            console.log("📚 Logbook update received:", eventData);
+            
+            // Toast notification for logbook updates (from other users)
+            const isOwnUpdate = (sessionData?.role === 'dm' && eventData.data.authorRole === 'dm') ||
+                               (sessionData?.role === 'player' && eventData.data.authorName === sessionData?.playerName);
+            
+            if (!isOwnUpdate && eventData.action === 'create') {
+              toast({
+                title: `${eventData.data.authorName} hat ins Logbuch geschrieben`,
+                description: "Neuer Logbuch-Eintrag hinzugefügt",
+                duration: 3000,
+              });
+            }
           } else if (eventData.type === 'connection') {
             console.log("✅ SSE connected:", eventData.message);
           } else if (eventData.type === 'ping') {
