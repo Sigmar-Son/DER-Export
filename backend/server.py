@@ -65,6 +65,9 @@ api_router.include_router(sse_router)
 # Include session routes
 api_router.include_router(session_router)
 
+# Include logbook routes
+api_router.include_router(logbook_router)
+
 # Include the router in the main app
 app.include_router(api_router)
 
