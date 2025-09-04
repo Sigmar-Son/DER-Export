@@ -23,6 +23,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const [history, setHistory] = useState([]);
   const [isRolling, setIsRolling] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  const [activeTab, setActiveTab] = useState('dice'); // 'dice' or 'logbook'
 
 
   // Debug session data
