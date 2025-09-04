@@ -551,6 +551,9 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
             </Card>
           )}
         </div>
+        ) : (
+          <Logbook sessionData={sessionData} />
+        )}
         
         {/* Tool Label */}
         <div className="fixed bottom-4 left-4 text-amber-200 text-sm opacity-70">
