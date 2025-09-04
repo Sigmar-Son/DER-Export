@@ -273,10 +273,8 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-amber-900 via-red-900 to-amber-800 p-6">
+    <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-emerald-900 p-6">
       <div className="max-w-4xl mx-auto">
-
-
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-amber-200 mb-2 font-serif drop-shadow-lg">
@@ -290,6 +288,36 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
           backendSession={sessionData?.backendSession} 
         />
 
+        {/* Tab Navigation */}
+        <div className="mb-6">
+          <div className="flex border-b border-amber-600/30">
+            <button
+              onClick={() => setActiveTab('dice')}
+              className={`flex items-center gap-2 px-6 py-3 font-semibold transition-all ${
+                activeTab === 'dice'
+                  ? 'text-amber-200 border-b-2 border-amber-400 bg-amber-900/20'
+                  : 'text-amber-400 hover:text-amber-200 hover:bg-amber-900/10'
+              }`}
+            >
+              <Dice1 className="w-5 h-5" />
+              Würfeltool
+            </button>
+            <button
+              onClick={() => setActiveTab('logbook')}
+              className={`flex items-center gap-2 px-6 py-3 font-semibold transition-all ${
+                activeTab === 'logbook'
+                  ? 'text-amber-200 border-b-2 border-amber-400 bg-amber-900/20'
+                  : 'text-amber-400 hover:text-amber-200 hover:bg-amber-900/10'
+              }`}
+            >
+              <ScrollText className="w-5 h-5" />
+              Logbuch
+            </button>
+          </div>
+        </div>
+
+        {/* Tab Content */}
+        {activeTab === 'dice' ? (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Controls */}
           <Card className="bg-amber-100/90 border-2 border-yellow-400 backdrop-blur-sm shadow-2xl">
