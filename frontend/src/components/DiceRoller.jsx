@@ -318,8 +318,8 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
 
         {/* Tab Content */}
         {activeTab === 'dice' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Controls */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Controls */}
           <Card className="bg-amber-100/90 border-2 border-yellow-400 backdrop-blur-sm shadow-2xl">
             <CardHeader>
               <CardTitle className="text-amber-900 flex items-center gap-2">
