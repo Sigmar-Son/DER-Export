@@ -5,7 +5,7 @@ import { Label } from './ui/label';
 import { Checkbox } from './ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Separator } from './ui/separator';
-import { Dice1, Dice6, Crown, Sword, Shield, Eye, Loader2, User } from 'lucide-react';
+import { Dice1, Dice6, Crown, Sword, Shield, Eye, Loader2, User, ScrollText } from 'lucide-react';
 
 import { DiceService } from '../services/diceService';
 import { SessionService } from '../services/sessionService';
