@@ -143,7 +143,7 @@ class CharacterService {
    * Get the PDF URL for the character sheet template
    */
   static getCharacterSheetPdfUrl() {
-    return 'https://customer-assets.emergentagent.com/job_lotr-dice-master/artifacts/4uos3zel_Charakterbogen%20%28ausf%C3%BCllbar%29.pdf';
+    return 'https://customer-assets.emergentagent.com/job_aba1e11a-d2f0-470c-8a1d-c0600d2161ca/artifacts/swdlgfj2_Charakterbogen%20%28ausf%C3%BCllbar%29.pdf';
   }
 }
 
