@@ -129,7 +129,8 @@ async def delete_character_sheet(session_id: str, player_id: str):
             )
         
         # Broadcast SSE event for character sheet deletion
-        await SSEService.broadcast_to_session(session_id, {
+        sse_service = SSEService()
+        await sse_service.broadcast_to_session(session_id, {
             "type": "character_sheet_deleted",
             "data": {
                 "playerId": player_id,
