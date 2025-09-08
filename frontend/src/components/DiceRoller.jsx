@@ -396,27 +396,27 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
 
         {/* Current Result */}
         {currentResult && (
-          <Card className="mb-4 bg-gradient-to-b from-red-100/95 to-red-50/90 border-2 border-red-400 shadow-xl">
+          <Card className="mb-4 bg-gradient-to-b from-amber-100/95 to-amber-50/90 border-2 border-amber-400 shadow-xl">
             <CardHeader>
-              <CardTitle className="text-red-900 text-lg">Aktuelles Ergebnis</CardTitle>
+              <CardTitle className="text-amber-900 text-lg">Aktuelles Ergebnis</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-center mb-4">
-                <div className="text-5xl font-bold text-red-900 mb-2">
+                <div className="text-5xl font-bold text-amber-900 mb-2">
                   {currentResult.total}
                 </div>
-                <div className="text-sm text-red-700 mb-2">
+                <div className="text-sm text-amber-700 mb-2">
                   Qualitätsstufe: {currentResult.qualityLevel}
                 </div>
-                <div className="text-xs text-red-600">
+                <div className="text-xs text-amber-600">
                   {currentResult.rolledBy}
                 </div>
               </div>
 
               {/* W12 Results */}
               <div className="mb-4">
-                <h3 className="text-sm font-semibold text-red-800 mb-2">Heldenwürfel (W12)</h3>
-                <div className="flex gap-2 justify-center">
+                <h3 className="text-sm font-semibold text-amber-800 mb-2">Heldenwürfel (W12)</h3>
+                <div className="flex gap-2 justify-end">
                   {currentResult.w12Rolls.map((roll, idx) => {
                     // ✅ BUGFIX: Index-basierte Ignorierung für W12 
                     let isIgnored = false;
@@ -439,8 +439,8 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
 
               {/* W6 Results */}
               <div>
-                <h3 className="text-sm font-semibold text-red-800 mb-2">Fähigkeitswürfel (W6)</h3>
-                <div className="flex gap-2 justify-center flex-wrap">
+                <h3 className="text-sm font-semibold text-amber-800 mb-2">Fähigkeitswürfel (W6)</h3>
+                <div className="flex gap-2 justify-end flex-wrap">
                   {currentResult.d6Rolls.map((roll, idx) => {
                     const isIgnored = currentResult.d6Ignored && currentResult.d6Ignored.includes(roll);
                     return renderDiceResult(roll, isIgnored, `d6-${idx}`);
