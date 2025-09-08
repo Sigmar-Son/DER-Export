@@ -126,7 +126,7 @@ class CharacterService {
    * Delete a custom page
    */
   static async deleteCustomPage(sessionId, playerId, pageId) {
-    const backendUrl = this.getBackendUrl();
+    const backendUrl = BACKEND_URL;
     const response = await fetch(`${backendUrl}/api/character/sheets/${sessionId}/${playerId}/pages/${pageId}`, {
       method: 'DELETE',
     });
