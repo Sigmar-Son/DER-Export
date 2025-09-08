@@ -1,21 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
-import { Input } from './ui/input';
-import { Label } from './ui/label';
 import { Textarea } from './ui/textarea';
-import { Separator } from './ui/separator';
-import { FileText, Plus, Trash2, Save, BookOpen, AlertCircle, Download } from 'lucide-react';
+import { FileText, Plus, Trash2, BookOpen, AlertCircle } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
 import { CharacterService } from '../services/characterService';
 
 const CharacterSheet = ({ sessionData }) => {
   const [characterSheet, setCharacterSheet] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const [activeView, setActiveView] = useState('sheet'); // 'sheet' or 'pages'
-  const [editingPageId, setEditingPageId] = useState(null);
+  const [autoSaving, setAutoSaving] = useState(false);
 
   // Initialize empty character data structure
   const getEmptyCharacterData = () => ({
@@ -91,7 +85,6 @@ const CharacterSheet = ({ sessionData }) => {
         setCharacterSheet(newSheet);
       }
       
-      setHasUnsavedChanges(false);
     } catch (error) {
       console.error('Error loading character sheet:', error);
       toast({
@@ -104,50 +97,48 @@ const CharacterSheet = ({ sessionData }) => {
     }
   };
 
-  const handleSave = async () => {
-    if (!characterSheet || !hasUnsavedChanges) return;
+  // Auto-save function with debouncing
+  const autoSave = async (updateData) => {
+    if (!characterSheet || autoSaving) return;
 
-    setIsSaving(true);
+    setAutoSaving(true);
     try {
       const updatedSheet = await CharacterService.updateCharacterSheet(
         sessionData.sessionId,
         sessionData.playerId,
-        {
-          data: characterSheet.data,
-          customPages: characterSheet.customPages
-        }
+        updateData
       );
-
       setCharacterSheet(updatedSheet);
-      setHasUnsavedChanges(false);
-      
-      toast({
-        title: 'Gespeichert',
-        description: 'Charakterbogen wurde erfolgreich gespeichert.',
-      });
     } catch (error) {
-      console.error('Error saving character sheet:', error);
+      console.error('Auto-save error:', error);
       toast({
-        title: 'Fehler beim Speichern',
-        description: error.message,
+        title: 'Speicherfehler',
+        description: 'Änderungen konnten nicht gespeichert werden.',
         variant: 'destructive',
       });
     } finally {
-      setIsSaving(false);
+      setAutoSaving(false);
     }
   };
 
-  const handleDataChange = (field, value) => {
-    if (!characterSheet) return;
-
+  const handleNotesChange = (value) => {
+    // Update local state immediately
     setCharacterSheet(prev => ({
       ...prev,
       data: {
         ...prev.data,
-        [field]: value
+        notes: value
       }
     }));
-    setHasUnsavedChanges(true);
+    
+    // Auto-save after input
+    autoSave({
+      data: {
+        ...characterSheet.data,
+        notes: value
+      },
+      customPages: characterSheet.customPages
+    });
   };
 
   const handleAddCustomPage = async () => {
@@ -185,11 +176,6 @@ const CharacterSheet = ({ sessionData }) => {
       );
       
       setCharacterSheet(updatedSheet);
-      setEditingPageId(null);
-      toast({
-        title: 'Seite gespeichert',
-        description: 'Pergamentseite wurde aktualisiert.',
-      });
     } catch (error) {
       console.error('Error updating custom page:', error);
       toast({
@@ -254,173 +240,71 @@ const CharacterSheet = ({ sessionData }) => {
 
   return (
     <div className="space-y-6">
-      {/* Header with navigation and save button */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <h2 className="text-2xl font-bold text-amber-200 flex items-center gap-2">
-            <FileText className="w-6 h-6" />
-            Charakterbogen - {sessionData?.playerName}
-          </h2>
-          
-          {/* View Toggle */}
-          <div className="flex border border-amber-600/30 rounded-lg overflow-hidden">
-            <button
-              onClick={() => setActiveView('sheet')}
-              className={`px-4 py-2 text-sm font-medium transition-all ${
-                activeView === 'sheet'
-                  ? 'bg-amber-600 text-white'
-                  : 'bg-amber-900/20 text-amber-200 hover:bg-amber-900/40'
-              }`}
-            >
-              <FileText className="w-4 h-4 inline mr-2" />
-              Charakterbogen
-            </button>
-            <button
-              onClick={() => setActiveView('pages')}
-              className={`px-4 py-2 text-sm font-medium transition-all ${
-                activeView === 'pages'
-                  ? 'bg-amber-600 text-white'
-                  : 'bg-amber-900/20 text-amber-200 hover:bg-amber-900/40'
-              }`}
-            >
-              <BookOpen className="w-4 h-4 inline mr-2" />
-              Pergamentseiten ({characterSheet.customPages?.length || 0})
-            </button>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {hasUnsavedChanges && (
-            <span className="text-orange-400 text-sm flex items-center gap-1">
-              <AlertCircle className="w-4 h-4" />
-              Ungespeicherte Änderungen
-            </span>
-          )}
-          
-          <Button
-            onClick={handleSave}
-            disabled={isSaving || !hasUnsavedChanges}
-            className="bg-green-600 hover:bg-green-700 text-white"
-          >
-            <Save className="w-4 h-4 mr-2" />
-            {isSaving ? 'Speichert...' : 'Speichern'}
-          </Button>
-        </div>
+      {/* PDF Character Sheet - Full Size */}
+      <div className="w-full">
+        <iframe
+          src={CharacterService.getCharacterSheetPdfUrl()}
+          className="w-full h-screen border-0"
+          title="Charakterbogen PDF"
+        />
       </div>
 
-      {activeView === 'sheet' && (
-        <div className="space-y-6">
-          {/* PDF Character Sheet */}
-          <Card className="bg-gradient-to-b from-amber-100/95 to-amber-50/90 border-2 border-amber-400">
-            <CardHeader>
-              <CardTitle className="text-amber-900 flex items-center justify-between">
-                <span>Offizieller Charakterbogen</span>
-                <Button
-                  onClick={() => window.open(CharacterService.getCharacterSheetPdfUrl(), '_blank')}
-                  className="bg-amber-600 hover:bg-amber-700 text-white"
-                  size="sm"
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  PDF öffnen
-                </Button>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center text-amber-800 mb-4">
-                <p className="text-lg font-semibold">Der Eine Ring - Zweite Edition</p>
-                <p className="text-sm">Charakterbogen im Querformat</p>
-              </div>
-              
-              {/* PDF Embed */}
-              <div className="w-full h-96 border-2 border-amber-300 rounded-lg overflow-hidden bg-white">
-                <iframe
-                  src={CharacterService.getCharacterSheetPdfUrl()}
-                  className="w-full h-full"
-                  title="Charakterbogen PDF"
-                />
-              </div>
-              
-              <div className="mt-4 text-center text-amber-700 text-sm">
-                <p>📋 Der offizielle Charakterbogen wird als Asset behandelt und nicht verändert.</p>
-                <p>Nutzen Sie die Pergamentseiten für zusätzliche Notizen und Anpassungen.</p>
-              </div>
-            </CardContent>
-          </Card>
+      {/* Schnellnotizen mit Pergamentseiten */}
+      <Card className="bg-gradient-to-b from-amber-100/95 to-amber-50/90 border-2 border-amber-400">
+        <CardHeader>
+          <CardTitle className="text-amber-900 flex items-center justify-between">
+            <span>Schnellnotizen & Pergamentseiten</span>
+            {autoSaving && (
+              <span className="text-sm text-amber-600">Speichert...</span>
+            )}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {/* Schnellnotizen */}
+          <div>
+            <h3 className="text-amber-800 font-semibold mb-2">Notizen</h3>
+            <Textarea
+              value={characterSheet.data.notes}
+              onChange={(e) => handleNotesChange(e.target.value)}
+              placeholder="Hier können Sie schnelle Notizen zu Ihrem Charakter machen..."
+              className="min-h-32 bg-white border-amber-300 focus:border-amber-500"
+            />
+          </div>
 
-          {/* Quick Notes Section */}
-          <Card className="bg-gradient-to-b from-amber-100/95 to-amber-50/90 border-2 border-amber-400">
-            <CardHeader>
-              <CardTitle className="text-amber-900">Schnellnotizen</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Textarea
-                value={characterSheet.data.notes}
-                onChange={(e) => handleDataChange('notes', e.target.value)}
-                placeholder="Hier können Sie schnelle Notizen zu Ihrem Charakter machen..."
-                className="min-h-32 bg-white border-amber-300 focus:border-amber-500"
-              />
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {activeView === 'pages' && (
-        <div className="space-y-6">
           {/* Add Page Button */}
-          <Card className="bg-gradient-to-b from-amber-100/95 to-amber-50/90 border-2 border-amber-400">
-            <CardContent className="p-4">
-              <Button
-                onClick={handleAddCustomPage}
-                className="w-full bg-amber-600 hover:bg-amber-700 text-white"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Neue Pergamentseite hinzufügen
-              </Button>
-            </CardContent>
-          </Card>
+          <div>
+            <Button
+              onClick={handleAddCustomPage}
+              className="bg-amber-600 hover:bg-amber-700 text-white"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Neue Pergamentseite hinzufügen
+            </Button>
+          </div>
 
-          {/* Custom Pages */}
-          {characterSheet.customPages && characterSheet.customPages.length > 0 ? (
+          {/* Custom Pergament Pages */}
+          {characterSheet.customPages && characterSheet.customPages.length > 0 && (
             <div className="space-y-4">
+              <h3 className="text-amber-800 font-semibold">Pergamentseiten</h3>
               {characterSheet.customPages.map((page, index) => (
                 <Card 
                   key={page.id} 
-                  className="bg-gradient-to-b from-yellow-100/95 to-yellow-50/90 border-2 border-yellow-600 shadow-lg"
+                  className="bg-gradient-to-b from-yellow-100/95 to-yellow-50/90 border-2 border-yellow-600"
                 >
                   <CardHeader className="pb-3">
                     <div className="flex items-center justify-between">
                       <CardTitle className="text-yellow-900 text-lg">
-                        {editingPageId === page.id ? (
-                          <Input
-                            defaultValue={page.title}
-                            className="bg-white border-yellow-400 focus:border-yellow-600"
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                handleUpdateCustomPage(
-                                  page.id,
-                                  e.target.value,
-                                  page.content
-                                );
-                              }
-                            }}
-                          />
-                        ) : (
-                          <span className="cursor-pointer" onClick={() => setEditingPageId(page.id)}>
-                            {page.title}
-                          </span>
-                        )}
+                        {page.title}
                       </CardTitle>
                       
-                      <div className="flex items-center gap-2">
-                        <Button
-                          onClick={() => handleDeleteCustomPage(page.id)}
-                          variant="outline"
-                          size="sm"
-                          className="border-red-400 text-red-600 hover:bg-red-50"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
+                      <Button
+                        onClick={() => handleDeleteCustomPage(page.id)}
+                        variant="outline"
+                        size="sm"
+                        className="border-red-400 text-red-600 hover:bg-red-50"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                     </div>
                   </CardHeader>
                   
@@ -447,15 +331,9 @@ const CharacterSheet = ({ sessionData }) => {
                 </Card>
               ))}
             </div>
-          ) : (
-            <div className="text-center text-amber-200 py-12">
-              <BookOpen className="w-16 h-16 mx-auto mb-4 opacity-50" />
-              <h3 className="text-xl font-bold mb-2">Keine Pergamentseiten</h3>
-              <p>Erstellen Sie zusätzliche Seiten für Ihre Charakternotizen.</p>
-            </div>
           )}
-        </div>
-      )}
+        </CardContent>
+      </Card>
     </div>
   );
 };
