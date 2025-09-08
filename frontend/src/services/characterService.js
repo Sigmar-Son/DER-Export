@@ -69,7 +69,7 @@ class CharacterService {
    * Delete a character sheet
    */
   static async deleteCharacterSheet(sessionId, playerId) {
-    const backendUrl = this.getBackendUrl();
+    const backendUrl = BACKEND_URL;
     const response = await fetch(`${backendUrl}/api/character/sheets/${sessionId}/${playerId}`, {
       method: 'DELETE',
     });
