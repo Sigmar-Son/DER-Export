@@ -59,11 +59,6 @@ class CharacterSheetData(BaseModel):
     
     # Notizen (frei text)
     notes: Optional[str] = ""
-    
-    # PDF Form Data (for interactive PDF forms)
-    pdfFormData: Optional[Dict[str, Any]] = Field(default_factory=dict)
-    fontSize: Optional[float] = 1.0
-    lastUpdated: Optional[str] = ""
 
 class CharacterSheet(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
