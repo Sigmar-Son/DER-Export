@@ -29,7 +29,7 @@ class CharacterService {
    * Get character sheet for a specific player
    */
   static async getCharacterSheet(sessionId, playerId) {
-    const backendUrl = this.getBackendUrl();
+    const backendUrl = BACKEND_URL;
     const response = await fetch(`${backendUrl}/api/character/sheets/${sessionId}/${playerId}`);
 
     if (response.status === 404) {
