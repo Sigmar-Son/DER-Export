@@ -1,13 +1,11 @@
-class CharacterService {
-  static getBackendUrl() {
-    return import.meta.env.REACT_APP_BACKEND_URL || process.env.REACT_APP_BACKEND_URL;
-  }
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
+class CharacterService {
   /**
    * Create a new character sheet for a player
    */
   static async createCharacterSheet(sessionId, playerId, playerName, characterData, customPages = []) {
-    const backendUrl = this.getBackendUrl();
+    const backendUrl = BACKEND_URL;
     const response = await fetch(`${backendUrl}/api/character/sheets/${sessionId}/${playerId}?player_name=${encodeURIComponent(playerName)}`, {
       method: 'POST',
       headers: {
