@@ -77,7 +77,7 @@ const Home = () => {
     return <DiceRoller onNavigate={handleNavigation} sessionData={navigationData?.sessionData} />;
   }
 
-  return <DMSessionManager onNavigate={handleNavigation} />;
+  return <NewDMSessionManager onNavigate={handleNavigation} />;
 };
 
 function App() {
