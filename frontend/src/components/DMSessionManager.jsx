@@ -169,10 +169,7 @@ const DMSessionManager = ({ onNavigate, sessionData }) => {
             </CardHeader>
             <CardContent className="flex justify-center">
               <button
-                onClick={() => {
-                  console.log("🔥 BUTTON CLICKED - DIRECT HANDLER!");
-                  handleCreateNewSession();
-                }}
+                onClick={handleCreateNewSession}
                 className="w-16 h-16 rounded-full border-2 border-slate-400 hover:border-amber-400 bg-slate-700/50 hover:bg-slate-600/50 transition-all duration-200 flex items-center justify-center group"
               >
                 <Plus className="w-8 h-8 text-slate-400 group-hover:text-amber-400 transition-colors" />
