@@ -288,11 +288,12 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-emerald-900 p-6">
-      <div className="max-w-4xl mx-auto">
+    <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-emerald-900 flex">
+      {/* Left Side - Tabs Content */}
+      <div className="flex-1 p-6 pr-2">
         {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-amber-200 mb-2 font-serif drop-shadow-lg">
+        <div className="text-center mb-6">
+          <h1 className="text-3xl font-bold text-amber-200 mb-2 font-serif drop-shadow-lg">
             {sessionData?.partyName || "Der Eine Ring - Würfeltool"}
           </h1>
         </div>
@@ -308,31 +309,68 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
           <div className="flex border-b border-amber-600/30">
             <button
               onClick={() => setActiveTab('dice')}
-              className={`flex items-center gap-2 px-6 py-3 font-semibold transition-all ${
+              className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
                 activeTab === 'dice'
                   ? 'text-amber-200 border-b-2 border-amber-400 bg-amber-900/20'
                   : 'text-amber-400 hover:text-amber-200 hover:bg-amber-900/10'
               }`}
             >
-              <Dice1 className="w-5 h-5" />
-              Würfeltool
+              <Dice1 className="w-4 h-4" />
+              Würfeln
             </button>
             <button
               onClick={() => setActiveTab('logbook')}
-              className={`flex items-center gap-2 px-6 py-3 font-semibold transition-all ${
+              className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
                 activeTab === 'logbook'
                   ? 'text-amber-200 border-b-2 border-amber-400 bg-amber-900/20'
                   : 'text-amber-400 hover:text-amber-200 hover:bg-amber-900/10'
               }`}
             >
-              <ScrollText className="w-5 h-5" />
+              <ScrollText className="w-4 h-4" />
               Logbuch
             </button>
+            {/* Character Sheet Tab - Only for Players */}
+            {sessionData?.role === 'player' && (
+              <button
+                onClick={() => setActiveTab('character')}
+                className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
+                  activeTab === 'character'
+                    ? 'text-amber-200 border-b-2 border-amber-400 bg-amber-900/20'
+                    : 'text-amber-400 hover:text-amber-200 hover:bg-amber-900/10'
+                }`}
+              >
+                <Users className="w-4 h-4" />
+                Charakterbogen
+              </button>
+            )}
           </div>
         </div>
 
         {/* Tab Content */}
-        {activeTab === 'dice' ? (
+        <div className="flex-1">
+          {activeTab === 'logbook' && (
+            <Logbook sessionData={sessionData} />
+          )}
+          {activeTab === 'character' && sessionData?.role === 'player' && (
+            <div className="text-amber-200 text-center py-12">
+              <Users className="w-16 h-16 mx-auto mb-4 opacity-50" />
+              <h2 className="text-2xl font-bold mb-2">Charakterbogen</h2>
+              <p>Wird implementiert...</p>
+            </div>
+          )}
+          {activeTab === 'dice' && (
+            <div className="text-amber-200 text-center py-12">
+              <Dice1 className="w-16 h-16 mx-auto mb-4 opacity-50" />
+              <h2 className="text-2xl font-bold mb-2">Würfel-Konsole</h2>
+              <p>Das Würfeltool ist jetzt rechts fixiert ➡️</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Right Side - Fixed Dice Tool */}
+      <div className="w-96 bg-gradient-to-b from-amber-900/10 to-red-900/10 border-l border-amber-600/30 p-4 overflow-y-auto">
+        <div className="space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Controls */}
           <Card className="bg-amber-100/90 border-2 border-yellow-400 backdrop-blur-sm shadow-2xl">
