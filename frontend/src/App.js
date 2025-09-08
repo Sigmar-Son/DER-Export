@@ -62,7 +62,7 @@ const Home = () => {
   };
 
   if (currentView === 'dm-session-manager') {
-    return <DMSessionManager onNavigate={handleNavigation} sessionData={navigationData} />;
+    return <NewDMSessionManager onNavigate={handleNavigation} sessionData={navigationData} />;
   }
   
   if (currentView === 'dm-session-creator') {
