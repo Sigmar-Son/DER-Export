@@ -169,8 +169,8 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const renderDiceResult = (value, isIgnored, key = null) => {
     const baseClasses = "inline-flex items-center justify-center min-w-[2rem] h-8 px-2 rounded border-2 font-bold text-sm";
     const colorClasses = isIgnored 
-      ? "bg-red-200 border-red-500 text-red-800" 
-      : "bg-amber-100 border-amber-400 text-red-800";
+      ? "bg-amber-200 border-amber-500 text-amber-800 opacity-50" 
+      : "bg-amber-100 border-amber-400 text-amber-800";
     
     return (
       <span key={key} className={`${baseClasses} ${colorClasses}`}>
