@@ -15,7 +15,6 @@ from routes.dice_routes import router as dice_router
 from routes.sse_routes import router as sse_router
 from routes.session_routes import router as session_router
 from routes.logbook_routes import router as logbook_router
-from routes.character_routes import router as character_router
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
