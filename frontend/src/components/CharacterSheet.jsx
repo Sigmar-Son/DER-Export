@@ -267,7 +267,7 @@ const CharacterSheet = ({ sessionData }) => {
               value={characterSheet.data.notes}
               onChange={(e) => handleNotesChange(e.target.value)}
               placeholder="Hier können Sie schnelle Notizen zu Ihrem Charakter machen..."
-              className="min-h-32 bg-white border-amber-300 focus:border-amber-500"
+              className="min-h-32 bg-white border-amber-300 focus:border-amber-500 text-lg"
             />
           </div>
 
