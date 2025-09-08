@@ -282,11 +282,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
             <Logbook sessionData={sessionData} />
           )}
           {activeTab === 'character' && sessionData?.role === 'player' && (
-            <div className="text-amber-200 text-center py-12">
-              <Users className="w-16 h-16 mx-auto mb-4 opacity-50" />
-              <h2 className="text-2xl font-bold mb-2">Charakterbogen</h2>
-              <p>Wird implementiert...</p>
-            </div>
+            <CharacterSheet sessionData={sessionData} />
           )}
           {activeTab === 'dice' && (
             <div className="text-amber-200 text-center py-12">
