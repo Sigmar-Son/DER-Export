@@ -255,7 +255,8 @@ async def delete_custom_page(session_id: str, player_id: str, page_id: str):
             )
         
         # Broadcast SSE event for page deletion
-        await SSEService.broadcast_to_session(session_id, {
+        sse_service = SSEService()
+        await sse_service.broadcast_to_session(session_id, {
             "type": "character_page_deleted",
             "data": {
                 "playerId": player_id,
