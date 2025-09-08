@@ -2,7 +2,7 @@ from typing import List, Optional
 from datetime import datetime, timezone
 import os
 from motor import motor_asyncio
-from ..models.character_sheet import CharacterSheet, CharacterSheetCreate, CharacterSheetUpdate, CustomPage
+from models.character_sheet import CharacterSheet, CharacterSheetCreate, CharacterSheetUpdate, CustomPage
 import logging
 
 logger = logging.getLogger(__name__)
