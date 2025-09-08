@@ -106,7 +106,7 @@ class CharacterService {
    * Update a custom page
    */
   static async updateCustomPage(sessionId, playerId, pageId, title, content) {
-    const backendUrl = this.getBackendUrl();
+    const backendUrl = BACKEND_URL;
     const response = await fetch(`${backendUrl}/api/character/sheets/${sessionId}/${playerId}/pages/${pageId}?title=${encodeURIComponent(title)}&content=${encodeURIComponent(content)}`, {
       method: 'PUT',
       headers: {
