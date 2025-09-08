@@ -1,14 +1,14 @@
 from fastapi import APIRouter, HTTPException, status
 from typing import List
-from ..models.character_sheet import (
+from models.character_sheet import (
     CharacterSheet, 
     CharacterSheetCreate, 
     CharacterSheetUpdate, 
     CharacterSheetResponse,
     CustomPage
 )
-from ..services.character_service import CharacterService
-from ..services.sse_service import SSEService
+from services.character_service import CharacterService
+from services.sse_service import SSEService
 import logging
 
 logger = logging.getLogger(__name__)
