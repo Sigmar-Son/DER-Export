@@ -48,7 +48,7 @@ class CharacterService {
    * Update an existing character sheet
    */
   static async updateCharacterSheet(sessionId, playerId, updateData) {
-    const backendUrl = this.getBackendUrl();
+    const backendUrl = BACKEND_URL;
     const response = await fetch(`${backendUrl}/api/character/sheets/${sessionId}/${playerId}`, {
       method: 'PUT',
       headers: {
