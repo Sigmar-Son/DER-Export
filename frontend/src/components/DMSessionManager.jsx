@@ -41,8 +41,11 @@ const DMSessionManager = ({ onNavigate, sessionData }) => {
   const [isJoinDialogOpen, setIsJoinDialogOpen] = useState(false);
 
   const handleCreateNewSession = () => {
+    console.log("🔥🔥🔥 handleCreateNewSession CALLED!");
+    console.log("🔥🔥🔥 onNavigate function:", typeof onNavigate);
     // Navigate to DM2 (Session Creation)
     onNavigate('dm-session-creator');
+    console.log("🔥🔥🔥 onNavigate EXECUTED!");
   };
 
   const handleSelectSession = (sessionId) => {
