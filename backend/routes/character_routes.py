@@ -217,7 +217,8 @@ async def update_custom_page(
             )
         
         # Broadcast SSE event for page update
-        await SSEService.broadcast_to_session(session_id, {
+        sse_service = SSEService()
+        await sse_service.broadcast_to_session(session_id, {
             "type": "character_page_updated",
             "data": {
                 "playerId": player_id,
