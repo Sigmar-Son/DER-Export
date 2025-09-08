@@ -64,11 +64,15 @@ const Home = () => {
     console.log("🚀 NAVIGATION CALLED: Should set currentView to:", view);
   };
 
+  console.log("🚀 APP RENDER: currentView =", currentView);
+
   if (currentView === 'dm-session-manager') {
+    console.log("🚀 RENDERING: DMSessionManager");
     return <DMSessionManager onNavigate={handleNavigation} sessionData={navigationData} />;
   }
   
   if (currentView === 'dm-session-creator') {
+    console.log("🚀 RENDERING: DM2SessionCreator");
     return <DM2SessionCreator onNavigate={handleNavigation} sessionData={navigationData?.sessionData} />;
   }
   
