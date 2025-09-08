@@ -312,7 +312,7 @@ const CharacterSheet = ({ sessionData }) => {
                     <Textarea
                       defaultValue={page.content}
                       placeholder="Schreiben Sie hier Ihre Notizen auf dieses Pergament..."
-                      className="min-h-48 bg-yellow-50/50 border-yellow-300 focus:border-yellow-500 font-serif text-yellow-900 placeholder-yellow-600"
+                      className="min-h-48 bg-yellow-50/50 border-yellow-300 focus:border-yellow-500 font-serif text-yellow-900 placeholder-yellow-600 text-lg"
                       style={{
                         backgroundImage: `url("data:image/svg+xml,%3csvg width='100' height='100' xmlns='http://www.w3.org/2000/svg'%3e%3cdefs%3e%3cpattern id='grain' patternUnits='userSpaceOnUse' width='100' height='100'%3e%3cfilter id='noiseFilter'%3e%3cfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3e%3c/filter%3e%3crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3e%3c/pattern%3e%3c/defs%3e%3crect width='100%25' height='100%25' fill='url(%23grain)'/%3e%3c/svg%3e")`,
                         backgroundBlendMode: 'multiply'
