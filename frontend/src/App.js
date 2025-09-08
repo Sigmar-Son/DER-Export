@@ -12,7 +12,7 @@ import S21PlayerProfileEditor from "./components/S21PlayerProfileEditor";
 import SessionDiceRoller from "./components/SessionDiceRoller";
 import { Toaster } from "./components/ui/toaster";
 
-const BACKEND_URL = 'http://localhost:8001';
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 const Home = () => {
