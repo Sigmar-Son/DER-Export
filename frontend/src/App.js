@@ -57,8 +57,10 @@ const Home = () => {
   }, []);
 
   const handleNavigation = (view, data = null) => {
+    console.log("🚀 App.js handleNavigation called with:", view, data);
     setCurrentView(view);
     setNavigationData(data);
+    console.log("✅ CurrentView set to:", view);
   };
 
   if (currentView === 'dm-session-manager') {
