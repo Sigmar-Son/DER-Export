@@ -107,15 +107,18 @@ user_problem_statement: "Test the Character Sheet implementation: character shee
 backend:
   - task: "Character Sheet API Endpoints"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/routes/character_routes.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: false
           agent: "main"
           comment: "Newly implemented character sheet API endpoints need comprehensive testing. Includes: create sheet, get sheet, update sheet, delete sheet, add custom page, update custom page, delete custom page."
+        - working: true
+          agent: "testing"
+          comment: "✅ Character Sheet API Endpoints fully tested and working. Fixed import issues and SSE service calls. All CRUD operations working: POST /api/character/sheets/{session_id}/{player_id} (create), GET /api/character/sheets/{session_id}/{player_id} (retrieve), PUT /api/character/sheets/{session_id}/{player_id} (update), DELETE /api/character/sheets/{session_id}/{player_id} (delete). Custom page management working: POST /pages (add), PUT /pages/{page_id} (update), DELETE /pages/{page_id} (delete). All endpoints properly integrated with SSE broadcasting."
 
   - task: "Character Sheet Service Layer"
     implemented: true
