@@ -174,7 +174,8 @@ async def add_custom_page(
             )
         
         # Broadcast SSE event for page addition
-        await SSEService.broadcast_to_session(session_id, {
+        sse_service = SSEService()
+        await sse_service.broadcast_to_session(session_id, {
             "type": "character_page_added",
             "data": {
                 "playerId": player_id,
