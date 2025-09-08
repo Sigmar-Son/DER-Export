@@ -60,10 +60,22 @@ const SessionDiceRoller = () => {
 
       if (role === 'dm') {
         sessionDataObj.dmName = backendSession?.dmName || dmName || 'Dungeonmaster';
+        // For DM, find the DM profile ID
+        if (backendSession?.profiles) {
+          const dmProfile = backendSession.profiles.find(p => p.role === 'dm');
+          sessionDataObj.playerId = dmProfile?.id;
+        }
       } else {
         sessionDataObj.playerName = playerName || 'Spieler';
         sessionDataObj.culture = culture || '';
         sessionDataObj.realName = realName || '';
+        // For player, find the matching profile ID by name
+        if (backendSession?.profiles && playerName) {
+          const playerProfile = backendSession.profiles.find(p => 
+            p.role === 'player' && p.ingameName === playerName
+          );
+          sessionDataObj.playerId = playerProfile?.id;
+        }
       }
 
       setSessionData(sessionDataObj);
@@ -87,6 +99,20 @@ const SessionDiceRoller = () => {
           realName: realName || '',
           backendSession // ✅ Include backend session in fallback too
         };
+        
+        // Try to find playerId for fallback too
+        if (backendSession?.profiles) {
+          if (role === 'dm') {
+            const dmProfile = backendSession.profiles.find(p => p.role === 'dm');
+            fallbackSessionData.playerId = dmProfile?.id;
+          } else if (playerName) {
+            const playerProfile = backendSession.profiles.find(p => 
+              p.role === 'player' && p.ingameName === playerName
+            );
+            fallbackSessionData.playerId = playerProfile?.id;
+          }
+        }
+        
         setSessionData(fallbackSessionData);
         console.log("⚠️ Using fallback session data:", fallbackSessionData);
       }
