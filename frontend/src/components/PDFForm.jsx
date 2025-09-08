@@ -26,8 +26,11 @@ const PDFForm = ({ sessionData }) => {
 
   // Load PDF and extract form fields
   useEffect(() => {
-    loadPDF();
-    loadSavedData();
+    // Only load if we have valid session data
+    if (sessionData?.sessionId && sessionData?.playerId) {
+      loadPDF();
+      loadSavedData();
+    }
   }, [sessionData?.sessionId, sessionData?.playerId]);
 
   const loadPDF = async () => {
