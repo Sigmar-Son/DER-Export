@@ -17,7 +17,7 @@ const NewDMSessionManager = ({ onNavigate }) => {
   const loadSessions = async () => {
     setIsLoading(true);
     try {
-      const sessionList = await SessionService.loadSessions();
+      const sessionList = await SessionService.getAllSessions();
       setSessions(sessionList);
       console.log('📋 Sessions geladen:', sessionList);
     } catch (error) {
