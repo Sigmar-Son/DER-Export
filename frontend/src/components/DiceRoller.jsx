@@ -452,29 +452,29 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
         )}
 
         {/* History */}
-        <Card className="bg-gradient-to-b from-emerald-100/95 to-emerald-50/90 border-2 border-emerald-400 shadow-xl">
+        <Card className="bg-gradient-to-b from-amber-100/95 to-amber-50/90 border-2 border-amber-400 shadow-xl">
           <CardHeader>
-            <CardTitle className="text-emerald-900 text-lg">Würfelhistorie</CardTitle>
+            <CardTitle className="text-amber-900 text-lg">Würfelhistorie</CardTitle>
           </CardHeader>
           <CardContent>
             {isLoadingHistory ? (
-              <div className="text-center text-emerald-700 py-4">
-                <div className="w-6 h-6 mx-auto mb-2 border-2 border-emerald-700 border-t-transparent rounded-full animate-spin"></div>
+              <div className="text-center text-amber-700 py-4">
+                <div className="w-6 h-6 mx-auto mb-2 border-2 border-amber-700 border-t-transparent rounded-full animate-spin"></div>
                 <p className="text-sm">Lade Historie...</p>
               </div>
             ) : history.length > 0 ? (
               <div className="space-y-3">
                 {history.map((result, idx) => (
-                  <div key={`history-${idx}`} className="p-3 bg-emerald-50/50 rounded-lg border border-emerald-300">
+                  <div key={`history-${idx}`} className="p-3 bg-amber-50/50 rounded-lg border border-amber-300">
                     <div className="flex justify-between items-center mb-2">
-                      <span className="text-emerald-800 font-semibold">
+                      <span className="text-amber-800 font-semibold">
                         {result.rolledBy}
                       </span>
-                      <span className="text-2xl font-bold text-emerald-900">
+                      <span className="text-2xl font-bold text-amber-900">
                         {result.total}
                       </span>
                     </div>
-                    <div className="text-xs text-emerald-600">
+                    <div className="text-xs text-amber-600">
                       Qualität: {result.qualityLevel}
                       {result.isCritical && <span className="ml-2 text-red-600 font-bold">Kritisch!</span>}
                     </div>
@@ -482,7 +482,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                 ))}
               </div>
             ) : (
-              <div className="text-center text-emerald-600 py-8">
+              <div className="text-center text-amber-600 py-8">
                 <Dice6 className="w-12 h-12 mx-auto mb-4 opacity-50" />
                 <p className="text-sm">Noch keine Würfe in dieser Session</p>
                 <p className="text-xs opacity-75">Beginnen Sie Ihr Abenteuer...</p>
