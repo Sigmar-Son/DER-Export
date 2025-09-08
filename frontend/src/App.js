@@ -12,7 +12,10 @@ import S21PlayerProfileEditor from "./components/S21PlayerProfileEditor";
 import SessionDiceRoller from "./components/SessionDiceRoller";
 import { Toaster } from "./components/ui/toaster";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+// Force local backend URL for development/preview
+const BACKEND_URL = process.env.NODE_ENV === 'development' || window.location.hostname === 'localhost'
+  ? 'http://localhost:8001'
+  : process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
 const API = `${BACKEND_URL}/api`;
 
 const Home = () => {
