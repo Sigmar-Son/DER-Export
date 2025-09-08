@@ -323,17 +323,41 @@ backend:
           comment: "✅ Session and dice rolling integration fully functional. POST /api/dice/roll/{session_id} works with session-specific rolling. GET /api/dice/history/{session_id} returns session-specific history. All dice mechanics (W12, W6, preferred, disadvantaged, exhausted, quality levels, critical hits) work correctly with session system."
 
 frontend:
-  - task: "Frontend Integration Testing"
-    implemented: false
-    working: "NA"
-    file: "/app/frontend/src/App.js"
+  - task: "Character Sheet Frontend Component"
+    implemented: true
+    working: false
+    file: "/app/frontend/src/components/CharacterSheet.jsx"
     stuck_count: 0
-    priority: "medium"
-    needs_retesting: false
+    priority: "high"
+    needs_retesting: true
     status_history:
-        - working: "NA"
-          agent: "testing"
-          comment: "Frontend testing not performed as per testing agent limitations. Backend APIs are fully functional and ready for frontend integration."
+        - working: false
+          agent: "main"
+          comment: "React component for character sheet management. Features: PDF display of official character sheet, custom pergament pages, auto-save functionality, player-specific access."
+
+  - task: "Character Sheet Service Integration"
+    implemented: true
+    working: false
+    file: "/app/frontend/src/services/characterService.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "Frontend service for character sheet API communication. Handles CRUD operations for character sheets and custom pages."
+
+  - task: "DiceRoller Character Sheet Integration"
+    implemented: true
+    working: false
+    file: "/app/frontend/src/components/DiceRoller.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "Integrated CharacterSheet component into DiceRoller tab navigation. Character sheet tab only visible for players, not DM."
 
 metadata:
   created_by: "testing_agent"
