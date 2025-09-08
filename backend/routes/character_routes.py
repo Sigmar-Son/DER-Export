@@ -13,7 +13,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/character", tags=["character"])
+router = APIRouter(prefix="/character", tags=["character"])
 
 @router.post("/sheets/{session_id}/{player_id}", response_model=CharacterSheetResponse)
 async def create_character_sheet(
