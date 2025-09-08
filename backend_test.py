@@ -1484,6 +1484,9 @@ class DiceTestSuite:
         # Run SSE tests 
         self.run_sse_tests()
         
+        # Run Character Sheet tests (new functionality)
+        self.run_character_sheet_tests()
+        
         print("\n" + "=" * 60)
         print("RUNNING DICE MECHANICS TESTS")
         print("=" * 60)
