@@ -10,6 +10,7 @@ import { DiceService } from '../services/diceService';
 import { SessionService } from '../services/sessionService';
 import ActiveUsers from './ActiveUsers';
 import Logbook from './Logbook';
+import CharacterSheet from './CharacterSheet';
 
 const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const [numD6, setNumD6] = useState(2);
