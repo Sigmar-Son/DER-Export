@@ -95,7 +95,8 @@ async def update_character_sheet(
             )
         
         # Broadcast SSE event for character sheet update
-        await SSEService.broadcast_to_session(session_id, {
+        sse_service = SSEService()
+        await sse_service.broadcast_to_session(session_id, {
             "type": "character_sheet_updated",
             "data": {
                 "playerId": player_id,
