@@ -57,22 +57,15 @@ const Home = () => {
   }, []);
 
   const handleNavigation = (view, data = null) => {
-    console.log("🚀 NAVIGATION DEBUG: view=", view, "data=", data);
-    console.log("🚀 CURRENT currentView before:", currentView);
     setCurrentView(view);
     setNavigationData(data);
-    console.log("🚀 NAVIGATION CALLED: Should set currentView to:", view);
   };
 
-  console.log("🚀 APP RENDER: currentView =", currentView);
-
   if (currentView === 'dm-session-manager') {
-    console.log("🚀 RENDERING: DMSessionManager");
     return <DMSessionManager onNavigate={handleNavigation} sessionData={navigationData} />;
   }
   
   if (currentView === 'dm-session-creator') {
-    console.log("🚀 RENDERING: DM2SessionCreator");
     return <DM2SessionCreator onNavigate={handleNavigation} sessionData={navigationData?.sessionData} />;
   }
   
