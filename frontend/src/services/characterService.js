@@ -1,7 +1,4 @@
-// Force local backend URL for development/preview
-const BACKEND_URL = process.env.NODE_ENV === 'development' || window.location.hostname === 'localhost'
-  ? 'http://localhost:8001'
-  : process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
+const BACKEND_URL = 'http://localhost:8001';
 
 class CharacterService {
   /**
