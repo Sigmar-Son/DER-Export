@@ -4,7 +4,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import axios from "axios";
 import DiceRoller from "./components/DiceRoller";
 import NewDMSessionManager from "./components/NewDMSessionManager";
-import DM2SessionCreator from "./components/DM2SessionCreator";
+import NewDM2SessionCreator from "./components/NewDM2SessionCreator";
 import DM21SessionInfo from "./components/DM21SessionInfo";
 import S1PlayerAuth from "./components/S1PlayerAuth";
 import S2PlayerProfiles from "./components/S2PlayerProfiles";
