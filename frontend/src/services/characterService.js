@@ -86,7 +86,7 @@ class CharacterService {
    * Add a custom page to a character sheet
    */
   static async addCustomPage(sessionId, playerId, title, content = '') {
-    const backendUrl = this.getBackendUrl();
+    const backendUrl = BACKEND_URL;
     const response = await fetch(`${backendUrl}/api/character/sheets/${sessionId}/${playerId}/pages?title=${encodeURIComponent(title)}&content=${encodeURIComponent(content)}`, {
       method: 'POST',
       headers: {
