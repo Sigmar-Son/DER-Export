@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import "./App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import axios from "axios";
-import DiceRoller from "./components/DiceRoller";
+// DiceRoller import removed (unused) to address lint warnings
 import NewDMSessionManager from "./components/NewDMSessionManager";
 import NewDM2SessionCreator from "./components/NewDM2SessionCreator";
 import DM21SessionInfo from "./components/DM21SessionInfo";
