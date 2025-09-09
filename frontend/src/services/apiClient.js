@@ -5,15 +5,12 @@ import axios from 'axios';
 // Frontend must use REACT_APP_BACKEND_URL per platform rules
 
 function readBackendUrl() {
-  // Try both Vite-style and CRA-style env
-  const viteUrl = typeof import !== 'undefined' && typeof import.meta !== 'undefined' && import.meta.env
-    ? import.meta.env.REACT_APP_BACKEND_URL
-    : undefined;
+  // CRA-style env is the supported approach in this project
   const craUrl = typeof process !== 'undefined' && process.env
     ? process.env.REACT_APP_BACKEND_URL
     : undefined;
 
-  const url = viteUrl || craUrl;
+  const url = craUrl;
   if (!url) {
     // Do not fallback to localhost; surface a clear error to respect rules
     const message = 'REACT_APP_BACKEND_URL is not defined. Please set it in frontend/.env.';
