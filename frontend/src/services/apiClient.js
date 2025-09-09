@@ -5,12 +5,9 @@ import axios from 'axios';
 // Frontend must use REACT_APP_BACKEND_URL per platform rules
 
 function readBackendUrl() {
-  // CRA-style env is the supported approach in this project
-  const craUrl = typeof process !== 'undefined' && process.env
-    ? process.env.REACT_APP_BACKEND_URL
-    : undefined;
-
-  const url = craUrl;
+  // Use standard React environment variable access
+  const url = process.env.REACT_APP_BACKEND_URL;
+  
   if (!url) {
     // Do not fallback to localhost; surface a clear error to respect rules
     const message = 'REACT_APP_BACKEND_URL is not defined. Please set it in frontend/.env.';
