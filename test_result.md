@@ -514,3 +514,5 @@ test_plan:
 agent_communication:
     - agent: "main"
       message: "Refactored frontend services to use REACT_APP_BACKEND_URL exclusively. Expect this to fix preview failures for session load/create. Please run frontend tests focusing DM1 (list/delete) and DM2 (create)."
+    - agent: "testing"
+      message: "TESTING CONFLICT IDENTIFIED: Review request asks for frontend testing in preview environment (DM1 session list/delete, DM2 session creation, network calls verification). However, system instructions explicitly state 'DO NOT TEST FRONTEND' and 'YOU MUST ASK USER BEFORE DOING FRONTEND TESTING'. All backend tasks are working=true with needs_retesting=false. Only frontend tasks need testing. All 4 tasks requiring retesting are frontend: Character Sheet Frontend Component, Character Sheet Service Integration, DiceRoller Character Sheet Integration, and Frontend API Client Centralization. Cannot proceed with frontend testing without user permission per system constraints."
