@@ -8,7 +8,6 @@ export class DiceService {
       const response = await http.post(`/dice/roll/${sessionId}`, config);
       return response.data;
     } catch (error) {
-      // eslint-disable-next-line no-console
       console.error('Fehler beim Würfeln:', error);
       throw new Error('Würfeln fehlgeschlagen. Bitte versuchen Sie es erneut.');
     }
@@ -19,7 +18,6 @@ export class DiceService {
       const response = await http.get(`/dice/history/${sessionId}`);
       return response.data;
     } catch (error) {
-      // eslint-disable-next-line no-console
       console.error('Fehler beim Laden der Historie:', error);
       throw new Error('Historie konnte nicht geladen werden.');
     }
@@ -34,7 +32,6 @@ export class DiceService {
         // Kein Ergebnis vorhanden - das ist normal für neue Sessions
         return null;
       }
-      // eslint-disable-next-line no-console
       console.error('Fehler beim Laden des neuesten Ergebnisses:', error);
       throw new Error('Neuestes Ergebnis konnte nicht geladen werden.');
     }
@@ -49,13 +46,11 @@ export class DiceService {
         const data = JSON.parse(event.data);
         if (onEvent) onEvent(data);
       } catch (error) {
-        // eslint-disable-next-line no-console
         console.error('Error parsing SSE event:', error);
       }
     };
 
     eventSource.onerror = (error) => {
-      // eslint-disable-next-line no-console
       console.error('SSE connection error:', error);
       if (onError) onError(error);
     };

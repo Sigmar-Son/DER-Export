@@ -6,7 +6,6 @@ export class LogbookService {
       const response = await http.get(`/logbook/${sessionId}/entries`);
       return response.data;
     } catch (error) {
-      // eslint-disable-next-line no-console
       console.error('Fehler beim Laden der Logbuch-Einträge:', error);
       throw new Error('Logbuch-Einträge konnten nicht geladen werden.');
     }
@@ -17,7 +16,6 @@ export class LogbookService {
       const response = await http.post(`/logbook/${sessionId}/entries`, entryData);
       return response.data;
     } catch (error) {
-      // eslint-disable-next-line no-console
       console.error('Fehler beim Erstellen des Logbuch-Eintrags:', error);
       throw new Error(extractErrorMessage(error, 'Logbuch-Eintrag konnte nicht erstellt werden.'));
     }
@@ -28,7 +26,6 @@ export class LogbookService {
       const response = await http.put(`/logbook/entries/${entryId}`, updateData);
       return response.data;
     } catch (error) {
-      // eslint-disable-next-line no-console
       console.error('Fehler beim Aktualisieren des Logbuch-Eintrags:', error);
       throw new Error(extractErrorMessage(error, 'Logbuch-Eintrag konnte nicht aktualisiert werden.'));
     }
@@ -39,7 +36,6 @@ export class LogbookService {
       const response = await http.delete(`/logbook/entries/${entryId}`);
       return response.data;
     } catch (error) {
-      // eslint-disable-next-line no-console
       console.error('Fehler beim Löschen des Logbuch-Eintrags:', error);
       throw new Error(extractErrorMessage(error, 'Logbuch-Eintrag konnte nicht gelöscht werden.'));
     }

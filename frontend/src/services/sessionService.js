@@ -7,7 +7,6 @@ export class SessionService {
       const response = await http.post('/sessions/', sessionData);
       return response.data;
     } catch (error) {
-      // eslint-disable-next-line no-console
       console.error('Fehler beim Erstellen der Session:', error);
       throw new Error(extractErrorMessage(error, 'Session konnte nicht erstellt werden.'));
     }
@@ -18,7 +17,6 @@ export class SessionService {
       const response = await http.get('/sessions/');
       return response.data;
     } catch (error) {
-      // eslint-disable-next-line no-console
       console.error('Fehler beim Laden der Sessions:', error);
       throw new Error('Sessions konnten nicht geladen werden.');
     }
@@ -29,7 +27,6 @@ export class SessionService {
       const response = await http.get(`/sessions/${sessionId}`);
       return response.data;
     } catch (error) {
-      // eslint-disable-next-line no-console
       console.error('Fehler beim Laden der Session:', error);
       if (error.response?.status === 404) {
         throw new Error('Session nicht gefunden.');
@@ -45,7 +42,6 @@ export class SessionService {
       });
       return response.data;
     } catch (error) {
-      // eslint-disable-next-line no-console
       console.error('Fehler beim Löschen der Session:', error);
       throw new Error(extractErrorMessage(error, 'Session konnte nicht gelöscht werden.'));
     }
@@ -56,7 +52,6 @@ export class SessionService {
       const response = await http.post(`/sessions/${sessionId}/verify-password`, { password });
       return response.data.valid;
     } catch (error) {
-      // eslint-disable-next-line no-console
       console.error('Fehler bei Passwort-Verifizierung:', error);
       return false;
     }
@@ -68,7 +63,6 @@ export class SessionService {
       const response = await http.post(`/sessions/${sessionId}/profiles`, profileData);
       return response.data;
     } catch (error) {
-      // eslint-disable-next-line no-console
       console.error('Fehler beim Hinzufügen des Profils:', error);
       throw new Error(extractErrorMessage(error, 'Profil konnte nicht hinzugefügt werden.'));
     }
@@ -79,7 +73,6 @@ export class SessionService {
       const response = await http.get(`/sessions/${sessionId}/profiles`);
       return response.data;
     } catch (error) {
-      // eslint-disable-next-line no-console
       console.error('Fehler beim Laden der Profile:', error);
       throw new Error('Profile konnten nicht geladen werden.');
     }

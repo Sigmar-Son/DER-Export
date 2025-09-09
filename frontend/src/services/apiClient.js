@@ -15,7 +15,6 @@ function readBackendUrl() {
     // Do not fallback to localhost; surface a clear error to respect rules
     const message = 'REACT_APP_BACKEND_URL is not defined. Please set it in frontend/.env.';
     // Throwing here helps fail fast in environments without proper config
-    // eslint-disable-next-line no-console
     console.error(message);
     throw new Error(message);
   }
