@@ -491,3 +491,26 @@ agent_communication:
       message: "✅ SESSION AND PROFILE MANAGEMENT TESTING COMPLETE: All 39 backend tests passed (100% success rate). New Session and Profile Management system fully verified: (1) Session creation with automatic DM profile generation, (2) Session retrieval (all sessions and specific session details), (3) Profile management (adding player profiles and retrieving session profiles), (4) Password verification system with correct security validation, (5) Session deletion with password protection, (6) Complete integration with existing dice rolling system. All session endpoints working correctly with proper data validation, MongoDB persistence, and session isolation. Backend session management system is production-ready."
     - agent: "main"
       message: "COMPLETE SUCCESS: All architectural problems resolved. Persistent session/profile system working perfectly. DM display fixed, global session sharing implemented, all 39 backend tests passing. System is production-ready with full SSE real-time functionality."
+
+frontend:
+  - task: "Frontend API Client Centralization (env-only URLs)"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/services/apiClient.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "Replaced all hardcoded localhost URLs in sessionService, diceService, and logbookService with centralized env-based client. Requires preview retest for DM1 list and DM2 create flows."
+
+test_plan:
+  current_focus:
+    - "Preview: DM1 loads sessions, DM2 creates session (env-only URLs)"
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+    - agent: "main"
+      message: "Refactored frontend services to use REACT_APP_BACKEND_URL exclusively. Expect this to fix preview failures for session load/create. Please run frontend tests focusing DM1 (list/delete) and DM2 (create)."
