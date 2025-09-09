@@ -512,9 +512,8 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Preview: DM1 loads sessions, DM2 creates session (env-only URLs)"
-    - agent: "main"
-      message: "Completed lint cleanup where safe. Left App.js imports and Home component as-is due to app structure relying on runtime usage despite linter false-positives. Proceeding to UI tests as approved."
+    - "ENV-ONLY CLIENT REFACTOR VALIDATION COMPLETE"
+  stuck_tasks: []
   test_all: false
   test_priority: "high_first"
 
