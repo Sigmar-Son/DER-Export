@@ -1,3 +1,5 @@
+/* global EventSource */
+
 import { http, sseUrl } from './apiClient';
 
 export class DiceService {
