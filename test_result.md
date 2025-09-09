@@ -497,15 +497,18 @@ agent_communication:
 frontend:
   - task: "Frontend API Client Centralization (env-only URLs)"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/src/services/apiClient.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: false
           agent: "main"
           comment: "Replaced all hardcoded localhost URLs in sessionService, diceService, and logbookService with centralized env-based client. Requires preview retest for DM1 list and DM2 create flows."
+        - working: true
+          agent: "testing"
+          comment: "✅ ENV-ONLY CLIENT REFACTOR FULLY VALIDATED: All DM session management flows working perfectly with centralized API client. Fixed environment variable reading issue in apiClient.js. Comprehensive testing completed: (1) DM1 (NewDMSessionManager) loads successfully with GET /api/sessions/ using REACT_APP_BACKEND_URL, (2) Navigation from DM1 to DM2 (NewDM2SessionCreator) works correctly, (3) Session creation form submission with POST /api/sessions/ successful - created 'Die Wanderer von Eriador' session with 'Gandalf der Graue' as DM, (4) Return to DM1 shows newly created session in list, (5) Delete session functionality working with DELETE /api/sessions/{id}, (6) All network calls verified using https://dereinering.preview.emergentagent.com/api - NO localhost requests detected, (7) No CORS/mixed-content errors, (8) Console logs show proper API initialization. Environment variable refactor successful - all frontend services now use REACT_APP_BACKEND_URL exclusively."
 
 test_plan:
   current_focus:
