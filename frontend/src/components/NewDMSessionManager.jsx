@@ -44,7 +44,7 @@ const NewDMSessionManager = ({ onNavigate }) => {
 
     setDeletingSessionId(sessionId);
     try {
-      await SessionService.deleteSession(sessionId);
+      await SessionService.deleteSession(sessionId, '');
       toast({
         title: 'Session gelöscht',
         description: `"${partyName}" wurde erfolgreich gelöscht.`,
