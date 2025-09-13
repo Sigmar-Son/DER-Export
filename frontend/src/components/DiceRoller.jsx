@@ -22,7 +22,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const [history, setHistory] = useState([]);
   const [isRolling, setIsRolling] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
-  const [activeTab, setActiveTab] = useState('dice'); // 'dice', 'logbook', or 'character'
+  const [activeTab, setActiveTab] = useState('logbook'); // default to logbook
 
   const loadHistory = async () => {
     if (!sessionData?.sessionId) {
@@ -169,8 +169,8 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const renderDiceResult = (value, isIgnored, key = null) => {
     const baseClasses = "inline-flex items-center justify-center min-w-[2rem] h-8 px-2 rounded border-2 font-bold text-sm";
     const colorClasses = isIgnored 
-      ? "bg-amber-200 border-amber-500 text-amber-800 opacity-50" 
-      : "bg-amber-100 border-amber-400 text-amber-800";
+      ? "bg-stone-300 border-stone-500 text-stone-700 opacity-60" 
+      : "bg-stone-200 border-stone-400 text-stone-800";
     
     return (
       <span key={key} className={`${baseClasses} ${colorClasses}`}>
@@ -238,17 +238,6 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
         <div className="mb-6">
           <div className="flex border-b border-amber-600/30">
             <button
-              onClick={() => setActiveTab('dice')}
-              className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
-                activeTab === 'dice'
-                  ? 'text-amber-200 border-b-2 border-amber-400 bg-amber-900/20'
-                  : 'text-amber-400 hover:text-amber-200 hover:bg-amber-900/10'
-              }`}
-            >
-              <Dice1 className="w-4 h-4" />
-              Konsole
-            </button>
-            <button
               onClick={() => setActiveTab('logbook')}
               className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
                 activeTab === 'logbook'
@@ -284,27 +273,19 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
           {activeTab === 'character' && sessionData?.role === 'player' && (
             <CharacterSheet sessionData={sessionData} />
           )}
-          {activeTab === 'dice' && (
-            <div className="text-amber-200 text-center py-12">
-              <Dice1 className="w-16 h-16 mx-auto mb-4 opacity-50" />
-              <h2 className="text-2xl font-bold mb-2">Würfel-Konsole</h2>
-              <p className="mb-4">Das Würfeltool ist jetzt rechts fixiert ➡️</p>
-              <p className="text-sm opacity-75">Nutzen Sie das Würfeltool rechts, um Ihre Würfe durchzuführen.</p>
-            </div>
-          )}
         </div>
       </div>
 
       {/* Right Side - Fixed Dice Tool */}
       <div className="w-96 bg-gradient-to-b from-amber-900/10 to-red-900/10 border-l border-amber-600/30 p-4 overflow-y-auto">
         {/* Dice Configuration */}
-        <Card className="mb-4 bg-gradient-to-b from-amber-100/95 to-amber-50/90 border-2 border-amber-400 shadow-xl">
+        <Card className="mb-4 bg-gradient-to-b from-stone-100 to-stone-50 border-2 border-stone-300 shadow-xl">
           <CardHeader>
-            <CardTitle className="text-amber-900 text-lg">Würfelkonfiguration</CardTitle>
+            <CardTitle className="text-stone-900 text-lg">Würfelkonfiguration</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label htmlFor="numD6" className="text-amber-800">Anzahl W6 (Fähigkeitswürfel)</Label>
+              <Label htmlFor="numD6" className="text-stone-800">Anzahl W6 (Fähigkeitswürfel)</Label>
               <Input
                 id="numD6"
                 type="number"
@@ -312,14 +293,14 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                 max="6"
                 value={numD6}
                 onChange={(e) => setNumD6(parseInt(e.target.value) || 2)}
-                className="bg-white border-amber-300 focus:border-amber-500 text-black"
+                className="bg-white border-stone-300 focus:border-stone-500 text-black"
               />
             </div>
 
-            <Separator className="bg-amber-300" />
+            <Separator className="bg-stone-300" />
 
             <div className="space-y-3">
-              <h3 className="text-amber-800 font-semibold">Würfelbedingungen</h3>
+              <h3 className="text-stone-800 font-semibold">Würfelbedingungen</h3>
               
               <div className="flex items-center space-x-2">
                 <input
@@ -332,7 +313,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                   }}
                   className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500"
                 />
-                <Label htmlFor="preferred" className="text-amber-800 flex items-center gap-2">
+                <Label htmlFor="preferred" className="text-stone-800 flex items-center gap-2">
                   <Zap className="w-4 h-4 text-green-600" />
                   Bevorzugt (2 W12, besserer zählt)
                 </Label>
@@ -349,7 +330,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                   }}
                   className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500"
                 />
-                <Label htmlFor="disadvantaged" className="text-amber-800 flex items-center gap-2">
+                <Label htmlFor="disadvantaged" className="text-stone-800 flex items-center gap-2">
                   <Shield className="w-4 h-4 text-orange-600" />
                   Benachteiligt (2 W12, schlechterer zählt)
                 </Label>
@@ -363,7 +344,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                   onChange={(e) => setIsDesperate(e.target.checked)}
                   className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500"
                 />
-                <Label htmlFor="desperate" className="text-amber-800 flex items-center gap-2">
+                <Label htmlFor="desperate" className="text-stone-800 flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-red-600" />
                   Verzweifelt (6 = kritischer Fehler)
                 </Label>
@@ -377,7 +358,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                   onChange={(e) => setIsExhausted(e.target.checked)}
                   className="w-4 h-4 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500"
                 />
-                <Label htmlFor="exhausted" className="text-amber-800 flex items-center gap-2">
+                <Label htmlFor="exhausted" className="text-stone-800 flex items-center gap-2">
                   <Target className="w-4 h-4 text-gray-600" />
                   Erschöpft (1,2,3 ignoriert bei W6)
                 </Label>
@@ -396,27 +377,27 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
 
         {/* Current Result */}
         {currentResult && (
-          <Card className="mb-4 bg-gradient-to-b from-amber-100/95 to-amber-50/90 border-2 border-amber-400 shadow-xl">
+          <Card className="mb-4 bg-gradient-to-b from-stone-100 to-stone-50 border-2 border-stone-300 shadow-xl">
             <CardHeader>
-              <CardTitle className="text-amber-900 text-lg">Aktuelles Ergebnis</CardTitle>
+              <CardTitle className="text-stone-900 text-lg">Aktuelles Ergebnis</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-center mb-4">
-                <div className="text-5xl font-bold text-amber-900 mb-2">
+              <div className="text-left mb-4">
+                <div className="text-5xl font-bold text-stone-900 mb-2">
                   {currentResult.total}
                 </div>
-                <div className="text-sm text-amber-700 mb-2">
+                <div className="text-sm text-stone-700 mb-2">
                   Qualitätsstufe: {currentResult.qualityLevel}
                 </div>
-                <div className="text-xs text-amber-600">
+                <div className="text-xs text-stone-600">
                   {currentResult.rolledBy}
                 </div>
               </div>
 
               {/* W12 Results */}
               <div className="mb-4">
-                <h3 className="text-sm font-semibold text-amber-800 mb-2">Heldenwürfel (W12)</h3>
-                <div className="flex gap-2 justify-end">
+                <h3 className="text-sm font-semibold text-stone-800 mb-2">Heldenwürfel (W12)</h3>
+                <div className="flex gap-2 justify-start">
                   {currentResult.w12Rolls.map((roll, idx) => {
                     // ✅ BUGFIX: Index-basierte Ignorierung für W12 
                     let isIgnored = false;
@@ -439,8 +420,8 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
 
               {/* W6 Results */}
               <div>
-                <h3 className="text-sm font-semibold text-amber-800 mb-2">Fähigkeitswürfel (W6)</h3>
-                <div className="flex gap-2 justify-end flex-wrap">
+                <h3 className="text-sm font-semibold text-stone-800 mb-2">Fähigkeitswürfel (W6)</h3>
+                <div className="flex gap-2 justify-start flex-wrap">
                   {currentResult.d6Rolls.map((roll, idx) => {
                     const isIgnored = currentResult.d6Ignored && currentResult.d6Ignored.includes(roll);
                     return renderDiceResult(roll, isIgnored, `d6-${idx}`);
@@ -452,29 +433,29 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
         )}
 
         {/* History */}
-        <Card className="bg-gradient-to-b from-amber-100/95 to-amber-50/90 border-2 border-amber-400 shadow-xl">
+        <Card className="bg-gradient-to-b from-stone-100 to-stone-50 border-2 border-stone-300 shadow-xl">
           <CardHeader>
-            <CardTitle className="text-amber-900 text-lg">Würfelhistorie</CardTitle>
+            <CardTitle className="text-stone-900 text-lg">Würfelhistorie</CardTitle>
           </CardHeader>
           <CardContent>
             {isLoadingHistory ? (
-              <div className="text-center text-amber-700 py-4">
-                <div className="w-6 h-6 mx-auto mb-2 border-2 border-amber-700 border-t-transparent rounded-full animate-spin"></div>
+              <div className="text-center text-stone-700 py-4">
+                <div className="w-6 h-6 mx-auto mb-2 border-2 border-stone-700 border-t-transparent rounded-full animate-spin"></div>
                 <p className="text-sm">Lade Historie...</p>
               </div>
             ) : history.length > 0 ? (
               <div className="space-y-3">
                 {history.map((result, idx) => (
-                  <div key={`history-${idx}`} className="p-3 bg-amber-50/50 rounded-lg border border-amber-300">
+                  <div key={`history-${idx}`} className="p-3 bg-stone-50 rounded-lg border border-stone-300">
                     <div className="flex justify-between items-center mb-2">
-                      <span className="text-amber-800 font-semibold">
+                      <span className="text-stone-800 font-semibold">
                         {result.rolledBy}
                       </span>
-                      <span className="text-2xl font-bold text-amber-900">
+                      <span className="text-2xl font-bold text-stone-900">
                         {result.total}
                       </span>
                     </div>
-                    <div className="text-xs text-amber-600">
+                    <div className="text-xs text-stone-600">
                       Qualität: {result.qualityLevel}
                       {result.isCritical && <span className="ml-2 text-red-600 font-bold">Kritisch!</span>}
                     </div>
@@ -482,7 +463,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                 ))}
               </div>
             ) : (
-              <div className="text-center text-amber-600 py-8">
+              <div className="text-center text-stone-600 py-8">
                 <Dice6 className="w-12 h-12 mx-auto mb-4 opacity-50" />
                 <p className="text-sm">Noch keine Würfe in dieser Session</p>
                 <p className="text-xs opacity-75">Beginnen Sie Ihr Abenteuer...</p>

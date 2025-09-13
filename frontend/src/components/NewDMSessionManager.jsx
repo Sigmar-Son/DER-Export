@@ -151,7 +151,7 @@ const NewDMSessionManager = ({ onNavigate }) => {
                     <div className="space-y-3">
                       <div className="text-sm text-amber-700">
                         <p><strong>Spielleiter:</strong> {session.dmName}</p>
-                        <p><strong>Gefährten:</strong> {session.profiles?.filter(p => p.role === 'player').length || 0}</p>
+                        <p><strong>Gefährten:</strong> {typeof session.playersCount === 'number' ? session.playersCount : (session.profiles?.filter(p => p.role === 'player').length || 0)}</p>
                         <p><strong>Erstellt:</strong> {new Date(session.createdAt).toLocaleDateString('de-DE')}</p>
                       </div>
 
@@ -183,6 +183,11 @@ const NewDMSessionManager = ({ onNavigate }) => {
             </div>
           )}
         </div>
+      </div>
+
+      {/* DM1 Breadcrumb / Marker */}
+      <div className="fixed left-4 bottom-4 text-xs font-semibold text-amber-200 bg-amber-900/40 border border-amber-600/40 rounded px-2 py-1">
+        DM 1
       </div>
     </div>
   );

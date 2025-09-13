@@ -56,6 +56,7 @@ class SessionResponse(BaseModel):
     dmName: str
     hasPassword: bool
     profileCount: int
+    playersCount: int
     createdAt: datetime
     
     @classmethod
@@ -66,6 +67,7 @@ class SessionResponse(BaseModel):
             dmName=session.dmName,
             hasPassword=bool(session.password),
             profileCount=len(session.profiles),
+            playersCount=len(session.get_player_profiles()),
             createdAt=session.createdAt
         )
 
