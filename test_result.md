@@ -560,7 +560,8 @@ frontend:
 
 test_plan:
   current_focus:
-    - "ENV-ONLY CLIENT REFACTOR VALIDATION COMPLETE"
+    - "UI REGRESSION TESTS COMPLETED"
+    - "DM1 Profile Count Display minor issue"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
