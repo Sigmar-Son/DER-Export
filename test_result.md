@@ -510,6 +510,54 @@ frontend:
           agent: "testing"
           comment: "✅ ENV-ONLY CLIENT REFACTOR FULLY VALIDATED: All DM session management flows working perfectly with centralized API client. Fixed environment variable reading issue in apiClient.js. Comprehensive testing completed: (1) DM1 (NewDMSessionManager) loads successfully with GET /api/sessions/ using REACT_APP_BACKEND_URL, (2) Navigation from DM1 to DM2 (NewDM2SessionCreator) works correctly, (3) Session creation form submission with POST /api/sessions/ successful - created 'Die Wanderer von Eriador' session with 'Gandalf der Graue' as DM, (4) Return to DM1 shows newly created session in list, (5) Delete session functionality working with DELETE /api/sessions/{id}, (6) All network calls verified using https://dereinering.preview.emergentagent.com/api - NO localhost requests detected, (7) No CORS/mixed-content errors, (8) Console logs show proper API initialization. Environment variable refactor successful - all frontend services now use REACT_APP_BACKEND_URL exclusively."
 
+  - task: "DM1 Visual Marker"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/components/NewDMSessionManager.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ DM1 visual marker correctly positioned at bottom-left corner. Fixed label 'DM 1' is visible and properly styled with amber colors and positioned using fixed positioning (left-4 bottom-4)."
+
+  - task: "DM1 Profile Count Display"
+    implemented: true
+    working: false
+    file: "/app/frontend/src/components/NewDMSessionManager.jsx"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "testing"
+          comment: "Minor: Backend API correctly returns playersCount field (verified via GET /api/sessions/), but some session cards display empty Gefährten count values instead of showing the playersCount number. Core functionality works but display formatting needs improvement."
+
+  - task: "DiceRoller Tab Bar (Player View)"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/components/DiceRoller.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ DiceRoller tab bar correctly configured for players. Shows 'Logbuch' and 'Charakterbogen' tabs as expected. 'Konsole' tab is correctly absent for player role. Tab navigation working properly with conditional rendering based on sessionData.role."
+
+  - task: "Right-side Dice Tool UI Consistency"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/components/DiceRoller.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Right-side dice tool UI consistency verified. All three cards present: Würfelkonfiguration, Aktuelles Ergebnis, Würfelhistorie. Stone color scheme applied correctly (bg-gradient-to-b from-stone-100 to-stone-50, border-2 border-stone-300). Result chips in 'Aktuelles Ergebnis' card use justify-start alignment and stone color classes (bg-stone-200, bg-stone-300) with proper contrast."
+
 test_plan:
   current_focus:
     - "ENV-ONLY CLIENT REFACTOR VALIDATION COMPLETE"
