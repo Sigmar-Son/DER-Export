@@ -38,7 +38,7 @@ const NewDMSessionManager = ({ onNavigate }) => {
   };
 
   const handleDeleteSession = async (sessionId, partyName) => {
-    if (!confirm(`Möchten Sie die Session "${partyName}" wirklich löschen?`)) {
+    if (!window.confirm(`Möchten Sie die Session "${partyName}" wirklich löschen?`)) {
       return;
     }
 
