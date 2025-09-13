@@ -58,11 +58,16 @@ const S1PlayerAuth = () => {
           backgroundColor: '#1e293b' // Fallback background color
         }}
       >
-        {/* Mystical overlay with subtle blue tint */}
-        <div className="absolute inset-0 bg-gradient-to-b from-indigo-900/40 via-slate-900/60 to-slate-900/80"></div>
+        {/* Reduced veil, warmer bottom fade to blend into next section */}
+        <div className="absolute inset-0 pointer-events-none">
+          {/* remove grayish veil: keep top almost transparent, only bottom fade for transition */}
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-slate-900/60"></div>
+          {/* extra bottom fade to avoid harsh cutoff */}
+          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-slate-900"></div>
+        </div>
         
-        {/* Subtle starfield overlay for mystical effect */}
-        <div className="absolute inset-0 opacity-30">
+        {/* Subtle starfield overlay for mystical effect (kept subtle) */}
+        <div className="absolute inset-0 opacity-25 pointer-events-none">
           <div className="absolute top-10 left-10 w-1 h-1 bg-blue-200 rounded-full animate-pulse"></div>
           <div className="absolute top-20 right-32 w-1 h-1 bg-blue-300 rounded-full animate-pulse delay-300"></div>
           <div className="absolute top-32 left-1/3 w-1 h-1 bg-indigo-200 rounded-full animate-pulse delay-700"></div>
@@ -216,9 +221,10 @@ const S1PlayerAuth = () => {
         <span style={{ fontFamily: '"Cinzel", serif' }}>Tor der Gefährten</span>
       </div>
       
-      {/* Copyright notice bottom-left (small sign) */}
-      <div className="absolute bottom-2 left-3 text-blue-300/60 text-[10px] bg-slate-900/50 border border-blue-300/20 rounded px-1.5 py-0.5">
-        © Urheberrecht
+      {/* Copyright notice bottom-left (two lines) */}
+      <div className="absolute bottom-2 left-3 text-blue-300/80 text-[10px] bg-slate-900/50 border border-blue-300/20 rounded px-1.5 py-0.5 leading-tight">
+        <div>© Urheberrecht</div>
+        <div>Alle Rechte liegen beim Urheber.</div>
       </div>
     </div>
   );
