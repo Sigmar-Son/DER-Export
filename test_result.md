@@ -614,7 +614,6 @@ backend:
           agent: "testing"
           comment: "✅ Character Sheet Streaming endpoints fully tested and working. GET /api/character/sheets/{sessionId}/{playerId} returns correct metadata (sessionId, playerId, exists: 'true', fileEndpoint). GET /api/character/sheets/{sessionId}/{playerId}/file streams PDF correctly with proper content-type (application/pdf), valid PDF content (1.59MB), and correct headers. File streaming working for both auto-copied and replaced character sheets."
 
-backend:
   - task: "Character Sheet Replacement Endpoint"
     implemented: true
     working: true
@@ -626,6 +625,18 @@ backend:
         - working: true
           agent: "testing"
           comment: "✅ Character Sheet Replacement endpoint fully tested and working. POST /api/character/sheets/{sessionId}/{playerId} successfully replaces player's character sheet PDF. Content-type validation working (PDF only), file replacement working correctly, database update working (characterSheetPath updated), replaced file can be streamed immediately. Replace/Save workflow fully functional."
+
+  - task: "Character Sheet E2E Integration"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/character_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Character Sheet E2E Integration fully tested and working. Complete end-to-end workflow verified: (1) Base PDF upload via POST /api/character/base with provided PDF from https://customer-assets.emergentagent.com/job_dereinering/artifacts/rop8qg1j_Charakterbogen%20%28ausf%C3%BCllbar%29.pdf, (2) Session creation via POST /api/sessions/ with 'Gefährten von Bruchtal' party and 'Elrond' DM with password 'mellon', (3) Player profile addition via POST /api/sessions/{session_id}/profiles with 'Aragorn' (Dúnedain, male) - characterSheetPath automatically set and file copied to backend/uploads/character/{session_id}/Aragorn_Charakterbogen.pdf, (4) Character sheet metadata endpoint GET /api/character/sheets/{session_id}/{player_id} returns correct fileEndpoint, (5) Character sheet file streaming GET /api/character/sheets/{session_id}/{player_id}/file streams PDF with proper content-type application/pdf and 1.59MB valid PDF content. All 6 E2E test steps passed successfully."
 
 frontend:
   - task: "Character Sheet Viewer + Replace/Save"
