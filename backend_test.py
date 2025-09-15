@@ -2040,6 +2040,43 @@ class DiceTestSuite:
         self.test_character_sheet_streaming()
         self.test_character_sheet_replacement()
 
+    def run_session_cleanup_test(self):
+        """Run only the session cleanup and test session creation test"""
+        print("=" * 60)
+        print("SESSION CLEANUP AND TEST SESSION CREATION")
+        print("=" * 60)
+        
+        # Test API connectivity first
+        if not self.test_api_connectivity():
+            print("\n❌ API connectivity failed. Cannot proceed with session cleanup test.")
+            return False
+        
+        # Run the specific session cleanup and test creation
+        self.test_session_cleanup_and_create_test_session()
+        
+        # Print summary
+        print("\n" + "=" * 60)
+        print("SESSION CLEANUP TEST SUMMARY")
+        print("=" * 60)
+        
+        total_tests = len(self.test_results)
+        passed_tests = sum(1 for result in self.test_results if result["passed"])
+        failed_tests = total_tests - passed_tests
+        
+        print(f"Total Tests: {total_tests}")
+        print(f"Passed: {passed_tests}")
+        print(f"Failed: {failed_tests}")
+        print(f"Success Rate: {(passed_tests/total_tests)*100:.1f}%")
+        
+        if self.failed_tests:
+            print("\n❌ FAILED TESTS:")
+            for test in self.failed_tests:
+                print(f"  - {test['test']}: {test['details']}")
+        else:
+            print("\n✅ ALL TESTS PASSED!")
+        
+        return failed_tests == 0
+
     def run_all_tests(self):
         """Run all test suites"""
         print("=" * 60)
