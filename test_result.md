@@ -567,6 +567,61 @@ test_plan:
 
 agent_communication:
     - agent: "main"
+
+backend:
+  - task: "Character Base PDF Upload Endpoint"
+    implemented: true
+    working: false
+    file: "/app/backend/routes/character_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "Added POST /api/character/base to upload base character sheet PDF (base.pdf). Needs testing with provided public PDF."
+
+  - task: "Auto-copy Character Sheet on Player Profile Create"
+    implemented: true
+    working: false
+    file: "/app/backend/services/session_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "When adding a player profile, copy base.pdf to uploads/character/{sessionId}/[Ingame-Name_Charakterbogen].pdf and store path in profile.characterSheetPath."
+
+  - task: "Character Sheet Streaming Endpoint"
+    implemented: true
+    working: false
+    file: "/app/backend/routes/character_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "GET /api/character/sheets/{sessionId}/{playerId}/file should stream the player's PDF."
+
+frontend:
+  - task: "Character Sheet Viewer + Replace/Save"
+    implemented: true
+    working: false
+    file: "/app/frontend/src/components/CharacterSheet.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "Show player-specific sheet in iframe via GET file endpoint. Support replacing via POST /api/character/sheets/{sessionId}/{playerId}."
+
+agent_communication:
+    - agent: "main"
+      message: "Prepare to upload provided base PDF, create a new session, add a player profile, and verify sheet auto-copy and frontend rendering."
+
       message: "Refactored frontend services to use REACT_APP_BACKEND_URL exclusively. Expect this to fix preview failures for session load/create. Please run frontend tests focusing DM1 (list/delete) and DM2 (create)."
     - agent: "testing"
       message: "✅ ENV-ONLY CLIENT REFACTOR VALIDATION COMPLETE: Successfully tested all DM session management flows in preview environment. Fixed critical environment variable reading issue in apiClient.js that was preventing REACT_APP_BACKEND_URL from being read properly. All tests passed: DM1 session list loading (GET /api/sessions/), DM1→DM2 navigation, session creation (POST /api/sessions/), session list refresh, session deletion (DELETE /api/sessions/{id}). Verified all network calls use https://dereinering.preview.emergentagent.com/api with no localhost requests. Console shows proper API initialization. Frontend API client centralization is production-ready."
