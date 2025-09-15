@@ -614,6 +614,19 @@ backend:
           agent: "testing"
           comment: "✅ Character Sheet Streaming endpoints fully tested and working. GET /api/character/sheets/{sessionId}/{playerId} returns correct metadata (sessionId, playerId, exists: 'true', fileEndpoint). GET /api/character/sheets/{sessionId}/{playerId}/file streams PDF correctly with proper content-type (application/pdf), valid PDF content (1.59MB), and correct headers. File streaming working for both auto-copied and replaced character sheets."
 
+backend:
+  - task: "Character Sheet Replacement Endpoint"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/character_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Character Sheet Replacement endpoint fully tested and working. POST /api/character/sheets/{sessionId}/{playerId} successfully replaces player's character sheet PDF. Content-type validation working (PDF only), file replacement working correctly, database update working (characterSheetPath updated), replaced file can be streamed immediately. Replace/Save workflow fully functional."
+
 frontend:
   - task: "Character Sheet Viewer + Replace/Save"
     implemented: true
