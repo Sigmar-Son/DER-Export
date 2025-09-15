@@ -2,6 +2,7 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 from models.session import Session, SessionCreate, UserProfile, UserProfileCreate
 from typing import List, Optional
 import logging
+from services.character_service import try_create_player_sheet_copy
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +29,7 @@ class SessionService:
             
             # In MongoDB speichern
             session_dict = session.dict()
-            result = await db.sessions.insert_one(session_dict)
+            _ = await db.sessions.insert_one(session_dict)
             
             logger.info(f"Session created: {session.id} ({session.partyName}) with DM: {session.dmName}")
             return session
@@ -90,6 +91,12 @@ class SessionService:
                 culture=profile_data.culture,
                 gender=profile_data.gender
             )
+            
+            # Nur für Spieler: Charakterbogen-Kopie anlegen
+            if new_profile.role == 'player':
+                sheet_path = try_create_player_sheet_copy(session, new_profile.ingameName)
+                if sheet_path:
+                    new_profile.characterSheetPath = sheet_path
             
             # Profil zur Session hinzufügen
             session.profiles.append(new_profile)
