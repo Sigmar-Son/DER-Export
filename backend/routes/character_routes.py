@@ -58,6 +58,7 @@ async def get_character_sheet_meta(session_id: str, player_id: str, db: AsyncIOM
 
 @router.get("/sheets/{session_id}/{player_id}/file")
 async def stream_character_sheet(session_id: str, player_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    from fastapi.responses import StreamingResponse
     session_data = await db.sessions.find_one({"id": session_id})
     if not session_data:
         raise HTTPException(status_code=404, detail="Session nicht gefunden")
@@ -67,7 +68,11 @@ async def stream_character_sheet(session_id: str, player_id: str, db: AsyncIOMot
     path = Path(profile['characterSheetPath'])
     if not path.exists():
         raise HTTPException(status_code=404, detail="Datei nicht gefunden")
-    return FileResponse(path, media_type='application/pdf', filename=path.name)
+    fileobj = path.open('rb')
+    headers = {
+        "Content-Disposition": f'inline; filename="{path.name}"'
+    }
+    return StreamingResponse(fileobj, media_type='application/pdf', headers=headers)
 
 @router.post("/sheets/{session_id}/{player_id}", response_model=Dict[str, str])
 async def replace_character_sheet(session_id: str, player_id: str, file: UploadFile = File(...), db: AsyncIOMotorDatabase = Depends(get_database)):
