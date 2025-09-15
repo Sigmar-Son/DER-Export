@@ -377,7 +377,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Character Sheet PDF Management fully tested and working"
+    - "Character Sheet E2E Integration fully tested and working"
     - "All backend systems operational - 51 tests passing"
   stuck_tasks: []
   test_all: true
