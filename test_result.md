@@ -638,6 +638,24 @@ backend:
           agent: "testing"
           comment: "✅ Character Sheet E2E Integration fully tested and working. Complete end-to-end workflow verified: (1) Base PDF upload via POST /api/character/base with provided PDF from https://customer-assets.emergentagent.com/job_dereinering/artifacts/rop8qg1j_Charakterbogen%20%28ausf%C3%BCllbar%29.pdf, (2) Session creation via POST /api/sessions/ with 'Gefährten von Bruchtal' party and 'Elrond' DM with password 'mellon', (3) Player profile addition via POST /api/sessions/{session_id}/profiles with 'Aragorn' (Dúnedain, male) - characterSheetPath automatically set and file copied to backend/uploads/character/{session_id}/Aragorn_Charakterbogen.pdf, (4) Character sheet metadata endpoint GET /api/character/sheets/{session_id}/{player_id} returns correct fileEndpoint, (5) Character sheet file streaming GET /api/character/sheets/{session_id}/{player_id}/file streams PDF with proper content-type application/pdf and 1.59MB valid PDF content. All 6 E2E test steps passed successfully."
 
+backend:
+  - task: "Cleanup all sessions and create single test session"
+    implemented: true
+    working: false
+    file: "/app/backend/routes/session_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "Delete all sessions using DELETE /api/sessions/{id} with password 'Mellon' when possible; then create partyName 'Testsession', dmName 'Dungeonmaster', password 'Mellon'."
+
+agent_communication:
+    - agent: "main"
+      message: "Proceeding to cleanup sessions (DELETE with password Mellon) and creating a single test session with password Mellon."
+
+
 frontend:
   - task: "Character Sheet Viewer + Replace/Save"
     implemented: true
