@@ -190,32 +190,3 @@ async def delete_note(session_id: str, player_id: str, note_id: str, db: AsyncIO
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Notiz nicht gefunden")
     return {"deleted": True, "id": note_id}
-
-# =========================
-# Notes settings (custom parchment background)
-# =========================
-
-@router.get("/notes-settings/{session_id}/{player_id}", response_model=Dict)
-async def get_notes_settings(session_id: str, player_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
-    doc = await db.character_notes_settings.find_one({"sessionId": session_id, "playerId": player_id})
-    if doc:
-        doc.pop('_id', None)
-        return doc
-    return {"sessionId": session_id, "playerId": player_id, "parchmentBackgroundUrl": ""}
-
-@router.put("/notes-settings/{session_id}/{player_id}", response_model=Dict)
-async def update_notes_settings(session_id: str, player_id: str, payload: Dict, db: AsyncIOMotorDatabase = Depends(get_database)):
-    url = payload.get('parchmentBackgroundUrl', '')
-    now = datetime.now(timezone.utc).isoformat()
-    doc = {
-        "sessionId": session_id,
-        "playerId": player_id,
-        "parchmentBackgroundUrl": url,
-        "updatedAt": now,
-    }
-    await db.character_notes_settings.update_one(
-        {"sessionId": session_id, "playerId": player_id},
-        {"$set": doc},
-        upsert=True
-    )
-    return doc
