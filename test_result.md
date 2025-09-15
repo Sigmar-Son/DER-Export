@@ -571,39 +571,48 @@ agent_communication:
 backend:
   - task: "Character Base PDF Upload Endpoint"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/routes/character_routes.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: false
           agent: "main"
           comment: "Added POST /api/character/base to upload base character sheet PDF (base.pdf). Needs testing with provided public PDF."
+        - working: true
+          agent: "testing"
+          comment: "✅ Character Base PDF Upload fully tested and working. Successfully uploaded the provided PDF from https://customer-assets.emergentagent.com/job_dereinering/artifacts/rop8qg1j_Charakterbogen%20%28ausf%C3%BCllbar%29.pdf via POST /api/character/base. PDF validation working (content-type check), file saved to uploads/character/base.pdf. Response structure correct with message and path fields."
 
   - task: "Auto-copy Character Sheet on Player Profile Create"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/services/session_service.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: false
           agent: "main"
           comment: "When adding a player profile, copy base.pdf to uploads/character/{sessionId}/[Ingame-Name_Charakterbogen].pdf and store path in profile.characterSheetPath."
+        - working: true
+          agent: "testing"
+          comment: "✅ Auto-copy Character Sheet functionality fully tested and working. Created test session 'Gefährten von Bruchtal' with DM 'Elrond', added player profile 'Aragorn' (Dúnedain, male). Base PDF automatically copied to uploads/character/{sessionId}/Aragorn_Charakterbogen.pdf and path correctly stored in profile.characterSheetPath. Filename sanitization working properly. Integration with session service working correctly."
 
   - task: "Character Sheet Streaming Endpoint"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/routes/character_routes.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: false
           agent: "main"
           comment: "GET /api/character/sheets/{sessionId}/{playerId}/file should stream the player's PDF."
+        - working: true
+          agent: "testing"
+          comment: "✅ Character Sheet Streaming endpoints fully tested and working. GET /api/character/sheets/{sessionId}/{playerId} returns correct metadata (sessionId, playerId, exists: 'true', fileEndpoint). GET /api/character/sheets/{sessionId}/{playerId}/file streams PDF correctly with proper content-type (application/pdf), valid PDF content (1.59MB), and correct headers. File streaming working for both auto-copied and replaced character sheets."
 
 frontend:
   - task: "Character Sheet Viewer + Replace/Save"
