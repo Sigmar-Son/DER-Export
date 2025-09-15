@@ -1900,6 +1900,127 @@ class DiceTestSuite:
             
         except Exception as e:
             self.log_test("Session Cleanup", False, f"Error: {str(e)}")
+
+    def test_session_cleanup_and_create_test_session(self):
+        """Perform session cleanup and create single test session as per review request"""
+        try:
+            print("\n" + "=" * 60)
+            print("PERFORMING SESSION CLEANUP AND TEST SESSION CREATION")
+            print("=" * 60)
+            
+            # Step 1: Load all sessions via GET /api/sessions/
+            print("1. Loading all sessions...")
+            response = requests.get(f"{BACKEND_URL}/sessions/", timeout=10)
+            if response.status_code != 200:
+                self.log_test("Session Cleanup and Test Creation - Load Sessions", False, 
+                            f"Failed to get sessions: HTTP {response.status_code}")
+                return
+            
+            sessions = response.json()
+            print(f"   Found {len(sessions)} existing sessions")
+            
+            # Step 2: For each session, attempt DELETE with password "Mellon"
+            deleted_count = 0
+            failed_deletions = []
+            
+            print("2. Attempting to delete sessions with password 'Mellon'...")
+            for session in sessions:
+                session_id = session["id"]
+                party_name = session.get("partyName", "Unknown")
+                
+                try:
+                    delete_response = requests.delete(f"{BACKEND_URL}/sessions/{session_id}", 
+                                                    json={"password": "Mellon"}, timeout=10)
+                    if delete_response.status_code == 200:
+                        deleted_count += 1
+                        print(f"   ✅ Deleted session: {party_name} ({session_id})")
+                    else:
+                        failed_deletions.append({
+                            "id": session_id,
+                            "partyName": party_name,
+                            "status": delete_response.status_code,
+                            "reason": "Wrong password or other error"
+                        })
+                        print(f"   ❌ Failed to delete session: {party_name} ({session_id}) - HTTP {delete_response.status_code}")
+                except Exception as e:
+                    failed_deletions.append({
+                        "id": session_id,
+                        "partyName": party_name,
+                        "status": "Exception",
+                        "reason": str(e)
+                    })
+                    print(f"   ❌ Exception deleting session: {party_name} ({session_id}) - {str(e)}")
+            
+            print(f"   Deletion summary: {deleted_count} deleted, {len(failed_deletions)} failed")
+            
+            # Step 3: Create single test session
+            print("3. Creating test session...")
+            test_session_data = {
+                "partyName": "Testsession",
+                "dmName": "Dungeonmaster", 
+                "password": "Mellon"
+            }
+            
+            create_response = requests.post(f"{BACKEND_URL}/sessions/", json=test_session_data, timeout=10)
+            if create_response.status_code != 200:
+                self.log_test("Session Cleanup and Test Creation - Create Test Session", False,
+                            f"Failed to create test session: HTTP {create_response.status_code} - {create_response.text}")
+                return
+            
+            created_session = create_response.json()
+            test_session_id = created_session["id"]
+            print(f"   ✅ Created test session: {test_session_id}")
+            
+            # Step 4: Verify GET /api/sessions/ returns exactly 1 session with correct names
+            print("4. Verifying session list...")
+            verify_response = requests.get(f"{BACKEND_URL}/sessions/", timeout=10)
+            if verify_response.status_code != 200:
+                self.log_test("Session Cleanup and Test Creation - Verify Sessions", False,
+                            f"Failed to verify sessions: HTTP {verify_response.status_code}")
+                return
+            
+            final_sessions = verify_response.json()
+            
+            if len(final_sessions) != 1:
+                self.log_test("Session Cleanup and Test Creation - Session Count", False,
+                            f"Expected exactly 1 session, found {len(final_sessions)}")
+                return
+            
+            final_session = final_sessions[0]
+            if final_session["partyName"] != "Testsession":
+                self.log_test("Session Cleanup and Test Creation - Party Name", False,
+                            f"Expected partyName 'Testsession', got '{final_session['partyName']}'")
+                return
+            
+            if final_session["dmName"] != "Dungeonmaster":
+                self.log_test("Session Cleanup and Test Creation - DM Name", False,
+                            f"Expected dmName 'Dungeonmaster', got '{final_session['dmName']}'")
+                return
+            
+            print(f"   ✅ Verification successful: 1 session with correct names")
+            
+            # Summary
+            summary = {
+                "initial_sessions": len(sessions),
+                "deleted_sessions": deleted_count,
+                "failed_deletions": len(failed_deletions),
+                "test_session_created": True,
+                "final_session_count": 1,
+                "test_session_id": test_session_id
+            }
+            
+            if failed_deletions:
+                summary["failed_deletion_details"] = failed_deletions
+            
+            self.log_test("Session Cleanup and Test Creation", True, 
+                        f"Complete: {deleted_count}/{len(sessions)} sessions deleted, test session created successfully. Details: {summary}")
+            
+            print("\n" + "=" * 60)
+            print("SESSION CLEANUP AND TEST CREATION COMPLETED SUCCESSFULLY")
+            print("=" * 60)
+            
+        except Exception as e:
+            self.log_test("Session Cleanup and Test Creation", False, f"Error: {str(e)}")
     
     def run_character_pdf_tests(self):
         """Run all character PDF management tests"""
