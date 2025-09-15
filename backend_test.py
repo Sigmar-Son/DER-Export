@@ -1467,6 +1467,290 @@ class DiceTestSuite:
         self.test_real_time_broadcasting()
         self.test_sse_comprehensive_workflow()
     
+    # ===== CHARACTER SHEET PDF MANAGEMENT TESTS =====
+    
+    def test_character_base_pdf_upload(self):
+        """Test POST /api/character/base to upload base character sheet PDF"""
+        try:
+            # Download the provided PDF
+            pdf_url = "https://customer-assets.emergentagent.com/job_dereinering/artifacts/rop8qg1j_Charakterbogen%20%28ausf%C3%BCllbar%29.pdf"
+            
+            # Download the PDF
+            import requests
+            pdf_response = requests.get(pdf_url, timeout=30)
+            if pdf_response.status_code != 200:
+                self.log_test("Character Base PDF Upload", False, f"Failed to download PDF: HTTP {pdf_response.status_code}")
+                return
+            
+            # Upload the PDF to the backend
+            files = {'file': ('Charakterbogen.pdf', pdf_response.content, 'application/pdf')}
+            response = requests.post(f"{BACKEND_URL}/character/base", files=files, timeout=30)
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Validate response structure
+                if "message" not in data or "path" not in data:
+                    self.log_test("Character Base PDF Upload", False, f"Missing fields in response: {data}")
+                    return
+                
+                # Store base PDF info for other tests
+                self.base_pdf_uploaded = True
+                
+                self.log_test("Character Base PDF Upload", True, f"Base PDF uploaded successfully: {data['message']}")
+            else:
+                self.log_test("Character Base PDF Upload", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Character Base PDF Upload", False, f"Error: {str(e)}")
+    
+    def test_character_sheet_auto_copy(self):
+        """Test auto-copy of base.pdf when adding player profile"""
+        try:
+            # Ensure base PDF is uploaded first
+            if not hasattr(self, 'base_pdf_uploaded') or not self.base_pdf_uploaded:
+                self.log_test("Character Sheet Auto-Copy", False, "Base PDF not uploaded - run base PDF upload test first")
+                return
+            
+            # Create a new session for this test
+            session_data = {
+                "partyName": "Gefährten von Bruchtal",
+                "dmName": "Elrond",
+                "password": "mellon"
+            }
+            
+            session_response = requests.post(f"{BACKEND_URL}/sessions/", json=session_data, timeout=10)
+            if session_response.status_code != 200:
+                self.log_test("Character Sheet Auto-Copy", False, f"Failed to create session: HTTP {session_response.status_code}")
+                return
+            
+            session = session_response.json()
+            session_id = session["id"]
+            
+            # Add a player profile
+            player_profile = {
+                "role": "player",
+                "ingameName": "Aragorn",
+                "realName": "",
+                "culture": "Dúnedain",
+                "gender": "m"
+            }
+            
+            profile_response = requests.post(f"{BACKEND_URL}/sessions/{session_id}/profiles", 
+                                           json=player_profile, timeout=10)
+            
+            if profile_response.status_code == 200:
+                profile = profile_response.json()
+                
+                # Check if characterSheetPath was set
+                if "characterSheetPath" not in profile or not profile["characterSheetPath"]:
+                    self.log_test("Character Sheet Auto-Copy", False, "characterSheetPath not set in profile")
+                    return
+                
+                # Verify the path follows expected pattern
+                expected_pattern = f"Aragorn_Charakterbogen.pdf"
+                if expected_pattern not in profile["characterSheetPath"]:
+                    self.log_test("Character Sheet Auto-Copy", False, f"Unexpected path pattern: {profile['characterSheetPath']}")
+                    return
+                
+                # Store session and profile info for other tests
+                self.test_session_id_pdf = session_id
+                self.test_player_id_pdf = profile["id"]
+                self.test_session_password_pdf = session_data["password"]
+                
+                self.log_test("Character Sheet Auto-Copy", True, f"Character sheet auto-copied: {profile['characterSheetPath']}")
+            else:
+                self.log_test("Character Sheet Auto-Copy", False, f"Failed to add profile: HTTP {profile_response.status_code}: {profile_response.text}")
+                
+        except Exception as e:
+            self.log_test("Character Sheet Auto-Copy", False, f"Error: {str(e)}")
+    
+    def test_character_sheet_streaming(self):
+        """Test GET /api/character/sheets/{session_id}/{player_id} and file streaming"""
+        try:
+            # Use session and profile from auto-copy test
+            if not hasattr(self, 'test_session_id_pdf') or not hasattr(self, 'test_player_id_pdf'):
+                self.log_test("Character Sheet Streaming", False, "No test session/profile available - run auto-copy test first")
+                return
+            
+            session_id = self.test_session_id_pdf
+            player_id = self.test_player_id_pdf
+            
+            # Test metadata endpoint
+            meta_response = requests.get(f"{BACKEND_URL}/character/sheets/{session_id}/{player_id}", timeout=10)
+            
+            if meta_response.status_code == 200:
+                meta_data = meta_response.json()
+                
+                # Validate metadata structure
+                required_fields = ["sessionId", "playerId", "exists", "fileEndpoint"]
+                missing_fields = [field for field in required_fields if field not in meta_data]
+                
+                if missing_fields:
+                    self.log_test("Character Sheet Streaming - Metadata", False, f"Missing fields: {missing_fields}")
+                    return
+                
+                # Validate metadata values
+                if meta_data["sessionId"] != session_id:
+                    self.log_test("Character Sheet Streaming - Metadata", False, f"Session ID mismatch: expected {session_id}, got {meta_data['sessionId']}")
+                    return
+                
+                if meta_data["playerId"] != player_id:
+                    self.log_test("Character Sheet Streaming - Metadata", False, f"Player ID mismatch: expected {player_id}, got {meta_data['playerId']}")
+                    return
+                
+                if meta_data["exists"] != "true":
+                    self.log_test("Character Sheet Streaming - Metadata", False, f"exists should be 'true', got {meta_data['exists']}")
+                    return
+                
+                expected_endpoint = f"/api/character/sheets/{session_id}/{player_id}/file"
+                if meta_data["fileEndpoint"] != expected_endpoint:
+                    self.log_test("Character Sheet Streaming - Metadata", False, f"Wrong fileEndpoint: expected {expected_endpoint}, got {meta_data['fileEndpoint']}")
+                    return
+                
+                self.log_test("Character Sheet Streaming - Metadata", True, f"Metadata correct: {meta_data['fileEndpoint']}")
+                
+                # Test file streaming endpoint
+                file_response = requests.get(f"{BACKEND_URL}/character/sheets/{session_id}/{player_id}/file", timeout=10)
+                
+                if file_response.status_code == 200:
+                    # Check content type
+                    content_type = file_response.headers.get('content-type', '')
+                    if 'application/pdf' not in content_type:
+                        self.log_test("Character Sheet Streaming - File", False, f"Wrong content type: expected application/pdf, got {content_type}")
+                        return
+                    
+                    # Check that we got PDF content
+                    content = file_response.content
+                    if not content.startswith(b'%PDF'):
+                        self.log_test("Character Sheet Streaming - File", False, "Response is not a valid PDF file")
+                        return
+                    
+                    # Check content length
+                    if len(content) < 1000:  # PDF should be at least 1KB
+                        self.log_test("Character Sheet Streaming - File", False, f"PDF too small: {len(content)} bytes")
+                        return
+                    
+                    self.log_test("Character Sheet Streaming - File", True, f"PDF streamed successfully: {len(content)} bytes, content-type: {content_type}")
+                else:
+                    self.log_test("Character Sheet Streaming - File", False, f"File streaming failed: HTTP {file_response.status_code}: {file_response.text}")
+                    
+            else:
+                self.log_test("Character Sheet Streaming - Metadata", False, f"Metadata request failed: HTTP {meta_response.status_code}: {meta_response.text}")
+                
+        except Exception as e:
+            self.log_test("Character Sheet Streaming", False, f"Error: {str(e)}")
+    
+    def test_character_sheet_replacement(self):
+        """Test POST /api/character/sheets/{session_id}/{player_id} to replace character sheet"""
+        try:
+            # Use session and profile from auto-copy test
+            if not hasattr(self, 'test_session_id_pdf') or not hasattr(self, 'test_player_id_pdf'):
+                self.log_test("Character Sheet Replacement", False, "No test session/profile available - run auto-copy test first")
+                return
+            
+            session_id = self.test_session_id_pdf
+            player_id = self.test_player_id_pdf
+            
+            # Download the same PDF again to use as replacement
+            pdf_url = "https://customer-assets.emergentagent.com/job_dereinering/artifacts/rop8qg1j_Charakterbogen%20%28ausf%C3%BCllbar%29.pdf"
+            pdf_response = requests.get(pdf_url, timeout=30)
+            
+            if pdf_response.status_code != 200:
+                self.log_test("Character Sheet Replacement", False, f"Failed to download replacement PDF: HTTP {pdf_response.status_code}")
+                return
+            
+            # Replace the character sheet
+            files = {'file': ('Aragorn_Updated.pdf', pdf_response.content, 'application/pdf')}
+            replace_response = requests.post(f"{BACKEND_URL}/character/sheets/{session_id}/{player_id}", 
+                                           files=files, timeout=30)
+            
+            if replace_response.status_code == 200:
+                data = replace_response.json()
+                
+                # Validate response structure
+                if "message" not in data or "path" not in data:
+                    self.log_test("Character Sheet Replacement", False, f"Missing fields in response: {data}")
+                    return
+                
+                # Verify the file can still be streamed after replacement
+                file_response = requests.get(f"{BACKEND_URL}/character/sheets/{session_id}/{player_id}/file", timeout=10)
+                
+                if file_response.status_code == 200:
+                    content_type = file_response.headers.get('content-type', '')
+                    if 'application/pdf' not in content_type:
+                        self.log_test("Character Sheet Replacement", False, f"Wrong content type after replacement: {content_type}")
+                        return
+                    
+                    content = file_response.content
+                    if not content.startswith(b'%PDF'):
+                        self.log_test("Character Sheet Replacement", False, "Replaced file is not a valid PDF")
+                        return
+                    
+                    self.log_test("Character Sheet Replacement", True, f"Character sheet replaced successfully: {data['message']}")
+                else:
+                    self.log_test("Character Sheet Replacement", False, f"Cannot stream replaced file: HTTP {file_response.status_code}")
+                    
+            else:
+                self.log_test("Character Sheet Replacement", False, f"Replacement failed: HTTP {replace_response.status_code}: {replace_response.text}")
+                
+        except Exception as e:
+            self.log_test("Character Sheet Replacement", False, f"Error: {str(e)}")
+    
+    def test_cleanup_existing_sessions(self):
+        """Clean up existing sessions before testing"""
+        try:
+            # Get all sessions
+            response = requests.get(f"{BACKEND_URL}/sessions/", timeout=10)
+            if response.status_code != 200:
+                self.log_test("Session Cleanup", False, f"Failed to get sessions: HTTP {response.status_code}")
+                return
+            
+            sessions = response.json()
+            deleted_count = 0
+            skipped_count = 0
+            
+            for session in sessions:
+                session_id = session["id"]
+                
+                # Try to delete with common passwords, skip if unknown
+                common_passwords = ["mellon", "mellon123", "test", "password", "admin"]
+                deleted = False
+                
+                for password in common_passwords:
+                    try:
+                        delete_response = requests.delete(f"{BACKEND_URL}/sessions/{session_id}", 
+                                                        json={"password": password}, timeout=10)
+                        if delete_response.status_code == 200:
+                            deleted_count += 1
+                            deleted = True
+                            break
+                    except:
+                        continue
+                
+                if not deleted:
+                    skipped_count += 1
+            
+            self.log_test("Session Cleanup", True, f"Cleanup complete: {deleted_count} deleted, {skipped_count} skipped (unknown passwords)")
+            
+        except Exception as e:
+            self.log_test("Session Cleanup", False, f"Error: {str(e)}")
+    
+    def run_character_pdf_tests(self):
+        """Run all character PDF management tests"""
+        print("\n" + "=" * 60)
+        print("RUNNING CHARACTER SHEET PDF MANAGEMENT TESTS")
+        print("=" * 60)
+        
+        # Clean up existing sessions first
+        self.test_cleanup_existing_sessions()
+        
+        # Run PDF management tests in order
+        self.test_character_base_pdf_upload()
+        self.test_character_sheet_auto_copy()
+        self.test_character_sheet_streaming()
+        self.test_character_sheet_replacement()
+
     def run_all_tests(self):
         """Run all test suites"""
         print("=" * 60)
