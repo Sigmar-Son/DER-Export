@@ -1501,6 +1501,9 @@ class DiceTestSuite:
         self.test_data_validation()
         self.test_dice_ranges()
         
+        # Run Character Sheet PDF Management tests
+        self.run_character_pdf_tests()
+        
         # Print summary
         print("\n" + "=" * 60)
         print("TEST SUMMARY")
