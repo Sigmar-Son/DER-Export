@@ -5,44 +5,49 @@ import { FileText, Plus, Trash2, ChevronLeft, ChevronRight } from 'lucide-react'
 import { CharacterService } from '../services/characterService';
 import { toast } from '../hooks/use-toast';
 
-const ParchmentPage = ({ value, onChange }) => (
+const ParchmentPage = ({ value, onChange, readOnly }) => (
   <div className="rounded-lg border border-amber-400 bg-amber-50 p-3">
     <textarea
       value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="w-full h-64 bg-amber-50 border border-amber-300 rounded p-3 text-[18px] font-bold text-stone-900 placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400"
+      onChange={(e) => !readOnly && onChange(e.target.value)}
+      readOnly={readOnly}
+      className={`w-full h-64 bg-amber-50 border border-amber-300 rounded p-3 text-[18px] font-bold text-stone-900 placeholder-stone-500 focus:outline-none ${readOnly ? 'opacity-80 cursor-not-allowed' : 'focus:ring-2 focus:ring-amber-400'}`}
       placeholder="Eigene Notizen..."
     />
   </div>
 );
 
-const CharacterSheet = ({ sessionData }) => {
+const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsPlayerName }) => {
   const [fileUrl, setFileUrl] = useState(null);
   const [notes, setNotes] = useState([]);
   const [currentPage, setCurrentPage] = useState(0);
   const [saving, setSaving] = useState(false);
 
   const sessionId = sessionData?.sessionId;
-  const playerId = sessionData?.playerId;
+  const basePlayerId = sessionData?.playerId;
+  const effectivePlayerId = readOnly ? viewAsPlayerId : basePlayerId;
 
   const loadMeta = async () => {
-    if (!sessionId || !playerId) return;
+    if (!sessionId || !effectivePlayerId) return;
     try {
-      const meta = await CharacterService.getSheetMeta(sessionId, playerId);
-      if (meta?.fileEndpoint) setFileUrl(CharacterService.fileUrl(sessionId, playerId));
+      const meta = await CharacterService.getSheetMeta(sessionId, effectivePlayerId);
+      if (meta?.fileEndpoint) setFileUrl(CharacterService.fileUrl(sessionId, effectivePlayerId));
     } catch (e) {
       setFileUrl(null);
     }
   };
 
   const loadNotes = async () => {
-    if (!sessionId || !playerId) return;
+    if (!sessionId || !effectivePlayerId) return;
     try {
-      const data = await CharacterService.getNotes(sessionId, playerId);
-      if (data.length === 0) {
-        // ensure one default page exists
-        const first = await CharacterService.createNote(sessionId, playerId);
-        setNotes([first]);
+      const data = await CharacterService.getNotes(sessionId, effectivePlayerId);
+      if (!readOnly) {
+        if (data.length === 0) {
+          const first = await CharacterService.createNote(sessionId, effectivePlayerId);
+          setNotes([first]);
+        } else {
+          setNotes(data);
+        }
       } else {
         setNotes(data);
       }
@@ -53,18 +58,24 @@ const CharacterSheet = ({ sessionData }) => {
   };
 
   useEffect(() => {
-    loadMeta();
-    loadNotes();
-  }, [sessionId, playerId]);
+    setFileUrl(null);
+    setNotes([]);
+    setCurrentPage(0);
+    if (effectivePlayerId) {
+      loadMeta();
+      loadNotes();
+    }
+  }, [sessionId, effectivePlayerId, readOnly]);
 
   // Debounced autosave per note
   const saveTimers = useRef({});
   const scheduleSave = (noteId, content) => {
+    if (readOnly) return;
     if (saveTimers.current[noteId]) clearTimeout(saveTimers.current[noteId]);
     saveTimers.current[noteId] = setTimeout(async () => {
       setSaving(true);
       try {
-        await CharacterService.updateNote(sessionId, playerId, noteId, content);
+        await CharacterService.updateNote(sessionId, effectivePlayerId, noteId, content);
       } catch {
         toast({ title: 'Fehler', description: 'Autosave fehlgeschlagen.', variant: 'destructive' });
       } finally {
@@ -74,8 +85,9 @@ const CharacterSheet = ({ sessionData }) => {
   };
 
   const handleAddPage = async () => {
+    if (readOnly) return;
     try {
-      const newNote = await CharacterService.createNote(sessionId, playerId);
+      const newNote = await CharacterService.createNote(sessionId, effectivePlayerId);
       setNotes((prev) => [...prev, newNote]);
       setCurrentPage(notes.length);
     } catch {
@@ -84,20 +96,19 @@ const CharacterSheet = ({ sessionData }) => {
   };
 
   const handleDeleteCurrent = async () => {
-    if (notes.length === 0) return;
+    if (readOnly || notes.length === 0) return;
     const note = notes[currentPage];
     if (!note) return;
     const ok = window.confirm('Diese Seite wirklich löschen?');
     if (!ok) return;
     try {
-      await CharacterService.deleteNote(sessionId, playerId, note.id);
+      await CharacterService.deleteNote(sessionId, effectivePlayerId, note.id);
       const newNotes = notes.filter((n) => n.id !== note.id);
       setNotes(newNotes);
       const newIndex = Math.max(0, currentPage - 1);
       setCurrentPage(newIndex);
-      // if no pages left, create one default again
       if (newNotes.length === 0) {
-        const first = await CharacterService.createNote(sessionId, playerId);
+        const first = await CharacterService.createNote(sessionId, effectivePlayerId);
         setNotes([first]);
         setCurrentPage(0);
       }
@@ -119,19 +130,25 @@ const CharacterSheet = ({ sessionData }) => {
 
   const viewerUrl = fileUrl ? `${fileUrl}#toolbar=0&navpanes=0&scrollbar=0&zoom=page-width` : null;
 
+  if (readOnly && !effectivePlayerId) {
+    return (
+      <div className="text-amber-300 text-sm">Bitte einen Spieler im Bereich "Aktive Spieler" auswählen, um dessen Charakterbogen anzusehen.</div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* PDF Viewer read-only with dynamic fit (page-width) */}
       <Card className="bg-gradient-to-b from-amber-100/95 to-amber-50/90 border-2 border-amber-400">
         <CardHeader>
           <CardTitle className="text-amber-900 text-lg flex items-center gap-2">
-            <FileText className="w-5 h-5" /> Charakterbogen
+            <FileText className="w-5 h-5" /> Charakterbogen {readOnly && viewAsPlayerName ? `– ${viewAsPlayerName}` : ''}
           </CardTitle>
         </CardHeader>
         <CardContent>
           {!viewerUrl ? (
             <div className="text-amber-700 text-sm">
-              <p>Kein Charakterbogen gefunden. Bitte beim Spielleiter hinterlegen lassen.</p>
+              <p>Kein Charakterbogen gefunden.</p>
             </div>
           ) : (
             <div className="relative w-full max-w-[860px] mx-auto h-[75vh] rounded overflow-hidden bg-white">
@@ -152,25 +169,27 @@ const CharacterSheet = ({ sessionData }) => {
             <ChevronRight className="w-4 h-4" />
           </Button>
         </div>
-        <div className="flex items-center gap-2">
-          <Button onClick={handleAddPage} className="bg-amber-700 hover:bg-amber-800 text-white text-sm">
-            <Plus className="w-4 h-4 mr-1" /> Seite hinzufügen
-          </Button>
-          <Button onClick={handleDeleteCurrent} disabled={totalPages === 0} variant="outline" className="border-red-400 text-red-300 hover:bg-red-900/20 h-8 px-3 text-xs">
-            <Trash2 className="w-4 h-4 mr-1" /> Seite löschen
-          </Button>
-        </div>
+        {!readOnly && (
+          <div className="flex items-center gap-2">
+            <Button onClick={handleAddPage} className="bg-amber-700 hover:bg-amber-800 text-white text-sm">
+              <Plus className="w-4 h-4 mr-1" /> Seite hinzufügen
+            </Button>
+            <Button onClick={handleDeleteCurrent} disabled={totalPages === 0} variant="outline" className="border-red-400 text-red-300 hover:bg-red-900/20 h-8 px-3 text-xs">
+              <Trash2 className="w-4 h-4 mr-1" /> Seite löschen
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Current page */}
       {currentNote ? (
-        <ParchmentPage value={currentNote.content} onChange={(val) => handleChangeNote(currentNote.id, val)} />
+        <ParchmentPage value={currentNote.content} onChange={(val) => handleChangeNote(currentNote.id, val)} readOnly={readOnly} />
       ) : (
         <div className="text-amber-300 text-sm">Keine Seiten vorhanden.</div>
       )}
 
       <div className="text-right text-xs text-amber-300 opacity-70">
-        {saving ? 'Speichere...' : 'Automatisch gespeichert'}
+        {readOnly ? 'Nur Leserechte' : (saving ? 'Speichere...' : 'Automatisch gespeichert')}
       </div>
     </div>
   );

@@ -22,7 +22,8 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const [history, setHistory] = useState([]);
   const [isRolling, setIsRolling] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
-  const [activeTab, setActiveTab] = useState('logbook'); // default to logbook
+  const [activeTab, setActiveTab] = useState('logbook');
+  const [dmViewPlayer, setDmViewPlayer] = useState(null); // {id, ingameName}
 
   const loadHistory = async () => {
     if (!sessionData?.sessionId) return;
@@ -42,9 +43,8 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
     try {
       const latestResult = await DiceService.getLatestResult(sessionData.sessionId);
       setCurrentResult(latestResult);
-      console.log('📋 Latest result loaded from backend:', latestResult);
     } catch (error) {
-      console.error('Error loading latest result:', error);
+      // no toast here
     }
   };
 
@@ -64,76 +64,27 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
             try {
               await loadHistory();
               await loadCurrentResult();
-            } catch (error) {
-              console.error('❌ Error updating interface via SSE:', error);
-            }
+            } catch {}
           } else if (eventData.type === 'user_joined') {
             if (sessionData?.backendSession) {
               try {
                 const updatedSession = await SessionService.getSession(sessionData.sessionId);
-                setSessionData((prev) => ({
-                  ...prev,
-                  backendSession: updatedSession,
-                  _userJoinedTimestamp: Date.now(),
-                }));
-              } catch (error) {
-                console.error('❌ Error updating active users:', error);
-              }
+                setSessionData(prev => ({ ...prev, backendSession: updatedSession, _userJoinedTimestamp: Date.now() }));
+              } catch {}
             }
-          } else if (eventData.type === 'logbook_update') {
-            // no-op here, Logbook component handles fetching when opened
           }
         },
-        (error) => {
-          console.error('SSE connection error:', error);
-        }
+        () => {}
       );
-
-      window.diceRollerCleanup = () => {
-        if (eventSource) eventSource.close();
-      };
+      window.diceRollerCleanup = () => { if (eventSource) eventSource.close(); };
     }
-
-    return () => {
-      if (eventSource) eventSource.close();
-    };
+    return () => { if (eventSource) eventSource.close(); };
   }, [sessionData?.sessionId]);
 
-  // Dice chip render helper with warm parchment palette
-  const renderDiceResult = (value, isIgnored, key = null) => {
-    const baseClasses = 'inline-flex items-center justify-center min-w-[2rem] h-8 px-2 rounded border-2 font-bold text-sm';
-    const colorClasses = isIgnored
-      ? 'bg-stone-300 border-stone-500 text-stone-700 opacity-60'
-      : 'bg-amber-100 border-amber-400 text-amber-900';
-    return (
-      <span key={key} className={`${baseClasses} ${colorClasses}`}>
-        {value}
-      </span>
-    );
-  };
-
-  const handleRollDice = async () => {
-    if (isRolling) return;
-    setIsRolling(true);
-    try {
-      const config = {
-        numD6,
-        isPreferred,
-        isDisadvantaged,
-        isDesperate,
-        isExhausted,
-        rolledBy: sessionData?.role === 'dm' ? 'Dungeonmaster' : sessionData?.playerName || 'Unbekannt',
-      };
-      const result = await DiceService.rollDice(config, sessionData?.sessionId);
-      toast({
-        title: 'Gewürfelt!',
-        description: `Endergebnis: ${result.total}${result.isCritical ? ' (Kritischer Treffer!)' : ''}`,
-      });
-    } catch (error) {
-      toast({ title: 'Fehler beim Würfeln', description: error.message, variant: 'destructive' });
-    } finally {
-      setIsRolling(false);
-    }
+  const handleSelectPlayerForDM = (player) => {
+    if (sessionData?.role !== 'dm') return;
+    setDmViewPlayer(player); // {id, ingameName}
+    setActiveTab('character');
   };
 
   return (
@@ -145,10 +96,17 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
           <h1 className="text-3xl font-bold text-amber-200 mb-2 font-serif drop-shadow-lg">
             {sessionData?.partyName || 'Der Eine Ring - Würfeltool'}
           </h1>
+          {sessionData?.role === 'dm' && dmViewPlayer && (
+            <div className="text-amber-300 text-sm">Anzeigen: {dmViewPlayer.ingameName}</div>
+          )}
         </div>
 
-        {/* Active Users Display */}
-        <ActiveUsers sessionData={sessionData} backendSession={sessionData?.backendSession} />
+        {/* Active Users Display with DM selection */}
+        <ActiveUsers 
+          sessionData={sessionData} 
+          backendSession={sessionData?.backendSession}
+          onSelectPlayer={handleSelectPlayerForDM}
+        />
 
         {/* Tab Navigation */}
         <div className="mb-6">
@@ -164,27 +122,32 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               <ScrollText className="w-4 h-4" />
               Logbuch
             </button>
-            {sessionData?.role === 'player' && (
-              <button
-                onClick={() => setActiveTab('character')}
-                className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
-                  activeTab === 'character'
-                    ? 'text-amber-200 border-b-2 border-amber-400 bg-amber-900/30'
-                    : 'text-amber-300 hover:text-amber-200 hover:bg-amber-900/20'
-                }`}
-              >
-                <Users className="w-4 h-4" />
-                Charakterbogen
-              </button>
-            )}
+            <button
+              onClick={() => setActiveTab('character')}
+              className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
+                activeTab === 'character'
+                  ? 'text-amber-200 border-b-2 border-amber-400 bg-amber-900/30'
+                  : 'text-amber-300 hover:text-amber-200 hover:bg-amber-900/20'
+              }`}
+            >
+              <Users className="w-4 h-4" />
+              Charakterbogen
+            </button>
           </div>
         </div>
 
         {/* Tab Content */}
         <div className="flex-1 overflow-y-auto">
-          {activeTab === 'logbook' && <Logbook sessionData={sessionData} />}
-          {activeTab === 'character' && sessionData?.role === 'player' && (
-            <CharacterSheet sessionData={sessionData} />
+          {activeTab === 'logbook' && (
+            <Logbook sessionData={sessionData} />
+          )}
+          {activeTab === 'character' && (
+            <CharacterSheet 
+              sessionData={sessionData} 
+              readOnly={sessionData?.role === 'dm'}
+              viewAsPlayerId={sessionData?.role === 'dm' ? dmViewPlayer?.id : undefined}
+              viewAsPlayerName={sessionData?.role === 'dm' ? dmViewPlayer?.ingameName : undefined}
+            />
           )}
         </div>
       </div>
@@ -199,92 +162,38 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
           <CardContent className="space-y-4">
             <div>
               <Label htmlFor="numD6" className="text-amber-800">Anzahl W6 (Fähigkeitswürfel)</Label>
-              <Input
-                id="numD6"
-                type="number"
-                min="1"
-                max="6"
-                value={numD6}
-                onChange={(e) => setNumD6(parseInt(e.target.value) || 2)}
-                className="bg-white border-amber-300 focus:border-amber-500 text-black"
-              />
+              <Input id="numD6" type="number" min="1" max="6" value={numD6} onChange={(e) => setNumD6(parseInt(e.target.value) || 2)} className="bg-white border-amber-300 focus:border-amber-500 text-black" />
             </div>
-
             <Separator className="bg-amber-300" />
-
             <div className="space-y-3">
               <h3 className="text-amber-800 font-semibold">Würfelbedingungen</h3>
-
               <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  id="preferred"
-                  checked={isPreferred}
-                  onChange={(e) => {
-                    setIsPreferred(e.target.checked);
-                    if (e.target.checked) setIsDisadvantaged(false);
-                  }}
-                  className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500"
-                />
+                <input type="checkbox" id="preferred" checked={isPreferred} onChange={(e) => { setIsPreferred(e.target.checked); if (e.target.checked) setIsDisadvantaged(false); }} className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500" />
                 <Label htmlFor="preferred" className="text-amber-800 flex items-center gap-2">
-                  <Zap className="w-4 h-4 text-green-600" />
-                  Bevorzugt (2 W12, besserer zählt)
+                  <Zap className="w-4 h-4 text-green-600" /> Bevorzugt (2 W12, besserer zählt)
                 </Label>
               </div>
-
               <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  id="disadvantaged"
-                  checked={isDisadvantaged}
-                  onChange={(e) => {
-                    setIsDisadvantaged(e.target.checked);
-                    if (e.target.checked) setIsPreferred(false);
-                  }}
-                  className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500"
-                />
+                <input type="checkbox" id="disadvantaged" checked={isDisadvantaged} onChange={(e) => { setIsDisadvantaged(e.target.checked); if (e.target.checked) setIsPreferred(false); }} className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500" />
                 <Label htmlFor="disadvantaged" className="text-amber-800 flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-orange-600" />
-                  Benachteiligt (2 W12, schlechterer zählt)
+                  <Shield className="w-4 h-4 text-orange-600" /> Benachteiligt (2 W12, schlechterer zählt)
                 </Label>
               </div>
-
               <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  id="desperate"
-                  checked={isDesperate}
-                  onChange={(e) => setIsDesperate(e.target.checked)}
-                  className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500"
-                />
+                <input type="checkbox" id="desperate" checked={isDesperate} onChange={(e) => setIsDesperate(e.target.checked)} className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500" />
                 <Label htmlFor="desperate" className="text-amber-800 flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-red-600" />
-                  Verzweifelt (6 = kritischer Fehler)
+                  <AlertTriangle className="w-4 h-4 text-red-600" /> Verzweifelt (6 = kritischer Fehler)
                 </Label>
               </div>
-
               <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  id="exhausted"
-                  checked={isExhausted}
-                  onChange={(e) => setIsExhausted(e.target.checked)}
-                  className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500"
-                />
+                <input type="checkbox" id="exhausted" checked={isExhausted} onChange={(e) => setIsExhausted(e.target.checked)} className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500" />
                 <Label htmlFor="exhausted" className="text-amber-800 flex items-center gap-2">
-                  <Target className="w-4 h-4 text-gray-600" />
-                  Erschöpft (1,2,3 ignoriert bei W6)
+                  <Target className="w-4 h-4 text-gray-600" /> Erschöpft (1,2,3 ignoriert bei W6)
                 </Label>
               </div>
             </div>
-
-            <Button
-              onClick={handleRollDice}
-              disabled={isRolling}
-              className="w-full bg-red-700 hover:bg-red-800 text-white font-bold py-3 text-lg"
-            >
-              {isRolling ? 'Würfelt...' : 'Würfeln'}
-            </Button>
+            <Button onClick={async () => {
+              if (isRolling) return; setIsRolling(true); try { const config = { numD6, isPreferred, isDisadvantaged, isDesperate, isExhausted, rolledBy: sessionData?.role === 'dm' ? 'Dungeonmaster' : (sessionData?.playerName || 'Unbekannt') }; const result = await DiceService.rollDice(config, sessionData?.sessionId); toast({ title: 'Gewürfelt!', description: `Endergebnis: ${result.total}${result.isCritical ? ' (Kritischer Treffer!)' : ''}` }); } catch (e) { toast({ title: 'Fehler beim Würfeln', description: e.message, variant: 'destructive' }); } finally { setIsRolling(false); } }} disabled={isRolling} className="w-full bg-red-700 hover:bg-red-800 text-white font-bold py-3 text-lg">{isRolling ? 'Würfelt...' : 'Würfeln'}</Button>
           </CardContent>
         </Card>
 
@@ -296,44 +205,9 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
             </CardHeader>
             <CardContent>
               <div className="text-left mb-4">
-                <div className="text-5xl font-bold text-amber-900 mb-2">
-                  {currentResult.total}
-                </div>
-                <div className="text-sm text-amber-700 mb-2">
-                  Qualitätsstufe: {currentResult.qualityLevel}
-                </div>
-                <div className="text-xs text-amber-600">
-                  {currentResult.rolledBy}
-                </div>
-              </div>
-
-              {/* W12 Results */}
-              <div className="mb-4">
-                <h3 className="text-sm font-semibold text-amber-800 mb-2">Heldenwürfel (W12)</h3>
-                <div className="flex gap-2 justify-start">
-                  {currentResult.w12Rolls.map((roll, idx) => {
-                    let isIgnored = false;
-                    if (currentResult.w12Ignored && currentResult.w12Ignored.length > 0) {
-                      if (currentResult.w12Rolls.length === 2 && currentResult.w12Rolls[0] === currentResult.w12Rolls[1]) {
-                        isIgnored = idx === 1;
-                      } else {
-                        isIgnored = currentResult.w12Ignored.includes(roll);
-                      }
-                    }
-                    return renderDiceResult(roll, isIgnored, `w12-${idx}`);
-                  })}
-                </div>
-              </div>
-
-              {/* W6 Results */}
-              <div>
-                <h3 className="text-sm font-semibold text-amber-800 mb-2">Fähigkeitswürfel (W6)</h3>
-                <div className="flex gap-2 justify-start flex-wrap">
-                  {currentResult.d6Rolls.map((roll, idx) => {
-                    const isIgnored = currentResult.d6Ignored && currentResult.d6Ignored.includes(roll);
-                    return renderDiceResult(roll, isIgnored, `d6-${idx}`);
-                  })}
-                </div>
+                <div className="text-5xl font-bold text-amber-900 mb-2">{currentResult.total}</div>
+                <div className="text-sm text-amber-700 mb-2">Qualitätsstufe: {currentResult.qualityLevel}</div>
+                <div className="text-xs text-amber-600">{currentResult.rolledBy}</div>
               </div>
             </CardContent>
           </Card>
@@ -358,10 +232,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                       <span className="text-amber-800 font-semibold">{result.rolledBy}</span>
                       <span className="text-2xl font-bold text-amber-900">{result.total}</span>
                     </div>
-                    <div className="text-xs text-amber-600">
-                      Qualität: {result.qualityLevel}
-                      {result.isCritical && <span className="ml-2 text-red-600 font-bold">Kritisch!</span>}
-                    </div>
+                    <div className="text-xs text-amber-600">Qualität: {result.qualityLevel}{result.isCritical && <span className="ml-2 text-red-600 font-bold">Kritisch!</span>}</div>
                   </div>
                 ))}
               </div>
@@ -376,7 +247,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
         </Card>
       </div>
 
-      {/* Bottom-left marker for role */}
+      {/* Bottom-left role marker */}
       <div className="fixed left-4 bottom-4 text-xs font-semibold text-amber-200 bg-amber-900/40 border border-amber-600/40 rounded px-2 py-1">
         {sessionData?.role === 'dm' ? 'DM Dicetool' : 'S Dicetool'}
       </div>
