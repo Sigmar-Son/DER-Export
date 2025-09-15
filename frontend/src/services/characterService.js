@@ -1,4 +1,3 @@
-import axios from 'axios';
 import { http, apiUrl } from './apiClient';
 
 export class CharacterService {
@@ -26,6 +25,22 @@ export class CharacterService {
     const res = await http.post(`/character/sheets/${sessionId}/${playerId}`, form, {
       headers: { 'Content-Type': 'multipart/form-data' }
     });
+    return res.data;
+  }
+
+  // Notes (Parchment pages)
+  static async getNotes(sessionId, playerId) {
+    const res = await http.get(`/character/notes/${sessionId}/${playerId}`);
+    return res.data;
+  }
+
+  static async createNote(sessionId, playerId) {
+    const res = await http.post(`/character/notes/${sessionId}/${playerId}`);
+    return res.data;
+  }
+
+  static async updateNote(sessionId, playerId, noteId, content) {
+    const res = await http.put(`/character/notes/${sessionId}/${playerId}/${noteId}`, { content });
     return res.data;
   }
 }

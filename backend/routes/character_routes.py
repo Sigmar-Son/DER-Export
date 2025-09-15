@@ -3,9 +3,10 @@ from fastapi.responses import FileResponse
 from pathlib import Path
 import shutil
 import os
-from typing import Dict
+from typing import Dict, List
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 from models.session import Session
+from datetime import datetime, timezone
 
 UPLOAD_DIR = Path(__file__).resolve().parent.parent / 'uploads' / 'character'
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
@@ -91,7 +92,6 @@ async def replace_character_sheet(session_id: str, player_id: str, file: UploadF
     if profile_path:
         target_path = Path(profile_path)
     else:
-        # Create a default path if none is set yet
         from services.character_service import sanitize_filename
         safe = sanitize_filename(profile.get('ingameName', 'Charakter'))
         session_dir = UPLOAD_DIR / session_id
@@ -110,3 +110,68 @@ async def replace_character_sheet(session_id: str, player_id: str, file: UploadF
         return {"message": "Charakterbogen aktualisiert", "path": str(target_path)}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Fehler beim Speichern: {str(e)}")
+
+# =========================
+# Notes (Parchment pages)
+# =========================
+
+@router.get("/notes/{session_id}/{player_id}", response_model=List[Dict])
+async def get_notes(session_id: str, player_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Return all parchment note pages for the player profile."""
+    session_data = await db.sessions.find_one({"id": session_id})
+    if not session_data:
+        raise HTTPException(status_code=404, detail="Session nicht gefunden")
+    profile = resolve_profile(session_data, player_id)
+    if not profile or profile.get('role') != 'player':
+        raise HTTPException(status_code=404, detail="Profil nicht gefunden oder keine Spielerrolle")
+
+    notes = await db.character_notes.find({"sessionId": session_id, "playerId": player_id}).sort("createdAt", 1).to_list(length=None)
+    for n in notes:
+        n.pop('_id', None)
+    return notes
+
+@router.post("/notes/{session_id}/{player_id}", response_model=Dict)
+async def create_note(session_id: str, player_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Create a new blank parchment page for the player."""
+    session_data = await db.sessions.find_one({"id": session_id})
+    if not session_data:
+        raise HTTPException(status_code=404, detail="Session nicht gefunden")
+    profile = resolve_profile(session_data, player_id)
+    if not profile or profile.get('role') != 'player':
+        raise HTTPException(status_code=404, detail="Profil nicht gefunden oder keine Spielerrolle")
+
+    from uuid import uuid4
+    now = datetime.now(timezone.utc).isoformat()
+    note = {
+        "id": str(uuid4()),
+        "sessionId": session_id,
+        "playerId": player_id,
+        "content": "",
+        "createdAt": now,
+        "updatedAt": now,
+    }
+    await db.character_notes.insert_one(note)
+    note.pop('_id', None)
+    return note
+
+@router.put("/notes/{session_id}/{player_id}/{note_id}", response_model=Dict)
+async def update_note(session_id: str, player_id: str, note_id: str, payload: Dict, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Update the content of a parchment page (autosave)."""
+    session_data = await db.sessions.find_one({"id": session_id})
+    if not session_data:
+        raise HTTPException(status_code=404, detail="Session nicht gefunden")
+    profile = resolve_profile(session_data, player_id)
+    if not profile or profile.get('role') != 'player':
+        raise HTTPException(status_code=404, detail="Profil nicht gefunden oder keine Spielerrolle")
+
+    content = payload.get('content', '')
+    now = datetime.now(timezone.utc).isoformat()
+    result = await db.character_notes.find_one_and_update(
+        {"id": note_id, "sessionId": session_id, "playerId": player_id},
+        {"$set": {"content": content, "updatedAt": now}},
+        return_document=True
+    )
+    if not result:
+        raise HTTPException(status_code=404, detail="Notiz nicht gefunden")
+    result.pop('_id', None)
+    return result
