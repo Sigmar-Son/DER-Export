@@ -10,6 +10,7 @@ class UserProfile(BaseModel):
     realName: Optional[str] = None  # Optional für DM, Required für Player
     culture: Optional[str] = None   # Nur für Player
     gender: Optional[str] = None    # Nur für Player  
+    characterSheetPath: Optional[str] = None  # Pfad zur individuellen PDF
     createdAt: datetime = Field(default_factory=datetime.utcnow)
 
 class UserProfileCreate(BaseModel):
