@@ -175,3 +175,47 @@ async def update_note(session_id: str, player_id: str, note_id: str, payload: Di
         raise HTTPException(status_code=404, detail="Notiz nicht gefunden")
     result.pop('_id', None)
     return result
+
+@router.delete("/notes/{session_id}/{player_id}/{note_id}", response_model=Dict)
+async def delete_note(session_id: str, player_id: str, note_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Delete a parchment page belonging to the player."""
+    session_data = await db.sessions.find_one({"id": session_id})
+    if not session_data:
+        raise HTTPException(status_code=404, detail="Session nicht gefunden")
+    profile = resolve_profile(session_data, player_id)
+    if not profile or profile.get('role') != 'player':
+        raise HTTPException(status_code=404, detail="Profil nicht gefunden oder keine Spielerrolle")
+
+    result = await db.character_notes.delete_one({"id": note_id, "sessionId": session_id, "playerId": player_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Notiz nicht gefunden")
+    return {"deleted": True, "id": note_id}
+
+# =========================
+# Notes settings (custom parchment background)
+# =========================
+
+@router.get("/notes-settings/{session_id}/{player_id}", response_model=Dict)
+async def get_notes_settings(session_id: str, player_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    doc = await db.character_notes_settings.find_one({"sessionId": session_id, "playerId": player_id})
+    if doc:
+        doc.pop('_id', None)
+        return doc
+    return {"sessionId": session_id, "playerId": player_id, "parchmentBackgroundUrl": ""}
+
+@router.put("/notes-settings/{session_id}/{player_id}", response_model=Dict)
+async def update_notes_settings(session_id: str, player_id: str, payload: Dict, db: AsyncIOMotorDatabase = Depends(get_database)):
+    url = payload.get('parchmentBackgroundUrl', '')
+    now = datetime.now(timezone.utc).isoformat()
+    doc = {
+        "sessionId": session_id,
+        "playerId": player_id,
+        "parchmentBackgroundUrl": url,
+        "updatedAt": now,
+    }
+    await db.character_notes_settings.update_one(
+        {"sessionId": session_id, "playerId": player_id},
+        {"$set": doc},
+        upsert=True
+    )
+    return doc

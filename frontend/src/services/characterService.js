@@ -43,4 +43,20 @@ export class CharacterService {
     const res = await http.put(`/character/notes/${sessionId}/${playerId}/${noteId}`, { content });
     return res.data;
   }
+
+  static async deleteNote(sessionId, playerId, noteId) {
+    const res = await http.delete(`/character/notes/${sessionId}/${playerId}/${noteId}`);
+    return res.data;
+  }
+
+  // Notes settings
+  static async getNotesSettings(sessionId, playerId) {
+    const res = await http.get(`/character/notes-settings/${sessionId}/${playerId}`);
+    return res.data;
+  }
+
+  static async updateNotesSettings(sessionId, playerId, settings) {
+    const res = await http.put(`/character/notes-settings/${sessionId}/${playerId}`, settings);
+    return res.data;
+  }
 }
