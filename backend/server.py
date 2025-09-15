@@ -69,6 +69,8 @@ api_router.include_router(session_router)
 # Include logbook routes
 api_router.include_router(logbook_router)
 
+# Character routes included above
+
 # Include character routes
 api_router.include_router(character_router)
 
