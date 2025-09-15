@@ -42,9 +42,12 @@ const NewDMSessionManager = ({ onNavigate }) => {
       return;
     }
 
+    const password = window.prompt('Bitte das Session-Passwort eingeben (Standard: Mellon):', 'Mellon');
+    if (password === null) return; // Abbruch
+
     setDeletingSessionId(sessionId);
     try {
-      await SessionService.deleteSession(sessionId, '');
+      await SessionService.deleteSession(sessionId, password);
       toast({
         title: 'Session gelöscht',
         description: `"${partyName}" wurde erfolgreich gelöscht.`,
