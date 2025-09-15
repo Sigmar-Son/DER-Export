@@ -1697,6 +1697,171 @@ class DiceTestSuite:
         except Exception as e:
             self.log_test("Character Sheet Replacement", False, f"Error: {str(e)}")
     
+    def test_character_sheet_e2e_integration(self):
+        """E2E test for character sheet integration as specified in review request"""
+        try:
+            print("\n" + "=" * 60)
+            print("RUNNING CHARACTER SHEET E2E INTEGRATION TEST")
+            print("=" * 60)
+            
+            # Step 1: Upload provided base PDF via POST /api/character/base
+            print("Step 1: Uploading base PDF...")
+            pdf_url = "https://customer-assets.emergentagent.com/job_dereinering/artifacts/rop8qg1j_Charakterbogen%20%28ausf%C3%BCllbar%29.pdf"
+            pdf_response = requests.get(pdf_url, timeout=30)
+            
+            if pdf_response.status_code != 200:
+                self.log_test("E2E Step 1 - Base PDF Upload", False, f"Failed to download PDF: HTTP {pdf_response.status_code}")
+                return
+            
+            files = {'file': ('Charakterbogen.pdf', pdf_response.content, 'application/pdf')}
+            upload_response = requests.post(f"{BACKEND_URL}/character/base", files=files, timeout=30)
+            
+            if upload_response.status_code != 200:
+                self.log_test("E2E Step 1 - Base PDF Upload", False, f"Upload failed: HTTP {upload_response.status_code}: {upload_response.text}")
+                return
+            
+            upload_data = upload_response.json()
+            if "message" not in upload_data or "path" not in upload_data:
+                self.log_test("E2E Step 1 - Base PDF Upload", False, f"Invalid response: {upload_data}")
+                return
+            
+            self.log_test("E2E Step 1 - Base PDF Upload", True, f"Base PDF uploaded: {upload_data['message']}")
+            
+            # Step 2: Create a new session via POST /api/sessions/
+            print("Step 2: Creating new session...")
+            session_data = {
+                "partyName": "Gefährten von Bruchtal",
+                "dmName": "Elrond",
+                "password": "mellon"
+            }
+            
+            session_response = requests.post(f"{BACKEND_URL}/sessions/", json=session_data, timeout=10)
+            
+            if session_response.status_code != 200:
+                self.log_test("E2E Step 2 - Session Creation", False, f"Session creation failed: HTTP {session_response.status_code}: {session_response.text}")
+                return
+            
+            session = session_response.json()
+            if "id" not in session:
+                self.log_test("E2E Step 2 - Session Creation", False, f"No session ID in response: {session}")
+                return
+            
+            session_id = session["id"]
+            self.log_test("E2E Step 2 - Session Creation", True, f"Session created: {session_id} - {session_data['partyName']}")
+            
+            # Step 3: Add a player profile via POST /api/sessions/{session_id}/profiles
+            print("Step 3: Adding player profile...")
+            player_data = {
+                "role": "player",
+                "ingameName": "Aragorn",
+                "realName": "",
+                "culture": "Dúnedain",
+                "gender": "m"
+            }
+            
+            profile_response = requests.post(f"{BACKEND_URL}/sessions/{session_id}/profiles", 
+                                           json=player_data, timeout=10)
+            
+            if profile_response.status_code != 200:
+                self.log_test("E2E Step 3 - Player Profile Creation", False, f"Profile creation failed: HTTP {profile_response.status_code}: {profile_response.text}")
+                return
+            
+            profile = profile_response.json()
+            if "id" not in profile:
+                self.log_test("E2E Step 3 - Player Profile Creation", False, f"No profile ID in response: {profile}")
+                return
+            
+            player_id = profile["id"]
+            
+            # Verify characterSheetPath is set
+            if "characterSheetPath" not in profile or not profile["characterSheetPath"]:
+                self.log_test("E2E Step 3 - Character Sheet Auto-Copy", False, "characterSheetPath not set in profile")
+                return
+            
+            # Verify file naming pattern
+            expected_pattern = "Aragorn_Charakterbogen.pdf"
+            if expected_pattern not in profile["characterSheetPath"]:
+                self.log_test("E2E Step 3 - Character Sheet Auto-Copy", False, f"Unexpected path pattern: {profile['characterSheetPath']}")
+                return
+            
+            self.log_test("E2E Step 3 - Player Profile Creation", True, f"Player profile created: {player_id} - {player_data['ingameName']}")
+            self.log_test("E2E Step 3 - Character Sheet Auto-Copy", True, f"Character sheet auto-copied: {profile['characterSheetPath']}")
+            
+            # Step 4: Verify character sheet endpoints
+            print("Step 4: Verifying character sheet endpoints...")
+            
+            # 4a: GET /api/character/sheets/{session_id}/{player_id} returns fileEndpoint
+            meta_response = requests.get(f"{BACKEND_URL}/character/sheets/{session_id}/{player_id}", timeout=10)
+            
+            if meta_response.status_code != 200:
+                self.log_test("E2E Step 4a - Character Sheet Metadata", False, f"Metadata request failed: HTTP {meta_response.status_code}: {meta_response.text}")
+                return
+            
+            meta_data = meta_response.json()
+            required_fields = ["sessionId", "playerId", "exists", "fileEndpoint"]
+            missing_fields = [field for field in required_fields if field not in meta_data]
+            
+            if missing_fields:
+                self.log_test("E2E Step 4a - Character Sheet Metadata", False, f"Missing fields: {missing_fields}")
+                return
+            
+            if meta_data["sessionId"] != session_id:
+                self.log_test("E2E Step 4a - Character Sheet Metadata", False, f"Session ID mismatch: expected {session_id}, got {meta_data['sessionId']}")
+                return
+            
+            if meta_data["playerId"] != player_id:
+                self.log_test("E2E Step 4a - Character Sheet Metadata", False, f"Player ID mismatch: expected {player_id}, got {meta_data['playerId']}")
+                return
+            
+            if meta_data["exists"] != "true":
+                self.log_test("E2E Step 4a - Character Sheet Metadata", False, f"exists should be 'true', got {meta_data['exists']}")
+                return
+            
+            expected_endpoint = f"/api/character/sheets/{session_id}/{player_id}/file"
+            if meta_data["fileEndpoint"] != expected_endpoint:
+                self.log_test("E2E Step 4a - Character Sheet Metadata", False, f"Wrong fileEndpoint: expected {expected_endpoint}, got {meta_data['fileEndpoint']}")
+                return
+            
+            self.log_test("E2E Step 4a - Character Sheet Metadata", True, f"Metadata endpoint working: fileEndpoint = {meta_data['fileEndpoint']}")
+            
+            # 4b: GET /api/character/sheets/{session_id}/{player_id}/file streams PDF
+            file_response = requests.get(f"{BACKEND_URL}/character/sheets/{session_id}/{player_id}/file", timeout=10)
+            
+            if file_response.status_code != 200:
+                self.log_test("E2E Step 4b - Character Sheet File Streaming", False, f"File streaming failed: HTTP {file_response.status_code}: {file_response.text}")
+                return
+            
+            # Verify content-type is application/pdf
+            content_type = file_response.headers.get('content-type', '')
+            if 'application/pdf' not in content_type:
+                self.log_test("E2E Step 4b - Character Sheet File Streaming", False, f"Wrong content type: expected application/pdf, got {content_type}")
+                return
+            
+            # Verify PDF content
+            content = file_response.content
+            if not content.startswith(b'%PDF'):
+                self.log_test("E2E Step 4b - Character Sheet File Streaming", False, "Response is not a valid PDF")
+                return
+            
+            content_size = len(content)
+            self.log_test("E2E Step 4b - Character Sheet File Streaming", True, f"PDF streaming working: {content_size} bytes, content-type: {content_type}")
+            
+            # Store for cleanup
+            self.e2e_session_id = session_id
+            self.e2e_session_password = "mellon"
+            
+            print("\n✅ E2E CHARACTER SHEET INTEGRATION TEST COMPLETED SUCCESSFULLY")
+            print("All steps passed:")
+            print("1. ✅ Base PDF uploaded via POST /api/character/base")
+            print("2. ✅ Session created via POST /api/sessions/")
+            print("3. ✅ Player profile added via POST /api/sessions/{session_id}/profiles")
+            print("4. ✅ Character sheet auto-copied to backend/uploads/character/{session_id}/Aragorn_Charakterbogen.pdf")
+            print("5. ✅ GET /api/character/sheets/{session_id}/{player_id} returns fileEndpoint")
+            print("6. ✅ GET /api/character/sheets/{session_id}/{player_id}/file streams PDF (application/pdf)")
+            
+        except Exception as e:
+            self.log_test("Character Sheet E2E Integration", False, f"Error: {str(e)}")
+
     def test_cleanup_existing_sessions(self):
         """Clean up existing sessions before testing"""
         try:
