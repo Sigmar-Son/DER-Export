@@ -643,6 +643,8 @@ frontend:
 agent_communication:
     - agent: "main"
       message: "Prepare to upload provided base PDF, create a new session, add a player profile, and verify sheet auto-copy and frontend rendering."
+    - agent: "testing"
+      message: "✅ CHARACTER SHEET PDF MANAGEMENT TESTING COMPLETE: All 6 character sheet PDF tests passed (100% success rate). Character Sheet PDF system fully verified: (1) Base PDF Upload - successfully uploaded provided PDF from public URL via POST /api/character/base with proper validation, (2) Auto-copy functionality - base.pdf automatically copied to session-specific directory when adding player profile with correct naming pattern (Aragorn_Charakterbogen.pdf), (3) Character sheet streaming - GET metadata and file endpoints working correctly with proper PDF content-type and valid PDF streaming (1.59MB), (4) Character sheet replacement - POST endpoint working for replace/save workflow with immediate availability, (5) Session cleanup - cleaned up 6 existing sessions for testing, (6) End-to-end workflow - complete character sheet lifecycle working from upload to streaming to replacement. All backend character sheet functionality is production-ready."
 
       message: "Refactored frontend services to use REACT_APP_BACKEND_URL exclusively. Expect this to fix preview failures for session load/create. Please run frontend tests focusing DM1 (list/delete) and DM2 (create)."
     - agent: "testing"
