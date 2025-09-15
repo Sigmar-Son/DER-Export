@@ -1910,7 +1910,10 @@ class DiceTestSuite:
         # Clean up existing sessions first
         self.test_cleanup_existing_sessions()
         
-        # Run PDF management tests in order
+        # Run the specific E2E test as requested in review
+        self.test_character_sheet_e2e_integration()
+        
+        # Run other PDF management tests in order
         self.test_character_base_pdf_upload()
         self.test_character_sheet_auto_copy()
         self.test_character_sheet_streaming()
