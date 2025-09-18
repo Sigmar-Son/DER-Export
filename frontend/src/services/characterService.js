@@ -10,6 +10,21 @@ export class CharacterService {
     return res.data;
   }
 
+  static async setBaseByUrl(url) {
+    const res = await http.post('/character/base/by-url', { url });
+    return res.data;
+  }
+
+  static async importMapping(url) {
+    const res = await http.post('/character/mapping/import', { url });
+    return res.data;
+  }
+
+  static async getMapping() {
+    const res = await http.get('/character/mapping');
+    return res.data;
+  }
+
   static async getSheetMeta(sessionId, playerId) {
     const res = await http.get(`/character/sheets/${sessionId}/${playerId}`);
     return res.data;
@@ -46,17 +61,6 @@ export class CharacterService {
 
   static async deleteNote(sessionId, playerId, noteId) {
     const res = await http.delete(`/character/notes/${sessionId}/${playerId}/${noteId}`);
-    return res.data;
-  }
-
-  // Notes settings
-  static async getNotesSettings(sessionId, playerId) {
-    const res = await http.get(`/character/notes-settings/${sessionId}/${playerId}`);
-    return res.data;
-  }
-
-  static async updateNotesSettings(sessionId, playerId, settings) {
-    const res = await http.put(`/character/notes-settings/${sessionId}/${playerId}`, settings);
     return res.data;
   }
 }

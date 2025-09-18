@@ -4,7 +4,7 @@ import { Button } from './ui/button';
 import { FileText, Plus, Trash2, ChevronLeft, ChevronRight, Edit3, Save, X } from 'lucide-react';
 import { CharacterService } from '../services/characterService';
 import { toast } from '../hooks/use-toast';
-import { loadPdfArrayBuffer, readAcroFormFields, writeAcroFormFields } from '../services/pdfFormService';
+import { loadPdfArrayBuffer, writeOverlayToBlank } from '../services/pdfFormService';
 
 const ParchmentPage = ({ value, onChange, readOnly }) => (
   <div className="rounded-lg border border-amber-400 bg-amber-50 p-3">
@@ -24,9 +24,8 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
   const [currentPage, setCurrentPage] = useState(0);
   const [saving, setSaving] = useState(false);
   const [editMode, setEditMode] = useState(false);
-  const [fields, setFields] = useState([]); // [{name,type,value}]
+  const [mapping, setMapping] = useState([]);
   const [fieldValues, setFieldValues] = useState({});
-  const [loadingFields, setLoadingFields] = useState(false);
 
   const sessionId = sessionData?.sessionId;
   const basePlayerId = sessionData?.playerId;
@@ -62,16 +61,32 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
     }
   };
 
+  const loadMapping = async () => {
+    try {
+      const m = await CharacterService.getMapping();
+      setMapping(m.mapping || []);
+      // initialize field values empty
+      const vals = {};
+      for (const entry of m.mapping || []) {
+        vals[entry.name] = '';
+      }
+      setFieldValues(vals);
+    } catch (e) {
+      setMapping([]);
+    }
+  };
+
   useEffect(() => {
     setFileUrl(null);
     setNotes([]);
     setCurrentPage(0);
     setEditMode(false);
-    setFields([]);
+    setMapping([]);
     setFieldValues({});
     if (effectivePlayerId) {
       loadMeta();
       loadNotes();
+      loadMapping();
     }
   }, [sessionId, effectivePlayerId, readOnly]);
 
@@ -140,27 +155,15 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
 
   const startEdit = async () => {
     if (readOnly || !fileUrl) return;
-    try {
-      setLoadingFields(true);
-      const buf = await loadPdfArrayBuffer(fileUrl);
-      const fieldList = await readAcroFormFields(buf);
-      // Build map
-      const values = {};
-      for (const f of fieldList) values[f.name] = f.value;
-      setFields(fieldList.filter(f => f.type === 'text'));
-      setFieldValues(values);
-      setEditMode(true);
-    } catch (e) {
-      toast({ title: 'Fehler', description: 'Felder konnten nicht geladen werden.', variant: 'destructive' });
-    } finally {
-      setLoadingFields(false);
+    if (!mapping || mapping.length === 0) {
+      toast({ title: 'Hinweis', description: 'Kein Feld-Mapping vorhanden. Bitte Formular-Mapping importieren.', variant: 'destructive' });
+      return;
     }
+    setEditMode(true);
   };
 
   const cancelEdit = () => {
     setEditMode(false);
-    setFields([]);
-    setFieldValues({});
   };
 
   const savePdf = async () => {
@@ -168,7 +171,7 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
     try {
       setSaving(true);
       const buf = await loadPdfArrayBuffer(fileUrl);
-      const editedBlob = await writeAcroFormFields(buf, fieldValues);
+      const editedBlob = await writeOverlayToBlank(buf, mapping, fieldValues);
       const editedFile = new File([editedBlob], 'charakterbogen.pdf', { type: 'application/pdf' });
       await CharacterService.replaceSheet(sessionId, effectivePlayerId, editedFile);
       await loadMeta();
@@ -205,7 +208,7 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
           {!readOnly && viewerUrl && (
             <div className="flex items-center gap-2 mt-3">
               {!editMode ? (
-                <Button onClick={startEdit} disabled={loadingFields} className="bg-amber-700 hover:bg-amber-800 text-white text-sm">
+                <Button onClick={startEdit} className="bg-amber-700 hover:bg-amber-800 text-white text-sm">
                   <Edit3 className="w-4 h-4 mr-1" /> Bearbeiten
                 </Button>
               ) : (
@@ -223,26 +226,36 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
         </CardContent>
       </Card>
 
-      {/* Field editor (text fields only) */}
+      {/* Simple editor list (as interim solution until full overlay UI) */}
       {editMode && !readOnly && (
         <Card className="bg-amber-50/90 border-2 border-amber-400">
           <CardHeader>
             <CardTitle className="text-amber-900 text-base">Felder bearbeiten</CardTitle>
           </CardHeader>
           <CardContent>
-            {fields.length === 0 ? (
-              <div className="text-amber-700 text-sm">Keine Textfelder erkannt.</div>
+            {mapping.length === 0 ? (
+              <div className="text-amber-700 text-sm">Kein Mapping geladen.</div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-96 overflow-auto pr-1">
-                {fields.map((f) => (
-                  <div key={f.name} className="flex flex-col">
-                    <label className="text-xs text-amber-800 mb-1 break-all">{f.name}</label>
+                {mapping.filter(m => m.type === 'text').map((m) => (
+                  <div key={m.name} className="flex flex-col">
+                    <label className="text-xs text-amber-800 mb-1 break-all">{m.name}</label>
                     <input
                       type="text"
-                      value={fieldValues[f.name] ?? ''}
-                      onChange={(e) => setFieldValues((prev) => ({ ...prev, [f.name]: e.target.value }))}
+                      value={fieldValues[m.name] ?? ''}
+                      onChange={(e) => setFieldValues((prev) => ({ ...prev, [m.name]: e.target.value }))}
                       className="px-2 py-1 border border-amber-300 rounded bg-white text-stone-900"
                     />
+                  </div>
+                ))}
+                {mapping.filter(m => m.type !== 'text').map((m) => (
+                  <div key={m.name} className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={!!fieldValues[m.name]}
+                      onChange={(e) => setFieldValues((prev) => ({ ...prev, [m.name]: e.target.checked }))}
+                    />
+                    <span className="text-xs text-amber-800 break-all">{m.name} ({m.type})</span>
                   </div>
                 ))}
               </div>
