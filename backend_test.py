@@ -2164,6 +2164,277 @@ class DiceTestSuite:
         
         return failed_tests == 0
 
+    def test_character_sheet_overlay_workflow(self):
+        """Test the complete Character Sheet overlay workflow as specified in review request"""
+        print("\n" + "=" * 60)
+        print("CHARACTER SHEET OVERLAY WORKFLOW TEST")
+        print("=" * 60)
+        
+        workflow_results = []
+        
+        # Step 1: Set Blanco base PDF by URL
+        try:
+            base_url_payload = {
+                "url": "https://customer-assets.emergentagent.com/job_dereinering/artifacts/q5ocx2z1_Charakterbogen.pdf"
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/character/base/by-url", 
+                                   json=base_url_payload, timeout=30)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if "message" in data and "path" in data:
+                    workflow_results.append("✅ Step 1: Base PDF set successfully")
+                    self.log_test("Workflow Step 1 - Set Base PDF", True, 
+                                f"Base PDF set from URL: {data['message']}")
+                else:
+                    workflow_results.append("❌ Step 1: Invalid response structure")
+                    self.log_test("Workflow Step 1 - Set Base PDF", False, 
+                                f"Invalid response: {data}")
+                    return
+            else:
+                workflow_results.append("❌ Step 1: Failed to set base PDF")
+                self.log_test("Workflow Step 1 - Set Base PDF", False, 
+                            f"HTTP {response.status_code}: {response.text}")
+                return
+                
+        except Exception as e:
+            workflow_results.append("❌ Step 1: Exception occurred")
+            self.log_test("Workflow Step 1 - Set Base PDF", False, f"Error: {str(e)}")
+            return
+        
+        # Step 2: Import field mapping from fillable PDF
+        try:
+            mapping_payload = {
+                "url": "https://customer-assets.emergentagent.com/job_dereinering/artifacts/7hffjr8m_Charakterbogen%20%28ausf%C3%BCllbar%29.pdf"
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/character/mapping/import", 
+                                   json=mapping_payload, timeout=30)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if "imported" in data and isinstance(data["imported"], int):
+                    workflow_results.append(f"✅ Step 2: Mapping imported ({data['imported']} fields)")
+                    self.log_test("Workflow Step 2 - Import Mapping", True, 
+                                f"Imported {data['imported']} field mappings")
+                else:
+                    workflow_results.append("❌ Step 2: Invalid mapping response")
+                    self.log_test("Workflow Step 2 - Import Mapping", False, 
+                                f"Invalid response: {data}")
+                    return
+            else:
+                workflow_results.append("❌ Step 2: Failed to import mapping")
+                self.log_test("Workflow Step 2 - Import Mapping", False, 
+                            f"HTTP {response.status_code}: {response.text}")
+                return
+                
+        except Exception as e:
+            workflow_results.append("❌ Step 2: Exception occurred")
+            self.log_test("Workflow Step 2 - Import Mapping", False, f"Error: {str(e)}")
+            return
+        
+        # Step 2b: Verify mapping was stored
+        try:
+            response = requests.get(f"{BACKEND_URL}/character/mapping", timeout=10)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if "mapping" in data and isinstance(data["mapping"], list) and len(data["mapping"]) > 0:
+                    workflow_results.append(f"✅ Step 2b: Mapping verification successful ({len(data['mapping'])} fields)")
+                    self.log_test("Workflow Step 2b - Verify Mapping", True, 
+                                f"Mapping contains {len(data['mapping'])} fields")
+                else:
+                    workflow_results.append("❌ Step 2b: Empty mapping array")
+                    self.log_test("Workflow Step 2b - Verify Mapping", False, 
+                                f"Mapping is empty or invalid: {data}")
+                    return
+            else:
+                workflow_results.append("❌ Step 2b: Failed to retrieve mapping")
+                self.log_test("Workflow Step 2b - Verify Mapping", False, 
+                            f"HTTP {response.status_code}: {response.text}")
+                return
+                
+        except Exception as e:
+            workflow_results.append("❌ Step 2b: Exception occurred")
+            self.log_test("Workflow Step 2b - Verify Mapping", False, f"Error: {str(e)}")
+            return
+        
+        # Step 3: Ensure single test session exists
+        session_id = None
+        try:
+            # Check existing sessions
+            response = requests.get(f"{BACKEND_URL}/sessions/", timeout=10)
+            
+            if response.status_code == 200:
+                sessions = response.json()
+                
+                # Look for existing test session
+                test_session = None
+                for session in sessions:
+                    if (session.get("partyName") == "Testsession" and 
+                        session.get("dmName") == "Dungeonmaster"):
+                        test_session = session
+                        break
+                
+                if test_session:
+                    session_id = test_session["id"]
+                    workflow_results.append("✅ Step 3: Found existing test session")
+                    self.log_test("Workflow Step 3 - Test Session", True, 
+                                f"Reusing existing session: {session_id}")
+                else:
+                    # Create new test session
+                    session_data = {
+                        "partyName": "Testsession",
+                        "dmName": "Dungeonmaster", 
+                        "password": "Mellon"
+                    }
+                    
+                    create_response = requests.post(f"{BACKEND_URL}/sessions/", 
+                                                  json=session_data, timeout=10)
+                    
+                    if create_response.status_code == 200:
+                        session_data = create_response.json()
+                        session_id = session_data["id"]
+                        workflow_results.append("✅ Step 3: Created new test session")
+                        self.log_test("Workflow Step 3 - Test Session", True, 
+                                    f"Created new session: {session_id}")
+                    else:
+                        workflow_results.append("❌ Step 3: Failed to create session")
+                        self.log_test("Workflow Step 3 - Test Session", False, 
+                                    f"HTTP {create_response.status_code}: {create_response.text}")
+                        return
+            else:
+                workflow_results.append("❌ Step 3: Failed to retrieve sessions")
+                self.log_test("Workflow Step 3 - Test Session", False, 
+                            f"HTTP {response.status_code}: {response.text}")
+                return
+                
+        except Exception as e:
+            workflow_results.append("❌ Step 3: Exception occurred")
+            self.log_test("Workflow Step 3 - Test Session", False, f"Error: {str(e)}")
+            return
+        
+        # Step 4: Create player profile to trigger auto-copy
+        player_id = None
+        try:
+            player_profile = {
+                "role": "player",
+                "ingameName": "Aragorn",
+                "realName": "",
+                "culture": "Dúnedain",
+                "gender": "m"
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/sessions/{session_id}/profiles", 
+                                   json=player_profile, timeout=10)
+            
+            if response.status_code == 200:
+                profile_data = response.json()
+                
+                # Validate response includes profile id and characterSheetPath
+                if ("id" in profile_data and "characterSheetPath" in profile_data and 
+                    profile_data["characterSheetPath"]):
+                    player_id = profile_data["id"]
+                    workflow_results.append("✅ Step 4: Player profile created with auto-copy")
+                    self.log_test("Workflow Step 4 - Create Player Profile", True, 
+                                f"Profile created: {player_id}, Sheet path: {profile_data['characterSheetPath']}")
+                else:
+                    workflow_results.append("❌ Step 4: Profile missing required fields")
+                    self.log_test("Workflow Step 4 - Create Player Profile", False, 
+                                f"Missing id or characterSheetPath: {profile_data}")
+                    return
+            else:
+                workflow_results.append("❌ Step 4: Failed to create player profile")
+                self.log_test("Workflow Step 4 - Create Player Profile", False, 
+                            f"HTTP {response.status_code}: {response.text}")
+                return
+                
+        except Exception as e:
+            workflow_results.append("❌ Step 4: Exception occurred")
+            self.log_test("Workflow Step 4 - Create Player Profile", False, f"Error: {str(e)}")
+            return
+        
+        # Step 5a: Verify character sheet streaming metadata
+        try:
+            response = requests.get(f"{BACKEND_URL}/character/sheets/{session_id}/{player_id}", 
+                                  timeout=10)
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                if ("fileEndpoint" in data and data["fileEndpoint"] and 
+                    data.get("exists") == "true"):
+                    workflow_results.append("✅ Step 5a: Character sheet metadata valid")
+                    self.log_test("Workflow Step 5a - Sheet Metadata", True, 
+                                f"Metadata valid: {data['fileEndpoint']}")
+                else:
+                    workflow_results.append("❌ Step 5a: Invalid metadata response")
+                    self.log_test("Workflow Step 5a - Sheet Metadata", False, 
+                                f"Invalid metadata: {data}")
+                    return
+            else:
+                workflow_results.append("❌ Step 5a: Failed to get sheet metadata")
+                self.log_test("Workflow Step 5a - Sheet Metadata", False, 
+                            f"HTTP {response.status_code}: {response.text}")
+                return
+                
+        except Exception as e:
+            workflow_results.append("❌ Step 5a: Exception occurred")
+            self.log_test("Workflow Step 5a - Sheet Metadata", False, f"Error: {str(e)}")
+            return
+        
+        # Step 5b: Verify character sheet file streaming
+        try:
+            response = requests.get(f"{BACKEND_URL}/character/sheets/{session_id}/{player_id}/file", 
+                                  timeout=10)
+            
+            if response.status_code == 200:
+                # Check content type
+                content_type = response.headers.get('content-type', '')
+                if 'application/pdf' in content_type:
+                    # Check content length
+                    content_length = len(response.content)
+                    if content_length > 1000:  # Should be a substantial PDF
+                        workflow_results.append(f"✅ Step 5b: PDF streaming successful ({content_length} bytes)")
+                        self.log_test("Workflow Step 5b - PDF Streaming", True, 
+                                    f"PDF streamed: {content_length} bytes, content-type: {content_type}")
+                    else:
+                        workflow_results.append("❌ Step 5b: PDF content too small")
+                        self.log_test("Workflow Step 5b - PDF Streaming", False, 
+                                    f"Content too small: {content_length} bytes")
+                        return
+                else:
+                    workflow_results.append("❌ Step 5b: Wrong content type")
+                    self.log_test("Workflow Step 5b - PDF Streaming", False, 
+                                f"Wrong content-type: {content_type}")
+                    return
+            else:
+                workflow_results.append("❌ Step 5b: Failed to stream PDF")
+                self.log_test("Workflow Step 5b - PDF Streaming", False, 
+                            f"HTTP {response.status_code}: {response.text}")
+                return
+                
+        except Exception as e:
+            workflow_results.append("❌ Step 5b: Exception occurred")
+            self.log_test("Workflow Step 5b - PDF Streaming", False, f"Error: {str(e)}")
+            return
+        
+        # Print workflow summary
+        print("\n" + "=" * 60)
+        print("CHARACTER SHEET OVERLAY WORKFLOW SUMMARY")
+        print("=" * 60)
+        for result in workflow_results:
+            print(result)
+        
+        # Overall workflow test result
+        all_passed = all("✅" in result for result in workflow_results)
+        self.log_test("Character Sheet Overlay Workflow - Complete", all_passed, 
+                    f"All {len(workflow_results)} steps completed successfully" if all_passed 
+                    else "Some steps failed - see individual step results")
+        
+        print("=" * 60)
+
     def run_all_tests(self):
         """Run all test suites"""
         print("=" * 60)
