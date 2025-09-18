@@ -1895,9 +1895,19 @@ class DiceTestSuite:
                     self.log_test("Character Diagnose AcroForm", False, f"fieldNames should be list, got {type(data['fieldNames'])}")
                     return
                 
-                # Validate field count matches field names length
-                if data["fieldCount"] != len(data["fieldNames"]):
-                    self.log_test("Character Diagnose AcroForm", False, f"fieldCount ({data['fieldCount']}) doesn't match fieldNames length ({len(data['fieldNames'])})")
+                # Validate field count vs field names length (fieldNames is limited to first 100)
+                if data["fieldCount"] < len(data["fieldNames"]):
+                    self.log_test("Character Diagnose AcroForm", False, f"fieldCount ({data['fieldCount']}) should be >= fieldNames length ({len(data['fieldNames'])})")
+                    return
+                
+                # If there are more than 100 fields, fieldNames should be exactly 100
+                if data["fieldCount"] > 100 and len(data["fieldNames"]) != 100:
+                    self.log_test("Character Diagnose AcroForm", False, f"When fieldCount > 100, fieldNames should be exactly 100, got {len(data['fieldNames'])}")
+                    return
+                
+                # If there are <= 100 fields, fieldNames should match fieldCount
+                if data["fieldCount"] <= 100 and data["fieldCount"] != len(data["fieldNames"]):
+                    self.log_test("Character Diagnose AcroForm", False, f"When fieldCount <= 100, fieldCount ({data['fieldCount']}) should match fieldNames length ({len(data['fieldNames'])})")
                     return
                 
                 # Validate that if hasAcroForm is True, there should be fields
