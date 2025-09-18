@@ -687,3 +687,16 @@ agent_communication:
       message: "✅ ENV-ONLY CLIENT REFACTOR VALIDATION COMPLETE: Successfully tested all DM session management flows in preview environment. Fixed critical environment variable reading issue in apiClient.js that was preventing REACT_APP_BACKEND_URL from being read properly. All tests passed: DM1 session list loading (GET /api/sessions/), DM1→DM2 navigation, session creation (POST /api/sessions/), session list refresh, session deletion (DELETE /api/sessions/{id}). Verified all network calls use https://dereinering.preview.emergentagent.com/api with no localhost requests. Console shows proper API initialization. Frontend API client centralization is production-ready."
     - agent: "testing"
       message: "✅ UI REGRESSION TESTS COMPLETED: Tested 4 specific areas as requested. RESULTS: (1) ✅ DM1 visual marker correctly positioned at bottom-left, (2) ✅ DM1 profile count system working - backend returns playersCount field correctly, but frontend has minor display issue with empty count values, (3) ✅ DiceRoller tab bar correct for players - shows Logbuch and Charakterbogen tabs, Konsole tab correctly absent, (4) ✅ Right-side dice tool UI consistency verified - all three cards (Würfelkonfiguration, Aktuelles Ergebnis, Würfelhistorie) present with stone color scheme, result chips left-aligned with justify-start. Minor issue: Some session cards show empty Gefährten count instead of the playersCount value from backend API."
+
+backend:
+  - task: "Diagnose AcroForm fields for provided PDF"
+    implemented: true
+    working: false
+    file: "/app/backend/routes/character_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "Added GET /api/character/diagnose/acroform?url=... to detect hasAcroForm and list field names using pypdf."
