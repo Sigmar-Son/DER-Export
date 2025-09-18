@@ -1862,6 +1862,80 @@ class DiceTestSuite:
         except Exception as e:
             self.log_test("Character Sheet E2E Integration", False, f"Error: {str(e)}")
 
+    def test_character_diagnose_acroform(self):
+        """Test GET /api/character/diagnose/acroform endpoint with provided PDF URL"""
+        try:
+            # Use the specific PDF URL from the review request
+            pdf_url = "https://customer-assets.emergentagent.com/job_dereinering/artifacts/89h6bdiq_Charakterbogen%20%28ausf%C3%BCllbar%29.pdf"
+            
+            response = requests.get(f"{BACKEND_URL}/character/diagnose/acroform", 
+                                  params={"url": pdf_url}, timeout=30)
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Validate response structure
+                required_fields = ["hasAcroForm", "fieldCount", "fieldNames"]
+                missing_fields = [field for field in required_fields if field not in data]
+                
+                if missing_fields:
+                    self.log_test("Character Diagnose AcroForm", False, f"Missing fields: {missing_fields}")
+                    return
+                
+                # Validate data types
+                if not isinstance(data["hasAcroForm"], bool):
+                    self.log_test("Character Diagnose AcroForm", False, f"hasAcroForm should be bool, got {type(data['hasAcroForm'])}")
+                    return
+                
+                if not isinstance(data["fieldCount"], int):
+                    self.log_test("Character Diagnose AcroForm", False, f"fieldCount should be int, got {type(data['fieldCount'])}")
+                    return
+                
+                if not isinstance(data["fieldNames"], list):
+                    self.log_test("Character Diagnose AcroForm", False, f"fieldNames should be list, got {type(data['fieldNames'])}")
+                    return
+                
+                # Validate field count matches field names length
+                if data["fieldCount"] != len(data["fieldNames"]):
+                    self.log_test("Character Diagnose AcroForm", False, f"fieldCount ({data['fieldCount']}) doesn't match fieldNames length ({len(data['fieldNames'])})")
+                    return
+                
+                # Validate that if hasAcroForm is True, there should be fields
+                if data["hasAcroForm"] and data["fieldCount"] == 0:
+                    self.log_test("Character Diagnose AcroForm", False, "hasAcroForm is True but fieldCount is 0")
+                    return
+                
+                # Validate that if hasAcroForm is False, there should be no fields
+                if not data["hasAcroForm"] and data["fieldCount"] > 0:
+                    self.log_test("Character Diagnose AcroForm", False, "hasAcroForm is False but fieldCount > 0")
+                    return
+                
+                # Validate field names are limited to first 100 (as per endpoint spec)
+                if len(data["fieldNames"]) > 100:
+                    self.log_test("Character Diagnose AcroForm", False, f"fieldNames should be limited to 100, got {len(data['fieldNames'])}")
+                    return
+                
+                # Log detailed results
+                acroform_status = "✅ Has AcroForm fields" if data["hasAcroForm"] else "❌ No AcroForm fields"
+                field_summary = f"Found {data['fieldCount']} fields"
+                if data["fieldCount"] > 0:
+                    field_preview = data["fieldNames"][:5]  # Show first 5 field names
+                    field_summary += f", first few: {field_preview}"
+                    if data["fieldCount"] > 5:
+                        field_summary += f" (and {data['fieldCount'] - 5} more)"
+                
+                self.log_test("Character Diagnose AcroForm", True, 
+                            f"{acroform_status}. {field_summary}")
+                
+                # Store results for summary
+                self.acroform_results = data
+                
+            else:
+                self.log_test("Character Diagnose AcroForm", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Character Diagnose AcroForm", False, f"Error: {str(e)}")
+
     def test_cleanup_existing_sessions(self):
         """Clean up existing sessions before testing"""
         try:
