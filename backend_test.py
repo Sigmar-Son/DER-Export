@@ -2446,6 +2446,9 @@ class DiceTestSuite:
             print("\n❌ API connectivity failed. Cannot proceed with other tests.")
             return
         
+        # Run Character Sheet Overlay Workflow Test (as requested in review)
+        self.test_character_sheet_overlay_workflow()
+        
         # Run Session and Profile Management tests (new functionality)
         self.run_session_tests()
         
