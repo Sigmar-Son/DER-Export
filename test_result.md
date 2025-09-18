@@ -377,8 +377,8 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Character Sheet E2E Integration fully tested and working"
-    - "All backend systems operational - 51 tests passing"
+    - "Character Diagnose AcroForm endpoint tested and working"
+    - "All backend systems operational - 52 tests passing"
   stuck_tasks: []
   test_all: true
   test_priority: "high_first"
