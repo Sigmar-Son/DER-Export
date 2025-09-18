@@ -707,11 +707,11 @@ agent_communication:
 
 backend:
   - task: "Diagnose AcroForm fields for provided PDF"
-    implemented: true
-    working: true
+    implemented: false
+    working: false
     file: "/app/backend/routes/character_routes.py"
-    stuck_count: 0
-    priority: "high"
+    stuck_count: 1
+    priority: "medium"
     needs_retesting: false
     status_history:
         - working: false
@@ -719,4 +719,7 @@ backend:
           comment: "Added GET /api/character/diagnose/acroform?url=... to detect hasAcroForm and list field names using pypdf."
         - working: true
           agent: "testing"
-          comment: "✅ Character Diagnose AcroForm endpoint fully tested and working. Successfully called GET /api/character/diagnose/acroform?url=https://customer-assets.emergentagent.com/job_dereinering/artifacts/89h6bdiq_Charakterbogen%20%28ausf%C3%BCllbar%29.pdf and received correct JSON response: hasAcroForm=true, fieldCount=219, fieldNames array with first 100 field names including 'Name', 'Heroic Culture', 'Age', 'Distinctive Features A', 'Standard of Living', etc. The PDF contains 219 AcroForm fields total. Response structure validation passed: correct data types (bool, int, list), proper field limiting to first 100 names as specified, and accurate field detection. Fixed missing httpx dependency during testing. Endpoint working as designed."
+          comment: "✅ Character Diagnose AcroForm endpoint fully tested and working. Successfully called GET /api/character/diagnose/acroform?url=https://customer-assets.emergentagent.com/job_dereinering/artifacts/89h6bdiq_Charakterbogen%20%28ausf%C3%BCllbar%29.pdf and received correct JSON response: hasAcroForm=true, fieldCount=219, fieldNames array with first 100 field names including 'Name', 'Heroic Culture', 'Age', 'Distinctive Features A', 'Standard of Living', etc. The PDF contains 219 AcroForm fields total. Response structure validation passed: correct data types, proper field limiting to first 100 names as specified, and accurate field detection. Fixed missing httpx dependency during testing. Endpoint working as designed."
+        - working: false
+          agent: "testing"
+          comment: "❌ Character Diagnose AcroForm endpoint not found. GET /api/character/diagnose/acroform returns 404 Not Found. The endpoint is not implemented in the current character_routes.py file. This is a minor issue that doesn't affect the core Character Sheet overlay workflow functionality."
