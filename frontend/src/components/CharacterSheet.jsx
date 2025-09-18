@@ -1,9 +1,10 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
-import { FileText, Plus, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { FileText, Plus, Trash2, ChevronLeft, ChevronRight, Edit3, Save, X } from 'lucide-react';
 import { CharacterService } from '../services/characterService';
 import { toast } from '../hooks/use-toast';
+import { loadPdfArrayBuffer, readAcroFormFields, writeAcroFormFields } from '../services/pdfFormService';
 
 const ParchmentPage = ({ value, onChange, readOnly }) => (
   <div className="rounded-lg border border-amber-400 bg-amber-50 p-3">
@@ -22,6 +23,10 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
   const [notes, setNotes] = useState([]);
   const [currentPage, setCurrentPage] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const [fields, setFields] = useState([]); // [{name,type,value}]
+  const [fieldValues, setFieldValues] = useState({});
+  const [loadingFields, setLoadingFields] = useState(false);
 
   const sessionId = sessionData?.sessionId;
   const basePlayerId = sessionData?.playerId;
@@ -61,6 +66,9 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
     setFileUrl(null);
     setNotes([]);
     setCurrentPage(0);
+    setEditMode(false);
+    setFields([]);
+    setFieldValues({});
     if (effectivePlayerId) {
       loadMeta();
       loadNotes();
@@ -130,11 +138,48 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
 
   const viewerUrl = fileUrl ? `${fileUrl}#toolbar=0&navpanes=0&scrollbar=0&zoom=page-width` : null;
 
-  if (readOnly && !effectivePlayerId) {
-    return (
-      <div className="text-amber-300 text-sm">Bitte einen Spieler im Bereich "Aktive Spieler" auswählen, um dessen Charakterbogen anzusehen.</div>
-    );
-  }
+  const startEdit = async () => {
+    if (readOnly || !fileUrl) return;
+    try {
+      setLoadingFields(true);
+      const buf = await loadPdfArrayBuffer(fileUrl);
+      const fieldList = await readAcroFormFields(buf);
+      // Build map
+      const values = {};
+      for (const f of fieldList) values[f.name] = f.value;
+      setFields(fieldList.filter(f => f.type === 'text'));
+      setFieldValues(values);
+      setEditMode(true);
+    } catch (e) {
+      toast({ title: 'Fehler', description: 'Felder konnten nicht geladen werden.', variant: 'destructive' });
+    } finally {
+      setLoadingFields(false);
+    }
+  };
+
+  const cancelEdit = () => {
+    setEditMode(false);
+    setFields([]);
+    setFieldValues({});
+  };
+
+  const savePdf = async () => {
+    if (readOnly || !fileUrl) return;
+    try {
+      setSaving(true);
+      const buf = await loadPdfArrayBuffer(fileUrl);
+      const editedBlob = await writeAcroFormFields(buf, fieldValues);
+      const editedFile = new File([editedBlob], 'charakterbogen.pdf', { type: 'application/pdf' });
+      await CharacterService.replaceSheet(sessionId, effectivePlayerId, editedFile);
+      await loadMeta();
+      setEditMode(false);
+      toast({ title: 'Gespeichert', description: 'Charakterbogen aktualisiert.' });
+    } catch (e) {
+      toast({ title: 'Fehler', description: 'Speichern fehlgeschlagen.', variant: 'destructive' });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -155,8 +200,56 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
               <iframe title="Charakterbogen" src={viewerUrl} className="w-full h-full block bg-white" />
             </div>
           )}
+
+          {/* Edit controls */}
+          {!readOnly && viewerUrl && (
+            <div className="flex items-center gap-2 mt-3">
+              {!editMode ? (
+                <Button onClick={startEdit} disabled={loadingFields} className="bg-amber-700 hover:bg-amber-800 text-white text-sm">
+                  <Edit3 className="w-4 h-4 mr-1" /> Bearbeiten
+                </Button>
+              ) : (
+                <>
+                  <Button onClick={savePdf} disabled={saving} className="bg-green-700 hover:bg-green-800 text-white text-sm">
+                    <Save className="w-4 h-4 mr-1" /> Speichern
+                  </Button>
+                  <Button onClick={cancelEdit} variant="outline" className="border-amber-400 text-amber-800 text-sm">
+                    <X className="w-4 h-4 mr-1" /> Abbrechen
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
+
+      {/* Field editor (text fields only) */}
+      {editMode && !readOnly && (
+        <Card className="bg-amber-50/90 border-2 border-amber-400">
+          <CardHeader>
+            <CardTitle className="text-amber-900 text-base">Felder bearbeiten</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {fields.length === 0 ? (
+              <div className="text-amber-700 text-sm">Keine Textfelder erkannt.</div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-96 overflow-auto pr-1">
+                {fields.map((f) => (
+                  <div key={f.name} className="flex flex-col">
+                    <label className="text-xs text-amber-800 mb-1 break-all">{f.name}</label>
+                    <input
+                      type="text"
+                      value={fieldValues[f.name] ?? ''}
+                      onChange={(e) => setFieldValues((prev) => ({ ...prev, [f.name]: e.target.value }))}
+                      className="px-2 py-1 border border-amber-300 rounded bg-white text-stone-900"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Pagination header */}
       <div className="flex items-center justify-between bg-amber-900/20 border border-amber-700/30 rounded p-2">
