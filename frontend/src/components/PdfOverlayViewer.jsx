@@ -4,7 +4,7 @@ import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/build/pdf';
 // Use local module worker via import.meta.url to avoid CDN/runtime issues
 GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 
-// Renders a PDF to canvas and overlays HTML inputs at field rects
+// Renders a PDF to canvas and overlays HTML inputs at field rects without re-rendering canvas on input
 // Props:
 // - fileUrl: string
 // - mapping: [{name, type, pageIndex, rect:[x1,y1,x2,y2]}]
@@ -15,26 +15,32 @@ GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', i
 // - renderMode: 'preview' | 'full' (preview renders only first page for speed)
 export default function PdfOverlayViewer({ fileUrl, mapping = [], values = {}, onChange, readOnly = false, maxWidth = 860, renderMode = 'preview' }) {
   const containerRef = useRef(null);
+  const overlaysRef = useRef(new Map()); // name -> element
+  const scaleRef = useRef(1);
+  const viewportHeightRef = useRef(0);
   const [isRendering, setIsRendering] = useState(false);
 
+  // Effect 1: Render canvases when fileUrl or renderMode changes (not on values)
   useEffect(() => {
     let cancelled = false;
-    async function render() {
+    async function renderPdf() {
       if (!fileUrl || !containerRef.current) return;
       const container = containerRef.current;
       container.innerHTML = '';
+      overlaysRef.current.clear();
       setIsRendering(true);
       try {
         const loadingTask = getDocument({ url: fileUrl });
         const pdf = await loadingTask.promise;
-
         const pageCount = renderMode === 'full' ? pdf.numPages : Math.min(1, pdf.numPages);
 
         for (let i = 1; i <= pageCount; i++) {
           const page = await pdf.getPage(i);
           const viewport = page.getViewport({ scale: 1 });
-          const scale = Math.min(maxWidth / viewport.width, 1.5); // limit scaling up
+          const scale = Math.min(maxWidth / viewport.width, 1.5);
           const scaled = page.getViewport({ scale });
+          scaleRef.current = scale;
+          viewportHeightRef.current = viewport.height;
 
           const wrapper = document.createElement('div');
           wrapper.style.position = 'relative';
@@ -56,70 +62,6 @@ export default function PdfOverlayViewer({ fileUrl, mapping = [], values = {}, o
 
           const ctx = canvas.getContext('2d');
           await page.render({ canvasContext: ctx, viewport: scaled }).promise;
-
-          // Overlay fields for this page
-          const pageFields = mapping.filter(m => m.pageIndex === (i - 1));
-          for (const f of pageFields) {
-            const [x1, y1, x2, y2] = f.rect;
-            const w = (x2 - x1) * scale;
-            const h = (y2 - y1) * scale;
-            const left = x1 * scale;
-            const top = (viewport.height - y2) * scale; // invert Y
-
-            if (f.type === 'text') {
-              const input = document.createElement('input');
-              input.type = 'text';
-              input.value = values[f.name] ?? '';
-              input.readOnly = !!readOnly;
-              input.style.position = 'absolute';
-              input.style.left = `${left}px`;
-              input.style.top = `${top}px`;
-              input.style.width = `${w}px`;
-              input.style.height = `${h}px`;
-              input.style.background = 'transparent';
-              input.style.border = readOnly ? '1px solid rgba(0,0,0,0.05)' : '1px solid rgba(184,134,11,0.6)';
-              input.style.color = '#111827';
-              input.style.padding = '2px 4px';
-              input.style.fontSize = `${Math.max(10, Math.min(14, h * 0.5))}px`;
-              input.style.fontWeight = '600';
-              input.style.borderRadius = '3px';
-              input.style.outline = 'none';
-              input.style.boxSizing = 'border-box';
-              input.addEventListener('input', (e) => onChange && onChange(f.name, e.target.value));
-              wrapper.appendChild(input);
-            } else {
-              // checkbox or radio: render clickable dot
-              const dot = document.createElement('div');
-              dot.style.position = 'absolute';
-              dot.style.left = `${left}px`;
-              dot.style.top = `${top}px`;
-              dot.style.width = `${w}px`;
-              dot.style.height = `${h}px`;
-              dot.style.display = 'flex';
-              dot.style.alignItems = 'center';
-              dot.style.justifyContent = 'center';
-              dot.style.cursor = readOnly ? 'default' : 'pointer';
-
-              const inner = document.createElement('div');
-              const size = Math.min(w, h) * 0.6;
-              inner.style.width = `${size}px`;
-              inner.style.height = `${size}px`;
-              inner.style.borderRadius = '9999px';
-              inner.style.border = '2px solid rgba(184,134,11,0.6)';
-              inner.style.background = values[f.name] ? 'rgba(184,134,11,0.95)' : 'transparent';
-
-              if (!readOnly) {
-                dot.addEventListener('click', () => {
-                  const next = !values[f.name];
-                  onChange && onChange(f.name, next);
-                  inner.style.background = next ? 'rgba(184,134,11,0.95)' : 'transparent';
-                });
-              }
-
-              dot.appendChild(inner);
-              wrapper.appendChild(dot);
-            }
-          }
         }
       } catch (e) {
         // eslint-disable-next-line no-console
@@ -128,10 +70,85 @@ export default function PdfOverlayViewer({ fileUrl, mapping = [], values = {}, o
         if (!cancelled) setIsRendering(false);
       }
     }
-    render();
-
+    renderPdf();
     return () => { cancelled = true; };
-  }, [fileUrl, mapping, values, readOnly, maxWidth, renderMode]);
+  }, [fileUrl, renderMode, maxWidth]);
+
+  // Effect 2: (Re)create overlay elements when mapping changes or after canvas render
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    // Remove old overlays
+    overlaysRef.current.forEach((el) => el.remove());
+    overlaysRef.current.clear();
+
+    const wrappers = container.querySelectorAll('div');
+    const scale = scaleRef.current;
+    const viewportH = viewportHeightRef.current;
+
+    // Group mapping by pageIndex (assuming one wrapper per page in order)
+    mapping.forEach((f) => {
+      const pageWrapper = wrappers[f.pageIndex];
+      if (!pageWrapper) return;
+
+      const [x1, y1, x2, y2] = f.rect;
+      const w = (x2 - x1) * scale;
+      const h = (y2 - y1) * scale;
+      const left = x1 * scale;
+      const top = (viewportH - y2) * scale;
+
+      if (f.type === 'text') {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = values[f.name] ?? '';
+        input.readOnly = !!readOnly;
+        Object.assign(input.style, {
+          position: 'absolute', left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${h}px`,
+          background: 'transparent', border: readOnly ? '1px solid rgba(0,0,0,0.05)' : '1px solid rgba(184,134,11,0.6)',
+          color: '#111827', padding: '2px 4px', fontSize: `${Math.max(10, Math.min(14, h * 0.5))}px`, fontWeight: '600',
+          borderRadius: '3px', outline: 'none', boxSizing: 'border-box'
+        });
+        input.addEventListener('input', (e) => onChange && onChange(f.name, e.target.value));
+        pageWrapper.appendChild(input);
+        overlaysRef.current.set(f.name, input);
+      } else {
+        const dot = document.createElement('div');
+        Object.assign(dot.style, {
+          position: 'absolute', left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${h}px`, display: 'flex',
+          alignItems: 'center', justifyContent: 'center', cursor: readOnly ? 'default' : 'pointer'
+        });
+        const inner = document.createElement('div');
+        const size = Math.min(w, h) * 0.6;
+        Object.assign(inner.style, {
+          width: `${size}px`, height: `${size}px`, borderRadius: '9999px', border: '2px solid rgba(184,134,11,0.6)',
+          background: values[f.name] ? 'rgba(184,134,11,0.95)' : 'transparent'
+        });
+        if (!readOnly) {
+          dot.addEventListener('click', () => {
+            const next = !values[f.name];
+            onChange && onChange(f.name, next);
+            inner.style.background = next ? 'rgba(184,134,11,0.95)' : 'transparent';
+          });
+        }
+        dot.appendChild(inner);
+        pageWrapper.appendChild(dot);
+        overlaysRef.current.set(f.name, inner);
+      }
+    });
+  }, [mapping, readOnly]);
+
+  // Effect 3: Update overlay values without re-rendering PDF or recreating elements
+  useEffect(() => {
+    overlaysRef.current.forEach((el, name) => {
+      const val = values[name];
+      if (el.tagName === 'INPUT') {
+        if (el.value !== (val ?? '')) el.value = val ?? '';
+      } else {
+        // inner dot element
+        el.style.background = val ? 'rgba(184,134,11,0.95)' : 'transparent';
+      }
+    });
+  }, [values]);
 
   return (
     <div>

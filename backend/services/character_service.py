@@ -17,6 +17,7 @@ def try_create_player_sheet_copy(session: Session, ingame_name: str) -> str | No
     """
     Create a copy of the base PDF for the given player using naming:
     [Ingame-Name_Charakterbogen].pdf under a session-specific directory.
+    Idempotent: if file already exists, return existing path.
     Returns the absolute file path string or None if base not present.
     """
     if not BASE_SHEET_PATH.exists():
@@ -27,7 +28,10 @@ def try_create_player_sheet_copy(session: Session, ingame_name: str) -> str | No
 
     filename = f"{sanitize_filename(ingame_name)}_Charakterbogen.pdf"
     player_path = session_dir / filename
+
     try:
+        if player_path.exists():
+            return str(player_path)
         shutil.copy2(BASE_SHEET_PATH, player_path)
         return str(player_path)
     except Exception:
