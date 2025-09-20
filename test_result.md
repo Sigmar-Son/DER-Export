@@ -691,15 +691,18 @@ frontend:
 backend:
   - task: "Character Sheet End-to-End (new Blanco base + mapping + player copy)"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/routes/character_routes.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: false
           agent: "main"
           comment: "Set new base from i3tu2i58_Charakterbogen.pdf, re-import mapping from 7hffjr8m (fillable), create session & player, verify sheet endpoints."
+        - working: true
+          agent: "testing"
+          comment: "✅ Character Sheet E2E New Blanco COMPLETE: All 6 backend steps passed successfully. (1) Set new Blanco base PDF from i3tu2i58_Charakterbogen.pdf via POST /api/character/base/by-url - Base PDF set successfully, (2) Re-imported mapping from 7hffjr8m fillable PDF via POST /api/character/mapping/import - Imported 219 field mappings, (3) Verified mapping storage via GET /api/character/mapping - 219 fields stored correctly, (4) Found existing Testsession (49207105-eb01-4680-9682-83b57a906ebb) and existing Aragorn player profile (aeb518ef-576a-4bd5-a809-e37d5f1ec273), (5) Verified character sheet metadata via GET /api/character/sheets/{session_id}/{player_id} - Returns valid fileEndpoint, (6) Verified PDF streaming via GET /api/character/sheets/{session_id}/{player_id}/file - Successfully streams 1650.39KB PDF with correct content-type application/pdf. Backend E2E workflow is production-ready."
 
 frontend:
   - task: "Overlay editor render + save (player) and read-only (DM)"
