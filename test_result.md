@@ -407,12 +407,10 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Character Sheet Frontend Overlay Integration - CRITICAL ISSUES FOUND"
-    - "Backend systems operational but frontend overlay not rendering"
+    - "Character Sheet Frontend - Missing Notes API Endpoints"
+    - "Character Sheet Edit Mode - Bearbeiten button not visible"
   stuck_tasks:
-    - "Character Sheet Frontend Component - showing loading indefinitely"
-    - "Character Sheet Service Integration - mapping not loading" 
-    - "Overlay-only Character Sheet Viewer - not rendering"
+    - "Character Sheet Frontend Component - missing edit functionality due to notes endpoints"
   test_all: false
   test_priority: "high_first"
 
