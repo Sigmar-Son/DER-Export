@@ -407,10 +407,10 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Character Sheet Frontend - Missing Notes API Endpoints"
+    - "Character Sheet Notes API Endpoints - COMPLETED"
     - "Character Sheet Edit Mode - Bearbeiten button not visible"
   stuck_tasks:
-    - "Character Sheet Frontend Component - missing edit functionality due to notes endpoints"
+    - "Character Sheet Frontend Component - missing edit functionality (notes endpoints now available)"
   test_all: false
   test_priority: "high_first"
 
