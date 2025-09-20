@@ -2631,6 +2631,12 @@ class DiceTestSuite:
         # Run Character Sheet Overlay Workflow Test (as requested in review)
         self.test_character_sheet_overlay_workflow()
         
+        # Run Character Sheet E2E with new Blanco base and mapping (as requested in review)
+        print("\n" + "=" * 60)
+        print("CHARACTER SHEET E2E NEW BLANCO TESTS")
+        print("=" * 60)
+        self.test_character_sheet_e2e_new_blanco()
+        
         # Run Session and Profile Management tests (new functionality)
         self.run_session_tests()
         
