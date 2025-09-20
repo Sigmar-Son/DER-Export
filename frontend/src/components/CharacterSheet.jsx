@@ -237,9 +237,6 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
                   <Button onClick={cancelEdit} variant="outline" className="border-amber-400 text-amber-800 text-sm">
                     <X className="w-4 h-4 mr-1" /> Abbrechen
                   </Button>
-                  <Button onClick={() => setShowManual(s => !s)} variant="outline" className="border-amber-400 text-amber-800 text-sm">
-                    <List className="w-4 h-4 mr-1" /> {showManual ? 'Manuelle Eingabe ausblenden' : 'Manuelle Eingabe anzeigen'}
-                  </Button>
                 </>
               )}
             </div>
