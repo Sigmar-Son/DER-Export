@@ -245,7 +245,7 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
       </Card>
 
       {/* Manual editor list (collapsible) */}
-      {editMode && showManual && !readOnly && (
+      {editMode && !readOnly && (
         <Card className="bg-amber-50/90 border-2 border-amber-400">
           <CardHeader>
             <CardTitle className="text-amber-900 text-base">Felder bearbeiten (Liste)</CardTitle>
