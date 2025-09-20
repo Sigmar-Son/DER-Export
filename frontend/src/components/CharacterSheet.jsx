@@ -5,8 +5,7 @@ import { FileText, Plus, Trash2, ChevronLeft, ChevronRight, Edit3, Save, X } fro
 import { CharacterService } from '../services/characterService';
 import { SessionService } from '../services/sessionService';
 import { toast } from '../hooks/use-toast';
-import { loadPdfArrayBuffer, writeOverlayToBlank } from '../services/pdfFormService';
-import PdfOverlayViewer from './PdfOverlayViewer';
+import OverlayOnlyViewer from './OverlayOnlyViewer';
 
 const ParchmentPage = ({ value, onChange, readOnly }) => (
   <div className="rounded-lg border border-amber-400 bg-amber-50 p-3">
@@ -21,13 +20,12 @@ const ParchmentPage = ({ value, onChange, readOnly }) => (
 );
 
 const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsPlayerName }) => {
-  const [fileUrl, setFileUrl] = useState(null);
   const [notes, setNotes] = useState([]);
   const [currentPage, setCurrentPage] = useState(0);
   const [saving, setSaving] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [mapping, setMapping] = useState([]);
-  const [fieldValues, setFieldValues] = useState({});
+  const [overlayValues, setOverlayValues] = useState({});
   const [resolvedPlayerId, setResolvedPlayerId] = useState(null);
 
   const sessionId = sessionData?.sessionId;
@@ -43,81 +41,64 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
     } catch {}
   };
 
-  const loadMeta = async () => {
-    if (!sessionId || !effectivePlayerId) return;
-    try {
-      const meta = await CharacterService.getSheetMeta(sessionId, effectivePlayerId);
-      if (meta?.fileEndpoint) setFileUrl(CharacterService.fileUrl(sessionId, effectivePlayerId));
-    } catch (e) {
-      setFileUrl(null);
-    }
-  };
-
-  const loadNotes = async () => {
-    if (!sessionId || !effectivePlayerId) return;
-    try {
-      const data = await CharacterService.getNotes(sessionId, effectivePlayerId);
-      if (!readOnly) {
-        if (data.length === 0) {
-          const first = await CharacterService.createNote(sessionId, effectivePlayerId);
-          setNotes([first]);
-        } else {
-          setNotes(data);
-        }
-      } else {
-        setNotes(data);
-      }
-      setCurrentPage(0);
-    } catch (e) {
-      setNotes([]);
-    }
-  };
-
   const loadMapping = async () => {
     try {
       const m = await CharacterService.getMapping();
       setMapping(m.mapping || []);
-      const vals = {};
-      for (const entry of m.mapping || []) vals[entry.name] = '';
-      setFieldValues(vals);
     } catch (e) {
       setMapping([]);
     }
   };
 
-  useEffect(() => {
-    resolvePlayerIdByName();
-  }, [sessionId, sessionData?.playerName, basePlayerId]);
+  const loadOverlay = async () => {
+    if (!sessionId || !effectivePlayerId) return;
+    try {
+      const doc = await CharacterService.getOverlay(sessionId, effectivePlayerId);
+      setOverlayValues(doc.values || {});
+    } catch (e) {
+      setOverlayValues({});
+    }
+  };
+
+  useEffect(() => { resolvePlayerIdByName(); }, [sessionId, sessionData?.playerName, basePlayerId]);
 
   useEffect(() => {
-    setFileUrl(null);
     setNotes([]);
     setCurrentPage(0);
     setEditMode(false);
-    setMapping([]);
-    setFieldValues({});
+    setOverlayValues({});
     if (effectivePlayerId) {
-      loadMeta();
-      loadNotes();
       loadMapping();
+      loadOverlay();
+      // notes
+      (async () => {
+        try {
+          const data = await CharacterService.getNotes(sessionId, effectivePlayerId);
+          if (!readOnly) {
+            if (data.length === 0) {
+              const first = await CharacterService.createNote(sessionId, effectivePlayerId);
+              setNotes([first]);
+            } else { setNotes(data); }
+          } else { setNotes(data); }
+        } catch { setNotes([]); }
+      })();
     }
   }, [sessionId, effectivePlayerId, readOnly]);
 
-  // Debounced autosave per note
-  const saveTimers = useRef({});
-  const scheduleSave = (noteId, content) => {
+  // Autosave overlay values (debounced)
+  const overlayTimers = useRef({});
+  const scheduleOverlaySave = (name, value) => {
     if (readOnly) return;
-    if (saveTimers.current[noteId]) clearTimeout(saveTimers.current[noteId]);
-    saveTimers.current[noteId] = setTimeout(async () => {
-      setSaving(true);
+    const next = { ...overlayValues, [name]: value };
+    setOverlayValues(next);
+    if (overlayTimers.current[name]) clearTimeout(overlayTimers.current[name]);
+    overlayTimers.current[name] = setTimeout(async () => {
       try {
-        await CharacterService.updateNote(sessionId, effectivePlayerId, noteId, content);
+        await CharacterService.updateOverlay(sessionId, effectivePlayerId, next);
       } catch {
-        toast({ title: 'Fehler', description: 'Autosave fehlgeschlagen.', variant: 'destructive' });
-      } finally {
-        setSaving(false);
+        toast({ title: 'Fehler', description: 'Overlay-Speichern fehlgeschlagen.', variant: 'destructive' });
       }
-    }, 600);
+    }, 500);
   };
 
   const handleAddPage = async () => {
@@ -153,35 +134,26 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
     }
   };
 
-  const handleChangeNote = (noteId, content) => {
-    setNotes((prev) => prev.map((n) => (n.id === noteId ? { ...n, content } : n)));
-    scheduleSave(noteId, content);
-  };
-
   const totalPages = notes.length;
   const currentNote = notes[currentPage] || null;
 
   const gotoPrev = () => setCurrentPage((p) => Math.max(0, p - 1));
   const gotoNext = () => setCurrentPage((p) => Math.min(totalPages - 1, p + 1));
 
-  const viewerRegion = fileUrl ? (
+  const viewerRegion = (
     <div className="relative w-full max-w-[860px] mx-auto">
-      <PdfOverlayViewer
-        fileUrl={fileUrl}
+      <OverlayOnlyViewer
         mapping={editMode ? mapping : []}
-        values={fieldValues}
-        onChange={(name, v) => setFieldValues((prev) => ({ ...prev, [name]: v }))}
+        values={overlayValues}
+        onChange={scheduleOverlaySave}
         readOnly={readOnly || !editMode}
-        maxWidth={860}
-        renderMode={editMode ? 'full' : 'preview'}
+        baseWidth={860}
       />
     </div>
-  ) : (
-    <div className="text-amber-700 text-sm">Kein Charakterbogen gefunden.</div>
   );
 
   const startEdit = async () => {
-    if (readOnly || !fileUrl) return;
+    if (readOnly) return;
     if (!mapping || mapping.length === 0) {
       toast({ title: 'Hinweis', description: 'Kein Feld-Mapping vorhanden. Bitte Formular-Mapping importieren.', variant: 'destructive' });
       return;
@@ -189,31 +161,11 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
     setEditMode(true);
   };
 
-  const cancelEdit = () => {
-    setEditMode(false);
-  };
-
-  const savePdf = async () => {
-    if (readOnly || !fileUrl) return;
-    try {
-      setSaving(true);
-      const buf = await loadPdfArrayBuffer(fileUrl);
-      const editedBlob = await writeOverlayToBlank(buf, mapping, fieldValues);
-      const editedFile = new File([editedBlob], 'charakterbogen.pdf', { type: 'application/pdf' });
-      await CharacterService.replaceSheet(sessionId, effectivePlayerId, editedFile);
-      await loadMeta();
-      setEditMode(false);
-      toast({ title: 'Gespeichert', description: 'Charakterbogen aktualisiert.' });
-    } catch (e) {
-      toast({ title: 'Fehler', description: 'Speichern fehlgeschlagen.', variant: 'destructive' });
-    } finally {
-      setSaving(false);
-    }
-  };
+  const cancelEdit = () => { setEditMode(false); };
 
   return (
     <div className="space-y-6">
-      {/* PDF Viewer with overlay */}
+      {/* Overlay-only viewer */}
       <Card className="bg-gradient-to-b from-amber-100/95 to-amber-50/90 border-2 border-amber-400">
         <CardHeader>
           <CardTitle className="text-amber-900 text-lg flex items-center gap-2">
@@ -222,21 +174,16 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
         </CardHeader>
         <CardContent>
           {viewerRegion}
-          {!readOnly && fileUrl && (
+          {!readOnly && (
             <div className="flex items-center gap-2 mt-3 flex-wrap">
               {!editMode ? (
                 <Button onClick={startEdit} className="bg-amber-700 hover:bg-amber-800 text-white text-sm">
                   <Edit3 className="w-4 h-4 mr-1" /> Bearbeiten
                 </Button>
               ) : (
-                <>
-                  <Button onClick={savePdf} disabled={saving} className="bg-green-700 hover:bg-green-800 text-white text-sm">
-                    <Save className="w-4 h-4 mr-1" /> Speichern
-                  </Button>
-                  <Button onClick={cancelEdit} variant="outline" className="border-amber-400 text-amber-800 text-sm">
-                    <X className="w-4 h-4 mr-1" /> Abbrechen
-                  </Button>
-                </>
+                <Button onClick={cancelEdit} variant="outline" className="border-amber-400 text-amber-800 text-sm">
+                  <X className="w-4 h-4 mr-1" /> Abbrechen
+                </Button>
               )}
             </div>
           )}
@@ -267,13 +214,13 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
       </div>
 
       {notes[currentPage] ? (
-        <ParchmentPage value={notes[currentPage].content} onChange={(val) => { const id = notes[currentPage].id; setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, content: val } : n))); scheduleSave(notes[currentPage].id, val); }} readOnly={readOnly} />
+        <ParchmentPage value={notes[currentPage].content} onChange={(val) => { const id = notes[currentPage].id; setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, content: val } : n))); }} readOnly={readOnly} />
       ) : (
         <div className="text-amber-300 text-sm">Keine Seiten vorhanden.</div>
       )}
 
       <div className="text-right text-xs text-amber-300 opacity-70">
-        {readOnly ? 'Nur Leserechte' : (saving ? 'Speichere...' : 'Automatisch gespeichert')}
+        {readOnly ? 'Nur Leserechte' : 'Automatisch gespeichert'}
       </div>
     </div>
   );
