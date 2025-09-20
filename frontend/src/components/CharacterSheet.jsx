@@ -62,15 +62,18 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
 
   useEffect(() => { resolvePlayerIdByName(); }, [sessionId, sessionData?.playerName, basePlayerId]);
 
+  // Load mapping once per session (independent of player), so read-only overlay can show immediately
+  useEffect(() => {
+    setEditMode(false);
+    loadMapping();
+  }, [sessionId]);
+
   useEffect(() => {
     setNotes([]);
     setCurrentPage(0);
-    setEditMode(false);
     setOverlayValues({});
     if (effectivePlayerId) {
-      loadMapping();
       loadOverlay();
-      // notes
       (async () => {
         try {
           const data = await CharacterService.getNotes(sessionId, effectivePlayerId);
