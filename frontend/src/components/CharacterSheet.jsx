@@ -5,6 +5,7 @@ import { FileText, Plus, Trash2, ChevronLeft, ChevronRight, Edit3, Save, X } fro
 import { CharacterService } from '../services/characterService';
 import { toast } from '../hooks/use-toast';
 import { loadPdfArrayBuffer, writeOverlayToBlank } from '../services/pdfFormService';
+import PdfOverlayViewer from './PdfOverlayViewer';
 
 const ParchmentPage = ({ value, onChange, readOnly }) => (
   <div className="rounded-lg border border-amber-400 bg-amber-50 p-3">
@@ -151,7 +152,20 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
   const gotoPrev = () => setCurrentPage((p) => Math.max(0, p - 1));
   const gotoNext = () => setCurrentPage((p) => Math.min(totalPages - 1, p + 1));
 
-  const viewerUrl = fileUrl ? `${fileUrl}#toolbar=0&navpanes=0&scrollbar=0&zoom=page-width` : null;
+  const viewerRegion = fileUrl ? (
+    <div className="relative w-full max-w-[860px] mx-auto">
+      <PdfOverlayViewer
+        fileUrl={fileUrl}
+        mapping={editMode ? mapping : []}
+        values={fieldValues}
+        onChange={(name, v) => setFieldValues((prev) => ({ ...prev, [name]: v }))}
+        readOnly={readOnly || !editMode}
+        maxWidth={860}
+      />
+    </div>
+  ) : (
+    <div className="text-amber-700 text-sm">Kein Charakterbogen gefunden.</div>
+  );
 
   const startEdit = async () => {
     if (readOnly || !fileUrl) return;
@@ -186,7 +200,7 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
 
   return (
     <div className="space-y-6">
-      {/* PDF Viewer read-only with dynamic fit (page-width) */}
+      {/* PDF Viewer with overlay */}
       <Card className="bg-gradient-to-b from-amber-100/95 to-amber-50/90 border-2 border-amber-400">
         <CardHeader>
           <CardTitle className="text-amber-900 text-lg flex items-center gap-2">
@@ -194,18 +208,8 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {!viewerUrl ? (
-            <div className="text-amber-700 text-sm">
-              <p>Kein Charakterbogen gefunden.</p>
-            </div>
-          ) : (
-            <div className="relative w-full max-w-[860px] mx-auto h-[75vh] rounded overflow-hidden bg-white">
-              <iframe title="Charakterbogen" src={viewerUrl} className="w-full h-full block bg-white" />
-            </div>
-          )}
-
-          {/* Edit controls */}
-          {!readOnly && viewerUrl && (
+          {viewerRegion}
+          {!readOnly && fileUrl && (
             <div className="flex items-center gap-2 mt-3">
               {!editMode ? (
                 <Button onClick={startEdit} className="bg-amber-700 hover:bg-amber-800 text-white text-sm">
@@ -226,36 +230,39 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
         </CardContent>
       </Card>
 
-      {/* Simple editor list (as interim solution until full overlay UI) */}
+      {/* Manual edit list remains available during editMode */}
       {editMode && !readOnly && (
         <Card className="bg-amber-50/90 border-2 border-amber-400">
           <CardHeader>
-            <CardTitle className="text-amber-900 text-base">Felder bearbeiten</CardTitle>
+            <CardTitle className="text-amber-900 text-base">Felder bearbeiten (Liste)</CardTitle>
           </CardHeader>
           <CardContent>
             {mapping.length === 0 ? (
               <div className="text-amber-700 text-sm">Kein Mapping geladen.</div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-96 overflow-auto pr-1">
-                {mapping.filter(m => m.type === 'text').map((m) => (
-                  <div key={m.name} className="flex flex-col">
-                    <label className="text-xs text-amber-800 mb-1 break-all">{m.name}</label>
-                    <input
-                      type="text"
-                      value={fieldValues[m.name] ?? ''}
-                      onChange={(e) => setFieldValues((prev) => ({ ...prev, [m.name]: e.target.value }))}
-                      className="px-2 py-1 border border-amber-300 rounded bg-white text-stone-900"
-                    />
-                  </div>
-                ))}
-                {mapping.filter(m => m.type !== 'text').map((m) => (
+                {mapping.map((m) => (
                   <div key={m.name} className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={!!fieldValues[m.name]}
-                      onChange={(e) => setFieldValues((prev) => ({ ...prev, [m.name]: e.target.checked }))}
-                    />
-                    <span className="text-xs text-amber-800 break-all">{m.name} ({m.type})</span>
+                    {m.type === 'text' ? (
+                      <div className="flex-1">
+                        <label className="text-xs text-amber-800 mb-1 break-all block">{m.name}</label>
+                        <input
+                          type="text"
+                          value={fieldValues[m.name] ?? ''}
+                          onChange={(e) => setFieldValues((prev) => ({ ...prev, [m.name]: e.target.value }))}
+                          className="w-full px-2 py-1 border border-amber-300 rounded bg-white text-stone-900"
+                        />
+                      </div>
+                    ) : (
+                      <>
+                        <input
+                          type="checkbox"
+                          checked={!!fieldValues[m.name]}
+                          onChange={(e) => setFieldValues((prev) => ({ ...prev, [m.name]: e.target.checked }))}
+                        />
+                        <span className="text-xs text-amber-800 break-all">{m.name} ({m.type})</span>
+                      </>
+                    )}
                   </div>
                 ))}
               </div>
@@ -264,32 +271,31 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
         </Card>
       )}
 
-      {/* Pagination header */}
+      {/* Notes section */}
       <div className="flex items-center justify-between bg-amber-900/20 border border-amber-700/30 rounded p-2">
         <div className="flex items-center gap-2">
-          <Button onClick={gotoPrev} disabled={currentPage <= 0} variant="outline" className="border-amber-400 text-amber-200 hover:bg-amber-900/20 h-8 px-2">
+          <Button onClick={() => setCurrentPage((p) => Math.max(0, p - 1))} disabled={currentPage <= 0} variant="outline" className="border-amber-400 text-amber-200 hover:bg-amber-900/20 h-8 px-2">
             <ChevronLeft className="w-4 h-4" />
           </Button>
-          <div className="text-amber-200 text-sm">Seite {totalPages === 0 ? 0 : currentPage + 1} / {totalPages}</div>
-          <Button onClick={gotoNext} disabled={currentPage >= totalPages - 1} variant="outline" className="border-amber-400 text-amber-200 hover:bg-amber-900/20 h-8 px-2">
+          <div className="text-amber-200 text-sm">Seite {notes.length === 0 ? 0 : currentPage + 1} / {notes.length}</div>
+          <Button onClick={() => setCurrentPage((p) => Math.min(notes.length - 1, p + 1))} disabled={currentPage >= notes.length - 1} variant="outline" className="border-amber-400 text-amber-200 hover:bg-amber-900/20 h-8 px-2">
             <ChevronRight className="w-4 h-4" />
           </Button>
         </div>
         {!readOnly && (
           <div className="flex items-center gap-2">
-            <Button onClick={handleAddPage} className="bg-amber-700 hover:bg-amber-800 text-white text-sm">
+            <Button onClick={async () => { try { const newNote = await CharacterService.createNote(sessionId, effectivePlayerId); setNotes((prev) => [...prev, newNote]); setCurrentPage(notes.length); } catch { toast({ title: 'Fehler', description: 'Seite konnte nicht angelegt werden.', variant: 'destructive' }); } }} className="bg-amber-700 hover:bg-amber-800 text-white text-sm">
               <Plus className="w-4 h-4 mr-1" /> Seite hinzufügen
             </Button>
-            <Button onClick={handleDeleteCurrent} disabled={totalPages === 0} variant="outline" className="border-red-400 text-red-300 hover:bg-red-900/20 h-8 px-3 text-xs">
+            <Button onClick={async () => { if (notes.length === 0) return; const note = notes[currentPage]; if (!note) return; const ok = window.confirm('Diese Seite wirklich löschen?'); if (!ok) return; try { await CharacterService.deleteNote(sessionId, effectivePlayerId, note.id); const newNotes = notes.filter((n) => n.id !== note.id); setNotes(newNotes); const newIndex = Math.max(0, currentPage - 1); setCurrentPage(newIndex); if (newNotes.length === 0) { const first = await CharacterService.createNote(sessionId, effectivePlayerId); setNotes([first]); setCurrentPage(0); } } catch { toast({ title: 'Fehler', description: 'Seite konnte nicht gelöscht werden.', variant: 'destructive' }); } }} disabled={notes.length === 0} variant="outline" className="border-red-400 text-red-300 hover:bg-red-900/20 h-8 px-3 text-xs">
               <Trash2 className="w-4 h-4 mr-1" /> Seite löschen
             </Button>
           </div>
         )}
       </div>
 
-      {/* Current page */}
-      {currentNote ? (
-        <ParchmentPage value={currentNote.content} onChange={(val) => handleChangeNote(currentNote.id, val)} readOnly={readOnly} />
+      {notes[currentPage] ? (
+        <ParchmentPage value={notes[currentPage].content} onChange={(val) => { const id = notes[currentPage].id; setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, content: val } : n))); scheduleSave(notes[currentPage].id, val); }} readOnly={readOnly} />
       ) : (
         <div className="text-amber-300 text-sm">Keine Seiten vorhanden.</div>
       )}

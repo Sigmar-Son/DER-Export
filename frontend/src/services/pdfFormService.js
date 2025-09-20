@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 
 export async function loadPdfArrayBuffer(url) {
   const res = await fetch(url, { cache: 'no-store' });
@@ -27,13 +27,12 @@ export async function writeOverlayToBlank(pdfArrayBuffer, mapping, valuesMap) {
         y: y1 + (h - fontSize) / 2,
         size: fontSize,
         font: helvetica,
-        color: undefined,
+        color: rgb(0, 0, 0),
       });
     } else if (m.type === 'checkbox' || m.type === 'radio') {
       if (val === true || val === 'true' || val === 'on' || val === 1) {
-        const r = Math.min(w, h) * 0.35;
-        page.drawCircle({ x: cx, y: cy, size: r, color: undefined, borderColor: undefined, opacity: 1, fillOpacity: 1 });
-        // pdf-lib drawCircle API in older versions is drawEllipse; fallback:
+        const r = Math.min(w, h) * 0.25;
+        page.drawEllipse({ x: cx, y: cy, xScale: r, yScale: r, color: rgb(0, 0, 0) });
       }
     }
   }
