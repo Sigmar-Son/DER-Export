@@ -2617,6 +2617,357 @@ class DiceTestSuite:
         except Exception as e:
             self.log_test("Character Sheet E2E New Blanco", False, f"Error: {str(e)}")
 
+    # ===== CHARACTER SHEET NOTES API TESTS =====
+    
+    def test_character_notes_create(self):
+        """Test POST /api/character/notes/{session_id}/{player_id} - Create a new note"""
+        try:
+            # Use existing test session and player from test_result.md
+            session_id = "49207105-eb01-4680-9682-83b57a906ebb"  # Testsession
+            player_id = "aeb518ef-576a-4bd5-a809-e37d5f1ec273"   # Aragorn
+            
+            response = requests.post(f"{BACKEND_URL}/character/notes/{session_id}/{player_id}", timeout=10)
+            
+            if response.status_code == 200:
+                note = response.json()
+                
+                # Validate note structure
+                required_fields = ["id", "sessionId", "playerId", "content", "createdAt", "updatedAt"]
+                missing_fields = [field for field in required_fields if field not in note]
+                
+                if missing_fields:
+                    self.log_test("Character Notes - Create", False, f"Missing fields: {missing_fields}")
+                    return
+                
+                # Validate field values
+                if note["sessionId"] != session_id:
+                    self.log_test("Character Notes - Create", False, f"sessionId mismatch: expected {session_id}, got {note['sessionId']}")
+                    return
+                
+                if note["playerId"] != player_id:
+                    self.log_test("Character Notes - Create", False, f"playerId mismatch: expected {player_id}, got {note['playerId']}")
+                    return
+                
+                if note["content"] != "":
+                    self.log_test("Character Notes - Create", False, f"content should be empty string, got {note['content']}")
+                    return
+                
+                # Validate UUID format for id
+                try:
+                    uuid.UUID(note["id"])
+                except ValueError:
+                    self.log_test("Character Notes - Create", False, f"Invalid UUID format for id: {note['id']}")
+                    return
+                
+                # Store note ID for other tests
+                self.test_note_id = note["id"]
+                
+                self.log_test("Character Notes - Create", True, f"Note created: {note['id']} for player {player_id}")
+            
+            else:
+                self.log_test("Character Notes - Create", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Character Notes - Create", False, f"Error: {str(e)}")
+    
+    def test_character_notes_get_all(self):
+        """Test GET /api/character/notes/{session_id}/{player_id} - Get all notes for a player"""
+        try:
+            session_id = "49207105-eb01-4680-9682-83b57a906ebb"  # Testsession
+            player_id = "aeb518ef-576a-4bd5-a809-e37d5f1ec273"   # Aragorn
+            
+            response = requests.get(f"{BACKEND_URL}/character/notes/{session_id}/{player_id}", timeout=10)
+            
+            if response.status_code == 200:
+                notes = response.json()
+                
+                # Should return a list
+                if not isinstance(notes, list):
+                    self.log_test("Character Notes - Get All", False, f"Expected list, got {type(notes)}")
+                    return
+                
+                # Should have at least the note we created
+                if len(notes) < 1:
+                    self.log_test("Character Notes - Get All", False, f"Expected at least 1 note, got {len(notes)}")
+                    return
+                
+                # Validate each note structure
+                for note in notes:
+                    required_fields = ["id", "sessionId", "playerId", "content", "createdAt", "updatedAt"]
+                    missing_fields = [field for field in required_fields if field not in note]
+                    
+                    if missing_fields:
+                        self.log_test("Character Notes - Get All", False, f"Note missing fields: {missing_fields}")
+                        return
+                    
+                    # Validate session and player IDs
+                    if note["sessionId"] != session_id:
+                        self.log_test("Character Notes - Get All", False, f"Wrong sessionId in note: expected {session_id}, got {note['sessionId']}")
+                        return
+                    
+                    if note["playerId"] != player_id:
+                        self.log_test("Character Notes - Get All", False, f"Wrong playerId in note: expected {player_id}, got {note['playerId']}")
+                        return
+                
+                # Check if our created note is in the list
+                if hasattr(self, 'test_note_id'):
+                    note_found = any(note["id"] == self.test_note_id for note in notes)
+                    if not note_found:
+                        self.log_test("Character Notes - Get All", False, f"Created note {self.test_note_id} not found in list")
+                        return
+                
+                self.log_test("Character Notes - Get All", True, f"Retrieved {len(notes)} notes for player {player_id}")
+            
+            else:
+                self.log_test("Character Notes - Get All", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Character Notes - Get All", False, f"Error: {str(e)}")
+    
+    def test_character_notes_update(self):
+        """Test PUT /api/character/notes/{session_id}/{player_id}/{note_id} - Update note content"""
+        try:
+            session_id = "49207105-eb01-4680-9682-83b57a906ebb"  # Testsession
+            player_id = "aeb518ef-576a-4bd5-a809-e37d5f1ec273"   # Aragorn
+            
+            # Use note created in previous test
+            if not hasattr(self, 'test_note_id'):
+                self.log_test("Character Notes - Update", False, "No test note available - run create test first")
+                return
+            
+            test_content = "This is a test note content for Aragorn's character sheet."
+            payload = {"content": test_content}
+            
+            response = requests.put(f"{BACKEND_URL}/character/notes/{session_id}/{player_id}/{self.test_note_id}", 
+                                  json=payload, timeout=10)
+            
+            if response.status_code == 200:
+                note = response.json()
+                
+                # Validate note structure
+                required_fields = ["id", "sessionId", "playerId", "content", "createdAt", "updatedAt"]
+                missing_fields = [field for field in required_fields if field not in note]
+                
+                if missing_fields:
+                    self.log_test("Character Notes - Update", False, f"Missing fields: {missing_fields}")
+                    return
+                
+                # Validate updated content
+                if note["content"] != test_content:
+                    self.log_test("Character Notes - Update", False, f"Content not updated: expected '{test_content}', got '{note['content']}'")
+                    return
+                
+                # Validate IDs match
+                if note["id"] != self.test_note_id:
+                    self.log_test("Character Notes - Update", False, f"Note ID mismatch: expected {self.test_note_id}, got {note['id']}")
+                    return
+                
+                if note["sessionId"] != session_id:
+                    self.log_test("Character Notes - Update", False, f"sessionId mismatch: expected {session_id}, got {note['sessionId']}")
+                    return
+                
+                if note["playerId"] != player_id:
+                    self.log_test("Character Notes - Update", False, f"playerId mismatch: expected {player_id}, got {note['playerId']}")
+                    return
+                
+                # Validate updatedAt is different from createdAt
+                if note["updatedAt"] == note["createdAt"]:
+                    self.log_test("Character Notes - Update", False, "updatedAt should be different from createdAt after update")
+                    return
+                
+                self.log_test("Character Notes - Update", True, f"Note {self.test_note_id} updated successfully")
+            
+            else:
+                self.log_test("Character Notes - Update", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Character Notes - Update", False, f"Error: {str(e)}")
+    
+    def test_character_notes_get_updated(self):
+        """Test GET after update to verify content was saved"""
+        try:
+            session_id = "49207105-eb01-4680-9682-83b57a906ebb"  # Testsession
+            player_id = "aeb518ef-576a-4bd5-a809-e37d5f1ec273"   # Aragorn
+            
+            response = requests.get(f"{BACKEND_URL}/character/notes/{session_id}/{player_id}", timeout=10)
+            
+            if response.status_code == 200:
+                notes = response.json()
+                
+                # Find our test note
+                if not hasattr(self, 'test_note_id'):
+                    self.log_test("Character Notes - Get Updated", False, "No test note available")
+                    return
+                
+                test_note = None
+                for note in notes:
+                    if note["id"] == self.test_note_id:
+                        test_note = note
+                        break
+                
+                if not test_note:
+                    self.log_test("Character Notes - Get Updated", False, f"Test note {self.test_note_id} not found")
+                    return
+                
+                # Verify content was saved
+                expected_content = "This is a test note content for Aragorn's character sheet."
+                if test_note["content"] != expected_content:
+                    self.log_test("Character Notes - Get Updated", False, f"Content not persisted: expected '{expected_content}', got '{test_note['content']}'")
+                    return
+                
+                self.log_test("Character Notes - Get Updated", True, f"Updated content verified: '{test_note['content'][:50]}...'")
+            
+            else:
+                self.log_test("Character Notes - Get Updated", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Character Notes - Get Updated", False, f"Error: {str(e)}")
+    
+    def test_character_notes_delete(self):
+        """Test DELETE /api/character/notes/{session_id}/{player_id}/{note_id} - Delete a note"""
+        try:
+            session_id = "49207105-eb01-4680-9682-83b57a906ebb"  # Testsession
+            player_id = "aeb518ef-576a-4bd5-a809-e37d5f1ec273"   # Aragorn
+            
+            # Use note created in previous test
+            if not hasattr(self, 'test_note_id'):
+                self.log_test("Character Notes - Delete", False, "No test note available - run create test first")
+                return
+            
+            response = requests.delete(f"{BACKEND_URL}/character/notes/{session_id}/{player_id}/{self.test_note_id}", timeout=10)
+            
+            if response.status_code == 200:
+                result = response.json()
+                
+                # Validate response structure
+                if "message" not in result or "id" not in result:
+                    self.log_test("Character Notes - Delete", False, f"Missing fields in delete response: {result}")
+                    return
+                
+                # Validate returned ID matches
+                if result["id"] != self.test_note_id:
+                    self.log_test("Character Notes - Delete", False, f"ID mismatch in delete response: expected {self.test_note_id}, got {result['id']}")
+                    return
+                
+                self.log_test("Character Notes - Delete", True, f"Note {self.test_note_id} deleted successfully")
+            
+            else:
+                self.log_test("Character Notes - Delete", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Character Notes - Delete", False, f"Error: {str(e)}")
+    
+    def test_character_notes_get_empty(self):
+        """Test GET after deletion to verify empty array returned"""
+        try:
+            session_id = "49207105-eb01-4680-9682-83b57a906ebb"  # Testsession
+            player_id = "aeb518ef-576a-4bd5-a809-e37d5f1ec273"   # Aragorn
+            
+            response = requests.get(f"{BACKEND_URL}/character/notes/{session_id}/{player_id}", timeout=10)
+            
+            if response.status_code == 200:
+                notes = response.json()
+                
+                # Should return a list
+                if not isinstance(notes, list):
+                    self.log_test("Character Notes - Get Empty", False, f"Expected list, got {type(notes)}")
+                    return
+                
+                # Check if our test note is gone
+                if hasattr(self, 'test_note_id'):
+                    note_found = any(note["id"] == self.test_note_id for note in notes)
+                    if note_found:
+                        self.log_test("Character Notes - Get Empty", False, f"Deleted note {self.test_note_id} still found in list")
+                        return
+                
+                # For this test, we expect the list to be empty or not contain our deleted note
+                self.log_test("Character Notes - Get Empty", True, f"Notes list after deletion: {len(notes)} notes (deleted note not found)")
+            
+            else:
+                self.log_test("Character Notes - Get Empty", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Character Notes - Get Empty", False, f"Error: {str(e)}")
+    
+    def test_character_notes_crud_workflow(self):
+        """Test complete CRUD workflow for Character Sheet Notes"""
+        try:
+            session_id = "49207105-eb01-4680-9682-83b57a906ebb"  # Testsession
+            player_id = "aeb518ef-576a-4bd5-a809-e37d5f1ec273"   # Aragorn
+            
+            # Step 1: Create a new note
+            create_response = requests.post(f"{BACKEND_URL}/character/notes/{session_id}/{player_id}", timeout=10)
+            if create_response.status_code != 200:
+                self.log_test("Character Notes - CRUD Workflow", False, f"Create failed: HTTP {create_response.status_code}")
+                return
+            
+            created_note = create_response.json()
+            workflow_note_id = created_note["id"]
+            
+            # Step 2: Get all notes and verify creation
+            get_response = requests.get(f"{BACKEND_URL}/character/notes/{session_id}/{player_id}", timeout=10)
+            if get_response.status_code != 200:
+                self.log_test("Character Notes - CRUD Workflow", False, f"Get failed: HTTP {get_response.status_code}")
+                return
+            
+            notes = get_response.json()
+            if not any(note["id"] == workflow_note_id for note in notes):
+                self.log_test("Character Notes - CRUD Workflow", False, f"Created note not found in list")
+                return
+            
+            # Step 3: Update the note content
+            test_content = "CRUD workflow test content for character notes"
+            update_payload = {"content": test_content}
+            update_response = requests.put(f"{BACKEND_URL}/character/notes/{session_id}/{player_id}/{workflow_note_id}", 
+                                         json=update_payload, timeout=10)
+            if update_response.status_code != 200:
+                self.log_test("Character Notes - CRUD Workflow", False, f"Update failed: HTTP {update_response.status_code}")
+                return
+            
+            updated_note = update_response.json()
+            if updated_note["content"] != test_content:
+                self.log_test("Character Notes - CRUD Workflow", False, f"Content not updated correctly")
+                return
+            
+            # Step 4: Get notes again to verify update persistence
+            get2_response = requests.get(f"{BACKEND_URL}/character/notes/{session_id}/{player_id}", timeout=10)
+            if get2_response.status_code != 200:
+                self.log_test("Character Notes - CRUD Workflow", False, f"Get after update failed: HTTP {get2_response.status_code}")
+                return
+            
+            notes2 = get2_response.json()
+            updated_note_found = None
+            for note in notes2:
+                if note["id"] == workflow_note_id:
+                    updated_note_found = note
+                    break
+            
+            if not updated_note_found or updated_note_found["content"] != test_content:
+                self.log_test("Character Notes - CRUD Workflow", False, f"Updated content not persisted")
+                return
+            
+            # Step 5: Delete the note
+            delete_response = requests.delete(f"{BACKEND_URL}/character/notes/{session_id}/{player_id}/{workflow_note_id}", timeout=10)
+            if delete_response.status_code != 200:
+                self.log_test("Character Notes - CRUD Workflow", False, f"Delete failed: HTTP {delete_response.status_code}")
+                return
+            
+            # Step 6: Verify deletion
+            get3_response = requests.get(f"{BACKEND_URL}/character/notes/{session_id}/{player_id}", timeout=10)
+            if get3_response.status_code != 200:
+                self.log_test("Character Notes - CRUD Workflow", False, f"Get after delete failed: HTTP {get3_response.status_code}")
+                return
+            
+            notes3 = get3_response.json()
+            if any(note["id"] == workflow_note_id for note in notes3):
+                self.log_test("Character Notes - CRUD Workflow", False, f"Deleted note still found in list")
+                return
+            
+            self.log_test("Character Notes - CRUD Workflow", True, f"Complete CRUD workflow successful: Create → Read → Update → Read → Delete → Read")
+            
+        except Exception as e:
+            self.log_test("Character Notes - CRUD Workflow", False, f"Error: {str(e)}")
+
     def run_all_tests(self):
         """Run all test suites"""
         print("=" * 60)
