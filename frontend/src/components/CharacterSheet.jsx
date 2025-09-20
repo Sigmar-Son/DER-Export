@@ -7,6 +7,9 @@ import { SessionService } from '../services/sessionService';
 import { toast } from '../hooks/use-toast';
 import OverlayOnlyViewer from './OverlayOnlyViewer';
 
+// Fallback mapping URL (fillable PDF) – used only if no mapping present
+const DEFAULT_MAPPING_URL = 'https://customer-assets.emergentagent.com/job_dereinering/artifacts/7hffjr8m_Charakterbogen%20%28ausf%C3%BCllbar%29.pdf';
+
 const ParchmentPage = ({ value, onChange, readOnly }) => (
   <div className="rounded-lg border border-amber-400 bg-amber-50 p-3">
     <textarea
@@ -27,6 +30,7 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
   const [mapping, setMapping] = useState([]);
   const [overlayValues, setOverlayValues] = useState({});
   const [resolvedPlayerId, setResolvedPlayerId] = useState(null);
+  const [mappingLoaded, setMappingLoaded] = useState(false);
 
   const sessionId = sessionData?.sessionId;
   const basePlayerId = sessionData?.playerId;
@@ -41,12 +45,24 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
     } catch {}
   };
 
-  const loadMapping = async () => {
+  const tryEnsureMapping = async () => {
     try {
       const m = await CharacterService.getMapping();
-      setMapping(m.mapping || []);
-    } catch (e) {
+      if (m.mapping && m.mapping.length > 0) {
+        setMapping(m.mapping);
+        setMappingLoaded(true);
+        return;
+      }
+      // Attempt fallback import once
+      try {
+        await CharacterService.importMapping(DEFAULT_MAPPING_URL);
+        const m2 = await CharacterService.getMapping();
+        setMapping(m2.mapping || []);
+      } catch {}
+    } catch {
       setMapping([]);
+    } finally {
+      setMappingLoaded(true);
     }
   };
 
@@ -62,16 +78,13 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
 
   useEffect(() => { resolvePlayerIdByName(); }, [sessionId, sessionData?.playerName, basePlayerId]);
 
-  // Load mapping once per session (independent of player), so read-only overlay can show immediately
-  useEffect(() => {
-    setEditMode(false);
-    loadMapping();
-  }, [sessionId]);
-
   useEffect(() => {
     setNotes([]);
     setCurrentPage(0);
+    setEditMode(false);
     setOverlayValues({});
+    setMappingLoaded(false);
+    tryEnsureMapping();
     if (effectivePlayerId) {
       loadOverlay();
       (async () => {
@@ -101,7 +114,7 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
       } catch {
         toast({ title: 'Fehler', description: 'Overlay-Speichern fehlgeschlagen.', variant: 'destructive' });
       }
-    }, 500);
+    }, 400);
   };
 
   const handleAddPage = async () => {
@@ -137,22 +150,20 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
     }
   };
 
-  const totalPages = notes.length;
-  const currentNote = notes[currentPage] || null;
-
-  const gotoPrev = () => setCurrentPage((p) => Math.max(0, p - 1));
-  const gotoNext = () => setCurrentPage((p) => Math.min(totalPages - 1, p + 1));
-
   const viewerRegion = (
     <div className="relative w-full max-w-[860px] mx-auto">
-      {mapping && mapping.length > 0 ? (
-        <OverlayOnlyViewer
-          mapping={mapping}
-          values={overlayValues}
-          onChange={scheduleOverlaySave}
-          readOnly={readOnly || !editMode}
-          baseWidth={860}
-        />
+      {mappingLoaded ? (
+        mapping && mapping.length > 0 ? (
+          <OverlayOnlyViewer
+            mapping={mapping}
+            values={overlayValues}
+            onChange={scheduleOverlaySave}
+            readOnly={readOnly || !editMode}
+            baseWidth={860}
+          />
+        ) : (
+          <div className="text-center text-amber-700 text-sm py-4">Kein Mapping verfügbar. Bitte Spielleiter: Formular-Mapping importieren.</div>
+        )
       ) : (
         <div className="text-center text-amber-700 text-sm py-4">Lade Charakterbogen...</div>
       )}
@@ -184,7 +195,7 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
           {!readOnly && (
             <div className="flex items-center gap-2 mt-3 flex-wrap">
               {!editMode ? (
-                <Button onClick={startEdit} className="bg-amber-700 hover:bg-amber-800 text-white text-sm">
+                <Button onClick={startEdit} disabled={!mappingLoaded || (mapping && mapping.length === 0)} className="bg-amber-700 hover:bg-amber-800 text-white text-sm">
                   <Edit3 className="w-4 h-4 mr-1" /> Bearbeiten
                 </Button>
               ) : (
