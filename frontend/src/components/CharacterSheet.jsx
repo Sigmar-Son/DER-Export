@@ -28,7 +28,7 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
   const [editMode, setEditMode] = useState(false);
   const [mapping, setMapping] = useState([]);
   const [fieldValues, setFieldValues] = useState({});
-  const [showManual, setShowManual] = useState(false);
+  // manual list removed per request
   const [resolvedPlayerId, setResolvedPlayerId] = useState(null);
 
   const sessionId = sessionData?.sessionId;
