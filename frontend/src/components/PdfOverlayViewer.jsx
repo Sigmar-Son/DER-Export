@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/build/pdf';
-import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs';
-
-GlobalWorkerOptions.workerSrc = pdfWorker;
+import 'pdfjs-dist/build/pdf.worker.entry';
 
 // Renders a PDF to canvas and overlays HTML inputs at field rects
 // Props:
