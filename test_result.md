@@ -408,8 +408,8 @@ test_plan:
   test_priority: "high_first"
 
 agent_communication:
-    - agent: "main"
-      message: "Implemented complete Character Sheet feature: Backend (models, services, routes), Frontend (component, service), PDF integration as asset. Character sheets are player-specific with custom pergament pages. Need comprehensive backend testing of new APIs before frontend testing."
+    - agent: "main"  
+      message: "Character Sheet overlay not displaying in read mode - showing 'Lade Charakterbogen...' indefinitely. Need to debug mapping loading and overlay integration. Confirmed via screenshot that frontend shows loading state but character sheet never renders."
     - agent: "testing"
       message: "✅ CHARACTER SHEET BACKEND TESTING COMPLETE: All 10 character sheet backend tests passed (100% success rate). Character Sheet backend system fully verified and production-ready."
     - agent: "testing"
