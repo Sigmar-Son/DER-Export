@@ -2988,6 +2988,18 @@ class DiceTestSuite:
         print("=" * 60)
         self.test_character_sheet_e2e_new_blanco()
         
+        # Run Character Sheet Notes API tests (as requested in review)
+        print("\n" + "=" * 60)
+        print("CHARACTER SHEET NOTES API TESTS")
+        print("=" * 60)
+        self.test_character_notes_create()
+        self.test_character_notes_get_all()
+        self.test_character_notes_update()
+        self.test_character_notes_get_updated()
+        self.test_character_notes_delete()
+        self.test_character_notes_get_empty()
+        self.test_character_notes_crud_workflow()
+        
         # Run Session and Profile Management tests (new functionality)
         self.run_session_tests()
         
