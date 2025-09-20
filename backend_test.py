@@ -2435,6 +2435,188 @@ class DiceTestSuite:
         
         print("=" * 60)
 
+    def test_character_sheet_e2e_new_blanco(self):
+        """Test Character Sheet E2E with new Blanco base and mapping as per review request"""
+        try:
+            print("\n🔄 Starting Character Sheet E2E with new Blanco base and mapping...")
+            
+            # Step 1: Set base by URL to the new Blanco PDF
+            print("Step 1: Setting new Blanco base PDF...")
+            base_payload = {
+                "url": "https://customer-assets.emergentagent.com/job_dereinering/artifacts/i3tu2i58_Charakterbogen.pdf"
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/character/base/by-url", json=base_payload, timeout=30)
+            if response.status_code != 200:
+                self.log_test("Character E2E - Set New Blanco Base", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            base_result = response.json()
+            if "message" not in base_result or "path" not in base_result:
+                self.log_test("Character E2E - Set New Blanco Base", False, f"Invalid response structure: {base_result}")
+                return
+            
+            self.log_test("Character E2E - Set New Blanco Base", True, f"Base PDF set: {base_result['message']}")
+            
+            # Step 2: Re-import mapping from the fillable PDF
+            print("Step 2: Re-importing mapping from fillable PDF...")
+            mapping_payload = {
+                "url": "https://customer-assets.emergentagent.com/job_dereinering/artifacts/7hffjr8m_Charakterbogen%20%28ausf%C3%BCllbar%29.pdf"
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/character/mapping/import", json=mapping_payload, timeout=30)
+            if response.status_code != 200:
+                self.log_test("Character E2E - Import Mapping", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            mapping_result = response.json()
+            if "imported" not in mapping_result:
+                self.log_test("Character E2E - Import Mapping", False, f"Invalid response structure: {mapping_result}")
+                return
+            
+            imported_count = mapping_result["imported"]
+            if imported_count <= 0:
+                self.log_test("Character E2E - Import Mapping", False, f"No fields imported: {imported_count}")
+                return
+            
+            self.log_test("Character E2E - Import Mapping", True, f"Imported {imported_count} field mappings")
+            
+            # Step 3: Verify mapping storage
+            print("Step 3: Verifying mapping storage...")
+            response = requests.get(f"{BACKEND_URL}/character/mapping", timeout=10)
+            if response.status_code != 200:
+                self.log_test("Character E2E - Verify Mapping Storage", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            mapping_data = response.json()
+            if "mapping" not in mapping_data:
+                self.log_test("Character E2E - Verify Mapping Storage", False, f"Invalid mapping response: {mapping_data}")
+                return
+            
+            stored_mapping = mapping_data["mapping"]
+            if not isinstance(stored_mapping, list) or len(stored_mapping) == 0:
+                self.log_test("Character E2E - Verify Mapping Storage", False, f"Empty or invalid mapping: {len(stored_mapping) if isinstance(stored_mapping, list) else 'not a list'}")
+                return
+            
+            self.log_test("Character E2E - Verify Mapping Storage", True, f"Mapping verified: {len(stored_mapping)} fields stored")
+            
+            # Step 4: Ensure test session exists and find/create player
+            print("Step 4: Ensuring test session and player exist...")
+            
+            # Get all sessions to find Testsession
+            response = requests.get(f"{BACKEND_URL}/sessions/", timeout=10)
+            if response.status_code != 200:
+                self.log_test("Character E2E - Find Test Session", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            sessions = response.json()
+            test_session = None
+            for session in sessions:
+                if session.get("partyName") == "Testsession":
+                    test_session = session
+                    break
+            
+            if not test_session:
+                self.log_test("Character E2E - Find Test Session", False, "Testsession not found")
+                return
+            
+            session_id = test_session["id"]
+            self.log_test("Character E2E - Find Test Session", True, f"Found Testsession: {session_id}")
+            
+            # Get session profiles to check for Aragorn
+            response = requests.get(f"{BACKEND_URL}/sessions/{session_id}/profiles", timeout=10)
+            if response.status_code != 200:
+                self.log_test("Character E2E - Get Session Profiles", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            profiles = response.json()
+            aragorn_profile = None
+            for profile in profiles:
+                if profile.get("ingameName") == "Aragorn" and profile.get("role") == "player":
+                    aragorn_profile = profile
+                    break
+            
+            # Create Aragorn if not exists
+            if not aragorn_profile:
+                print("Creating Aragorn player profile...")
+                player_data = {
+                    "role": "player",
+                    "ingameName": "Aragorn",
+                    "realName": "Viggo Mortensen",
+                    "culture": "Dúnedain",
+                    "gender": "männlich"
+                }
+                
+                response = requests.post(f"{BACKEND_URL}/sessions/{session_id}/profiles", json=player_data, timeout=10)
+                if response.status_code != 200:
+                    self.log_test("Character E2E - Create Aragorn Profile", False, f"HTTP {response.status_code}: {response.text}")
+                    return
+                
+                aragorn_profile = response.json()
+                self.log_test("Character E2E - Create Aragorn Profile", True, f"Created Aragorn profile: {aragorn_profile['id']}")
+            else:
+                self.log_test("Character E2E - Find Aragorn Profile", True, f"Found existing Aragorn profile: {aragorn_profile['id']}")
+            
+            player_id = aragorn_profile["id"]
+            
+            # Step 5: Verify character sheet metadata endpoint
+            print("Step 5: Verifying character sheet metadata...")
+            response = requests.get(f"{BACKEND_URL}/character/sheets/{session_id}/{player_id}", timeout=10)
+            if response.status_code != 200:
+                self.log_test("Character E2E - Sheet Metadata", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            sheet_meta = response.json()
+            required_fields = ["sessionId", "playerId", "exists", "fileEndpoint"]
+            missing_fields = [field for field in required_fields if field not in sheet_meta]
+            
+            if missing_fields:
+                self.log_test("Character E2E - Sheet Metadata", False, f"Missing fields: {missing_fields}")
+                return
+            
+            if sheet_meta["exists"] != "true":
+                self.log_test("Character E2E - Sheet Metadata", False, f"Sheet should exist, got exists={sheet_meta['exists']}")
+                return
+            
+            self.log_test("Character E2E - Sheet Metadata", True, f"Sheet metadata valid: {sheet_meta['fileEndpoint']}")
+            
+            # Step 6: Verify PDF streaming
+            print("Step 6: Verifying PDF streaming...")
+            response = requests.get(f"{BACKEND_URL}/character/sheets/{session_id}/{player_id}/file", timeout=10)
+            if response.status_code != 200:
+                self.log_test("Character E2E - PDF Streaming", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            # Check content type
+            content_type = response.headers.get("content-type", "")
+            if "application/pdf" not in content_type:
+                self.log_test("Character E2E - PDF Streaming", False, f"Wrong content type: {content_type}")
+                return
+            
+            # Check content length
+            content_length = len(response.content)
+            if content_length < 1000:  # PDF should be at least 1KB
+                self.log_test("Character E2E - PDF Streaming", False, f"PDF too small: {content_length} bytes")
+                return
+            
+            # Check PDF header
+            pdf_header = response.content[:4]
+            if pdf_header != b'%PDF':
+                self.log_test("Character E2E - PDF Streaming", False, f"Invalid PDF header: {pdf_header}")
+                return
+            
+            self.log_test("Character E2E - PDF Streaming", True, f"PDF streaming successful: {content_length/1024:.2f}KB, content-type: {content_type}")
+            
+            # Store session and player IDs for potential frontend testing
+            self.e2e_session_id = session_id
+            self.e2e_player_id = player_id
+            
+            self.log_test("Character Sheet E2E New Blanco - Complete", True, 
+                        f"All 6 steps completed successfully: Base set, Mapping imported ({imported_count} fields), Session found, Player ready, Metadata valid, PDF streaming working")
+            
+        except Exception as e:
+            self.log_test("Character Sheet E2E New Blanco", False, f"Error: {str(e)}")
+
     def run_all_tests(self):
         """Run all test suites"""
         print("=" * 60)
