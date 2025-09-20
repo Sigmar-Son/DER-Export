@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
-import { FileText, Plus, Trash2, ChevronLeft, ChevronRight, Edit3, Save, X } from 'lucide-react';
+import { FileText, Plus, Trash2, ChevronLeft, ChevronRight, Edit3, Save, X, List } from 'lucide-react';
 import { CharacterService } from '../services/characterService';
+import { SessionService } from '../services/sessionService';
 import { toast } from '../hooks/use-toast';
 import { loadPdfArrayBuffer, writeOverlayToBlank } from '../services/pdfFormService';
 import PdfOverlayViewer from './PdfOverlayViewer';
@@ -27,10 +28,21 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
   const [editMode, setEditMode] = useState(false);
   const [mapping, setMapping] = useState([]);
   const [fieldValues, setFieldValues] = useState({});
+  const [showManual, setShowManual] = useState(false);
+  const [resolvedPlayerId, setResolvedPlayerId] = useState(null);
 
   const sessionId = sessionData?.sessionId;
   const basePlayerId = sessionData?.playerId;
-  const effectivePlayerId = readOnly ? viewAsPlayerId : basePlayerId;
+  const effectivePlayerId = readOnly ? viewAsPlayerId : (basePlayerId || resolvedPlayerId);
+
+  const resolvePlayerIdByName = async () => {
+    if (!sessionId || !sessionData?.playerName || basePlayerId) return;
+    try {
+      const profiles = await SessionService.getSessionProfiles(sessionId);
+      const match = profiles.find(p => p.role === 'player' && p.ingameName === sessionData.playerName);
+      if (match) setResolvedPlayerId(match.id);
+    } catch {}
+  };
 
   const loadMeta = async () => {
     if (!sessionId || !effectivePlayerId) return;
@@ -66,16 +78,17 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
     try {
       const m = await CharacterService.getMapping();
       setMapping(m.mapping || []);
-      // initialize field values empty
       const vals = {};
-      for (const entry of m.mapping || []) {
-        vals[entry.name] = '';
-      }
+      for (const entry of m.mapping || []) vals[entry.name] = '';
       setFieldValues(vals);
     } catch (e) {
       setMapping([]);
     }
   };
+
+  useEffect(() => {
+    resolvePlayerIdByName();
+  }, [sessionId, sessionData?.playerName, basePlayerId]);
 
   useEffect(() => {
     setFileUrl(null);
@@ -161,6 +174,7 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
         onChange={(name, v) => setFieldValues((prev) => ({ ...prev, [name]: v }))}
         readOnly={readOnly || !editMode}
         maxWidth={860}
+        renderMode={editMode ? 'full' : 'preview'}
       />
     </div>
   ) : (
@@ -210,7 +224,7 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
         <CardContent>
           {viewerRegion}
           {!readOnly && fileUrl && (
-            <div className="flex items-center gap-2 mt-3">
+            <div className="flex items-center gap-2 mt-3 flex-wrap">
               {!editMode ? (
                 <Button onClick={startEdit} className="bg-amber-700 hover:bg-amber-800 text-white text-sm">
                   <Edit3 className="w-4 h-4 mr-1" /> Bearbeiten
@@ -223,6 +237,9 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
                   <Button onClick={cancelEdit} variant="outline" className="border-amber-400 text-amber-800 text-sm">
                     <X className="w-4 h-4 mr-1" /> Abbrechen
                   </Button>
+                  <Button onClick={() => setShowManual(s => !s)} variant="outline" className="border-amber-400 text-amber-800 text-sm">
+                    <List className="w-4 h-4 mr-1" /> {showManual ? 'Manuelle Eingabe ausblenden' : 'Manuelle Eingabe anzeigen'}
+                  </Button>
                 </>
               )}
             </div>
@@ -230,8 +247,8 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
         </CardContent>
       </Card>
 
-      {/* Manual edit list remains available during editMode */}
-      {editMode && !readOnly && (
+      {/* Manual editor list (collapsible) */}
+      {editMode && showManual && !readOnly && (
         <Card className="bg-amber-50/90 border-2 border-amber-400">
           <CardHeader>
             <CardTitle className="text-amber-900 text-base">Felder bearbeiten (Liste)</CardTitle>

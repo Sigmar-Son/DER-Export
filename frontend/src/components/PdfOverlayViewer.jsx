@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/build/pdf';
 
-// Use CDN worker to avoid bundler resolution issues
+// Use local module worker via import.meta.url to avoid CDN/runtime issues
 GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 
 // Renders a PDF to canvas and overlays HTML inputs at field rects
@@ -12,26 +12,25 @@ GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', i
 // - onChange: (name, value) => void
 // - readOnly: boolean
 // - maxWidth: number (default 860)
-export default function PdfOverlayViewer({ fileUrl, mapping = [], values = {}, onChange, readOnly = false, maxWidth = 860 }) {
+// - renderMode: 'preview' | 'full' (preview renders only first page for speed)
+export default function PdfOverlayViewer({ fileUrl, mapping = [], values = {}, onChange, readOnly = false, maxWidth = 860, renderMode = 'preview' }) {
   const containerRef = useRef(null);
-  const [pageSizes, setPageSizes] = useState([]); // [{width,height,scale}]
-  const docRef = useRef(null);
+  const [isRendering, setIsRendering] = useState(false);
 
-  // Render PDF pages
   useEffect(() => {
     let cancelled = false;
     async function render() {
       if (!fileUrl || !containerRef.current) return;
       const container = containerRef.current;
       container.innerHTML = '';
-      setPageSizes([]);
+      setIsRendering(true);
       try {
         const loadingTask = getDocument({ url: fileUrl });
         const pdf = await loadingTask.promise;
-        docRef.current = pdf;
-        const localPageSizes = [];
 
-        for (let i = 1; i <= pdf.numPages; i++) {
+        const pageCount = renderMode === 'full' ? pdf.numPages : Math.min(1, pdf.numPages);
+
+        for (let i = 1; i <= pageCount; i++) {
           const page = await pdf.getPage(i);
           const viewport = page.getViewport({ scale: 1 });
           const scale = Math.min(maxWidth / viewport.width, 1.5); // limit scaling up
@@ -121,21 +120,25 @@ export default function PdfOverlayViewer({ fileUrl, mapping = [], values = {}, o
               wrapper.appendChild(dot);
             }
           }
-
-          localPageSizes.push({ width: scaled.width, height: scaled.height, scale });
         }
-        if (!cancelled) setPageSizes(localPageSizes);
       } catch (e) {
         // eslint-disable-next-line no-console
         console.error('PDF render error', e);
+      } finally {
+        if (!cancelled) setIsRendering(false);
       }
     }
     render();
 
     return () => { cancelled = true; };
-  }, [fileUrl, mapping, values, readOnly, maxWidth]);
+  }, [fileUrl, mapping, values, readOnly, maxWidth, renderMode]);
 
   return (
-    <div ref={containerRef} />
+    <div>
+      {isRendering && (
+        <div className="text-center text-amber-300 text-sm mb-2">Lade Charakterbogen...</div>
+      )}
+      <div ref={containerRef} />
+    </div>
   );
 }
