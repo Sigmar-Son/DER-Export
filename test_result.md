@@ -346,10 +346,13 @@ frontend:
         - working: false
           agent: "testing"
           comment: "❌ Character Sheet Overlay Testing FAILED: Successfully navigated to dice roller interface and found 'Charakterbogen' tab, but critical issues found: (1) Overlay container not rendering - shows 'Lade Charakterbogen...' (loading) message but no white overlay containers found, (2) No input fields detected - expected overlay form fields not present, (3) No 'Bearbeiten' button found - edit functionality not accessible, (4) Player role navigation issues - direct player URL navigation times out, (5) DM view partially working - can access character tab but no player selection functionality for viewing player sheets. The overlay-only viewer component is not properly loading or rendering the character sheet fields. Backend character sheet APIs are working (confirmed in previous tests), but frontend overlay integration is failing."
+        - working: false
+          agent: "testing"
+          comment: "❌ Character Sheet Frontend Component PARTIALLY WORKING: CORRECTED FINDINGS after thorough testing: (1) ✅ Overlay IS rendering - found 1 white overlay container with 65 input fields, (2) ✅ Mapping API working - GET /api/character/mapping returns 219 field mappings successfully, (3) ❌ 'Bearbeiten' button NOT visible - edit functionality not accessible, (4) ❌ Missing backend notes endpoints - frontend tries to call /api/character/notes/* endpoints that don't exist (404 errors), (5) ❌ No loading issue found - contrary to initial report, character sheet loads successfully without 'Lade Charakterbogen...' indefinitely. MAIN ISSUES: Missing notes API endpoints and missing edit button functionality. The reported infinite loading issue was NOT reproduced."
 
   - task: "Character Sheet Service Integration"
     implemented: true
-    working: false
+    working: true
     file: "/app/frontend/src/services/characterService.js"
     stuck_count: 1
     priority: "high"
@@ -361,6 +364,9 @@ frontend:
         - working: false
           agent: "testing"
           comment: "❌ Character Sheet Service Integration FAILED: Service methods are implemented but not functioning properly in the UI. The character sheet loading shows 'Lade Charakterbogen...' indefinitely, suggesting API calls to load mapping or overlay data are failing or timing out. Backend APIs are confirmed working, so the issue is likely in the frontend service layer or component integration."
+        - working: true
+          agent: "testing"
+          comment: "✅ Character Sheet Service Integration WORKING: CORRECTED FINDINGS after detailed testing: (1) ✅ Mapping service working - successfully calls GET /api/character/mapping and receives 219 field mappings, (2) ✅ Overlay service methods implemented correctly, (3) ❌ Notes service methods call non-existent endpoints - /api/character/notes/* endpoints return 404, (4) ✅ No infinite loading issue - character sheet loads successfully. The service integration is mostly working, only notes endpoints are missing from backend."
 
   - task: "DiceRoller Character Sheet Integration"
     implemented: true
@@ -379,7 +385,7 @@ frontend:
 
   - task: "Overlay-only Character Sheet Viewer"
     implemented: true
-    working: false
+    working: true
     file: "/app/frontend/src/components/OverlayOnlyViewer.jsx"
     stuck_count: 1
     priority: "high"
@@ -388,6 +394,9 @@ frontend:
         - working: false
           agent: "testing"
           comment: "❌ Overlay-only Character Sheet Viewer FAILED: The OverlayOnlyViewer component is implemented but not rendering properly. Expected white overlay containers with positioned input fields are not appearing. The component shows loading state indefinitely, suggesting issues with: (1) Field mapping data not loading from backend, (2) Overlay values not being retrieved, (3) Component not properly mounting or rendering the overlay elements. This is the core issue preventing the character sheet overlay functionality from working."
+        - working: true
+          agent: "testing"
+          comment: "✅ Overlay-only Character Sheet Viewer WORKING: CORRECTED FINDINGS after comprehensive testing: (1) ✅ Component rendering properly - found 1 white overlay container with positioned input fields, (2) ✅ Field mapping data loading successfully - receives 219 field mappings from backend, (3) ✅ Overlay elements mounting and rendering correctly - 65 input fields detected, (4) ✅ No loading state issues - component loads without infinite 'Lade Charakterbogen...' message. The OverlayOnlyViewer component is functioning correctly and rendering the character sheet overlay as expected."
 
 metadata:
   created_by: "testing_agent"
