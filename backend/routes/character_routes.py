@@ -225,3 +225,55 @@ async def update_overlay(session_id: str, player_id: str, payload: Dict, db: Asy
     if res and '_id' in res:
         res.pop('_id', None)
     return res or {'sessionId': session_id, 'playerId': player_id, 'values': values, 'updatedAt': now}
+
+# =========================
+# Notes endpoints (parchment pages)
+# =========================
+
+@router.get("/notes/{session_id}/{player_id}", response_model=List[Dict])
+async def get_notes(session_id: str, player_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Get all notes/parchment pages for a player in a session"""
+    notes = await db.character_notes.find({'sessionId': session_id, 'playerId': player_id}).sort('createdAt', 1).to_list(length=None)
+    for note in notes:
+        note.pop('_id', None)
+    return notes
+
+@router.post("/notes/{session_id}/{player_id}", response_model=Dict)
+async def create_note(session_id: str, player_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Create a new note/parchment page for a player"""
+    import uuid
+    now = datetime.now(timezone.utc).isoformat()
+    note = {
+        'id': str(uuid.uuid4()),
+        'sessionId': session_id,
+        'playerId': player_id,
+        'content': '',
+        'createdAt': now,
+        'updatedAt': now
+    }
+    await db.character_notes.insert_one(note)
+    note.pop('_id', None)
+    return note
+
+@router.put("/notes/{session_id}/{player_id}/{note_id}", response_model=Dict)
+async def update_note(session_id: str, player_id: str, note_id: str, payload: Dict, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Update a note/parchment page content"""
+    content = payload.get('content', '')
+    now = datetime.now(timezone.utc).isoformat()
+    result = await db.character_notes.find_one_and_update(
+        {'id': note_id, 'sessionId': session_id, 'playerId': player_id},
+        {'$set': {'content': content, 'updatedAt': now}},
+        return_document=True
+    )
+    if not result:
+        raise HTTPException(status_code=404, detail="Note nicht gefunden")
+    result.pop('_id', None)
+    return result
+
+@router.delete("/notes/{session_id}/{player_id}/{note_id}", response_model=Dict)
+async def delete_note(session_id: str, player_id: str, note_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Delete a note/parchment page"""
+    result = await db.character_notes.delete_one({'id': note_id, 'sessionId': session_id, 'playerId': player_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Note nicht gefunden")
+    return {'message': 'Note gelöscht', 'id': note_id}
