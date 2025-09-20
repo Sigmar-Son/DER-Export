@@ -687,6 +687,40 @@ frontend:
     priority: "high"
     needs_retesting: true
     status_history:
+
+backend:
+  - task: "Character Sheet End-to-End (new Blanco base + mapping + player copy)"
+    implemented: true
+    working: false
+    file: "/app/backend/routes/character_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "Set new base from i3tu2i58_Charakterbogen.pdf, re-import mapping from 7hffjr8m (fillable), create session & player, verify sheet endpoints."
+
+frontend:
+  - task: "Overlay editor render + save (player) and read-only (DM)"
+    implemented: true
+    working: false
+    file: "/app/frontend/src/components/CharacterSheet.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "Use PdfOverlayViewer to render canvas + overlay fields; save writes values into PDF and replaces file. DM read-only via ActiveUsers selection."
+
+test_plan:
+  current_focus:
+    - "Backend E2E: set base (new), import mapping, create player, verify streaming"
+    - "Frontend: as player, edit few fields via overlay + save; as DM read-only via ActiveUsers"
+  test_all: false
+  test_priority: "high_first"
+
         - working: false
           agent: "main"
           comment: "Show player-specific sheet in iframe via GET file endpoint. Support replacing via POST /api/character/sheets/{sessionId}/{playerId}."
