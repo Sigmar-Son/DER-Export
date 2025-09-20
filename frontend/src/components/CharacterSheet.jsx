@@ -143,7 +143,7 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
   const viewerRegion = (
     <div className="relative w-full max-w-[860px] mx-auto">
       <OverlayOnlyViewer
-        mapping={editMode ? mapping : []}
+        mapping={mapping}
         values={overlayValues}
         onChange={scheduleOverlaySave}
         readOnly={readOnly || !editMode}
