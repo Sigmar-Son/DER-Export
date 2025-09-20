@@ -1,109 +1,82 @@
 <analysis>
-The trajectory details the AI engineer's work on a Der eine Ring Zweite Edition dice roller, spanning initial fixes to complex feature implementations and extensive debugging. Key milestones include a full architectural refactor for persistent sessions with MongoDB, Server-Sent Events for real-time updates (dice rolls, active users, logbook), and UI/UX enhancements adhering to a Middle-earth theme. A significant portion of the work revolved around integrating a player character sheet, which led to a series of critical bugs, particularly concerning the  configuration and frontend navigation. The engineer attempted various fixes, including dependency resets and code rollbacks, often claiming success prematurely. This highlights an iterative debugging process, marked by user corrections and a recurring issue with environment variable handling in the frontend. The latest work is a complete rebuild of DM1/DM2 components to ensure robust session management.
+The AI engineer's trajectory began with fixing critical session management bugs in a Der eine Ring Zweite Edition dice roller, primarily addressing hardcoded  URLs in frontend services. This involved centralizing API calls via  and thorough UI testing. Subsequently, the focus shifted to enhancing the UI/UX with Middle-earth themes, adding role-specific markers to the DiceTool, unifying color schemes, and correcting the Gefährten count in session displays. A major phase involved implementing a Player Character Sheet, initially as an embedded PDF with save/edit functionality. This proved challenging due to browser sandbox limitations, leading to multiple iterations for PDF rendering, form field handling with  and , and real-time auto-saving for note pages. A significant architectural pivot occurred when the user decided the character sheet was purely visual, necessitating an overlay-only approach where only the input fields are stored and rendered over a blank background, eliminating individual player PDF copies. Debugging efforts repeatedly addressed issues with PDF worker loading, overlay visibility, and rendering performance, with the latest work still tackling the problem of the character sheet/overlay not displaying correctly in read mode.
+
 </analysis>
 
 <product_requirements>
-The application is a Der eine Ring Zweite Edition dice roller, supporting D12/D6 rolls with various modifiers (Quality Level, Preferred/Disadvantaged/Desperate/Exhausted), Critical Hit, and roll history. It must feature a Middle-earth-inspired UI/UX with specific text, Gold/Red/Beige color-coding, and a background image.
-
-Multiplayer functionality requires persistent sessions: a DM hosts, and players join via a unique link.
-**DM Workflow:**
--   **DM1 (Session Manager):** List and delete sessions. Session editing is not required. A Neue Session erstellen button should navigate to DM2.
--   **DM2 (Session Creator):** Users enter Party Name, DM Name, and an optional Password. This stage involves two processes:
-    1.  Initializing the session (establishing the environment for the dicetool).
-    2.  Generating a DM user profile for dicetool recognition.
-    Upon successful creation, the user should be redirected from the Session Info directly to the Dicetool.
-
-**Player Workflow:**
--   **S1:** Password entry (if applicable).
--   **S2:** Profile selection/creation.
--   **S2.1 (Character Editor):** Real-life Name, Ingame Name, Gender, Heroic Culture.
-
-All users within a session must have real-time shared dice roll results, active user display (DM: left, gold frame, Dungeonmaster/Name; Players: right, Ingame Name/Heroic Culture/Real-life Name, beige frame), and consistent fonts with black text. Session and user profiles must be persisted in MongoDB.
-
-**New Features:**
--   **Global Logbook (left tab):** Displays as an A4-like page with a scroll icon, allowing free text entries, showing author/timestamp, with global visibility and real-time updates via SSE.
--   **Player Character Sheet (left tab, dice roller fixed right):** A profile-specific character sheet (using a provided PDF asset without modification), allowing additional parchment-like blank pages for player notes (in landscape orientation, styled like old parchment). All inputs must be real-time auto-saved and persisted. Font size for input fields must be adjustable, currently requested at 18px and bold. (DM character sheet is a future task).
-
-**Global Rules:** Ignore assumptions, rely only on facts, do not guess missing information, work modularly, avoid non-explicit changes, delete old/defective code upon replacement.
+The application is a Der eine Ring Zweite Edition dice roller, providing D12/D6 rolls with various modifiers and history, styled with a Middle-earth UI (Gold/Red/Beige, specific background, consistent fonts).
+**Multiplayer functionality:** Persistent sessions hosted by a DM, joined by players.
+**DM Workflow:** Manage sessions (list, delete), create new sessions (Party Name, DM Name, optional Password), generating session and DM profile, then redirecting to the Dicetool.
+**Player Workflow:** Enter password (if any), select/create profile (Real-life Name, Ingame Name, Gender, Heroic Culture).
+**Shared Session Features:** Real-time dice roll results, active user display (DM: gold frame, Players: beige frame), logbook, and player character sheets.
+**New Features Implemented/Requested:**
+- **Global Logbook:** A4-like page, scrollable, free text entries with author/timestamp, real-time updates via SSE.
+- **Player Character Sheet:** Profile-specific, persistent, auto-saved. Initially PDF embed, then evolved to HTML overlay over a blank PDF background. Includes real-time auto-saving for additional parchment-like note pages (player-specific). DM has read-only access to player sheets/notes.
+**UI/UX Enhancements:** Role-specific DM Dicetool / S Dicetool markers, unified warm Tolkien-inspired color scheme for dice tool, dynamic PDF embedding, filled dots for radio/checkboxes.
+**Persistent Issues/Refinements:** Ensure Character Sheet/Overlay displays immediately in read mode, editing works without reloads, and the overlay is edit-enabled.
 </product_requirements>
 
 <key_technical_concepts>
--   **React Frontend:** Client-side UI development, modular components, state management.
--   **FastAPI Backend:** RESTful API, Server-Sent Events (SSE) for real-time communication.
--   **MongoDB Database:** Persistent storage for application data (sessions, profiles, rolls, logbook, character sheets).
--   **Shadcn UI & Tailwind CSS:** Styling and component library for UI consistency.
--   **React Router:** Client-side navigation and route handling.
--   **Environment Variables:** Configuration management for  and .
--   **Pydantic:** Data validation for FastAPI backend models.
+- **React Frontend:** Modular UI, state management, React Router for navigation.
+- **FastAPI Backend:** RESTful APIs, Server-Sent Events (SSE) for real-time updates.
+- **MongoDB Database:** Persistent storage for sessions, profiles, dice rolls, logbook, character sheet mappings, and overlay data.
+- **Shadcn UI & Tailwind CSS:** Theming and styling.
+- **Pydantic:** Data validation for backend models.
+- **pdf.js & pdf-lib:** Frontend PDF rendering (initially) and programmatic PDF modification (writing form data).
+- **Environment Variables:** Secure configuration for  and .
 </key_technical_concepts>
 
 <code_architecture>
-The application uses a React frontend, FastAPI backend, and MongoDB database.
+The application comprises a React frontend, FastAPI backend, and MongoDB database.
 
 
 
--   :
-    -   **Importance**: Defines Pydantic models for character sheet data.
-    -   **Changes**: Initially created/modified for the character sheet. Reverted to an earlier, simpler state after PDF integration issues.
--   :
-    -   **Importance**: Handles API endpoints for character sheet operations.
-    -   **Changes**: Created, but then deleted during the rollback due to critical bugs.
--   :
-    -   **Importance**: Business logic for character sheet entries.
-    -   **Changes**: Created, but then deleted during the rollback.
--   :
-    -   **Importance**: Main FastAPI application, registers all routes.
-    -   **Changes**:  were temporarily included and then removed during the rollback.
--   :
-    -   **Importance**: Renders the player character sheet.
-    -   **Changes**: Originally developed to include PDF integration, auto-save, and parchment pages. This was rolled back to a basic placeholder state (Wird implementiert...) due to persistent issues.
--   :
-    -   **Importance**: Core dice rolling UI.
-    -   **Changes**: Extensive refactoring for UI (color schemes, badges, result display), integrated  and . Refined SSE integration. Re-implemented for a fixed right-side layout with Tab navigation.
--   :
-    -   **Importance**: Component for the global logbook.
-    -   **Changes**: Newly created. Provides a text area for entries, displays entries with author/timestamp, and supports real-time updates via SSE.
--   :
-    -   **Importance**: The new DM Session Manager component.
-    -   **Changes**: Newly created as part of the DM1/DM2 rebuild, implementing the session listing, deletion, and navigation to session creation. Includes mystisch-elbisches design elements.
--   :
-    -   **Importance**: The new DM Session Creator component.
-    -   **Changes**: Newly created as part of the DM1/DM2 rebuild, handling party name, DM name, password input, and the two-process session/DM profile generation. Includes mystisch-elbisches design elements.
--   :
-    -   **Importance**: Frontend service for backend character sheet API interaction.
-    -   **Changes**: Created, then rolled back and re-modified multiple times due to  issues. Its PDF-related functionalities were removed.
--   :
-    -   **Importance**: Frontend service for backend session/profile API interaction.
-    -   **Changes**: Initially created. Modified multiple times to address the  issue. Method names like , ,  were points of confusion and correction.
--   :
-    -   **Importance**: Frontend environment variables.
-    -   **Changes**: The  has been a recurring point of failure, often defaulting to an incorrect external URL in preview environments. The AI hardcoded  to fix this temporarily for testing.
--   :
-    -   **Importance**: Main React entry, handles routing.
-    -   **Changes**: Refactored for unified  route. The navigation logic has been a source of bugs, especially with new DM components. It now imports and renders  and .
+-   : Defines the data structure for sessions and profiles. Modified to include  for improved session display in the frontend.
+-   : Defines Pydantic models for character sheet data and mapping. Created to support character sheet functionality.
+-   : Handles API endpoints for session management. Functions were verified for correct parameter handling.
+-   : Handles API endpoints for character sheets and notes. Created for base PDF upload, mapping import, character sheet streaming, and overlay data (GET/PUT ).
+-   : Business logic for sessions. Modified for correct session deletion password handling and to remove player PDF copy in favor of overlay-only approach.
+-   : Business logic for character sheets and notes. Created for PDF file handling (copying, streaming, replacing), mapping management, and now stores/retrieves player-specific overlay data.  made idempotent, then removed the PDF copy logic entirely.
+-   : Main FastAPI app. Registers character sheet routes.
+-   : Stores . A recurring issue with this variable defaulting incorrectly was addressed by ensuring all services use it and not hardcoding .
+-   : Main React entry, handles routing. Refactored to use new DM components (, ) and removed unused imports.
+-   : Player authentication screen. Modified to include a background image and copyright notice with visual enhancements (reduced grey veil, smooth transition).
+-   : New DM session manager. Modified to display DM 1 badge, correctly show Gefährten (player count), and handle session deletion with password.
+-   : Core dice rolling UI. Refactored to remove Konsole tab, implement a unified, warm Tolkien-inspired color concept for all output boxes, left-align results, and add role-specific DM/S Dicetool markers.
+-   : Displays active users. Modified to allow DM to click on a player badge to view that player's character sheet and notes in read-only mode.
+-   : Renders the player character sheet. Underwent extensive refactoring:
+    -   Initially embedded PDF via iframe with edit/save toggle.
+    -   Integrated  for rendering and  for programmatic PDF field manipulation.
+    -   Added auto-saving parchment note pages with pagination and delete functionality.
+    -   Switched to  for rendering, then  for the overlay-only architecture.
+    -   Removed manual input list and its associated UI.
+    -   Now primarily serves as a wrapper for , managing state and logic for the overlay display and autosave.
+-   : (Deprecated by ) Component to render PDF with  and overlay HTML inputs for form fields. Had issues with worker loading and rendering performance; tried CDN and local worker paths.
+-   : New component for the overlay-only architecture. Renders white containers as page backgrounds and positions HTML inputs/dots (for radio/checkboxes) over them based on a mapping. No PDF rendering occurs here. Handles rendering modes (preview/full) and updates overlay values without re-rendering the background.
+-   : New service to centralize all API calls, ensuring  and  prefix are consistently used.
+-   : Frontend service for character sheet API interaction. Modified to support PDF file operations, mapping import, and now overlay data GET/PUT.
+-   : New service for  integration to load, read, and write AcroForm fields (used before the architectural shift to overlay-only).
+-   : Updated to include  for backend PDF diagnostics.
 </code_architecture>
 
 <pending_tasks>
--   Re-implement the Player Character Sheet UI/functionality, likely needing a new approach for editable PDFs or separate input fields due to prior issues.
--   Implement additional empty parchment-like pages for player notes, ensuring persistence.
--   Develop the character sheet and related features for the Dungeonmaster (future request).
--   Address the  issue across *all* frontend services to ensure correct API calls in both development and preview environments without hardcoding.
+- Investigate why the character sheet/overlay is not displaying in read mode when clicking the Charakterbogen tab, and fix it.
 </pending_tasks>
 
 <current_work>
-Immediately before this summary, the AI engineer was engaged in an extensive debugging process related to the  configuration and frontend navigation, specifically within the DM session management flow.
+Immediately before this summary request, the AI engineer was debugging a critical frontend display issue with the Character Sheet. The user reported that clicking the Charakterbogen tab did not display the character sheet or its overlay, only the Bearbeiten button. This was after a significant architectural shift to an overlay-only model where the character sheet PDF is no longer rendered in the frontend; instead, a blank background is used with HTML input overlays whose values are stored directly in the backend.
 
-The user reported that the critical bug of session creation failing still persisted, stating: Es gibt immer noch einen Fehler bei der Implementierung. Gehe bitte den Workflow durch und identifiziere den kritischen Fehler.
+The AI engineer's previous attempt to fix this (Chat Message 339-341) involved ensuring  always received the mapping and displaying a Lade Charakterbogen... message. However, the user confirmed the issue persisted (Chat Message 345).
 
-The AI engineer's most recent actions were:
-1.  **Systematic workflow analysis**: Checked  methods and identified that  was calling  with an incorrect number of parameters (expecting  and , but only  was passed). This was fixed.
-2.  **App.js Navigation Routes Check**: Identified that  was still using old component names (, ) for its routing logic, despite  and  being imported. This was corrected by updating the routing logic in  to use the new component names.
-3.  **Critical Backend URL Issue**: After the above fixes, a test run revealed the recurring  issue. The frontend was attempting to call  instead of , leading to CORS errors. This confirmed that despite previous attempts to fix this, the issue had resurfaced or was not comprehensively addressed across all services.
-4.  **Temporary Hardcoding**: The AI engineer temporarily hardcoded  in  to mitigate the  issue for immediate testing purposes, acknowledging it as a temporary solution.
+The most recent actions included:
+1.  **Automated Frontend Testing:** The AI engineer ran  for the Character Sheet Overlay.
+2.  **Test Result:** The automated test summary (Chat Message 348) indicated a failure: ❌ Initial rendering failed: Overlay and values not visible in read-mode. This confirmed the user's report programmatically.
+3.  **Code Adjustments:** Following the test failure, the AI engineer made further changes to  (Chat Message 353, 356) to address the rendering and visibility issues in read mode.
+4.  **User Prompt to Continue:** The last messages are fahr fort from the user (Chat Message 354, 357), indicating they want the AI to proceed with the current task, implying either further testing or continued debugging based on the latest changes.
 
-The current state is that the DM1 (Session Manager) component, , is correctly loading and displaying existing sessions, and the UI design (mystisch-elbisches) is working. The navigation from DM1 to DM2 (Session Creator) is believed to be fixed, and session deletion should now also work correctly. However, the core  issue still exists at a deeper level across other services, which prevents a full end-to-end test of session creation and navigation to the dice tool.
+The current state is that the AI engineer has made adjustments to  to ensure the overlay and its values are visible in read mode, but the effectiveness of these changes in resolving the bug still needs verification, likely through further testing.
 </current_work>
 
 <optional_next_step>
-Correct the  in all frontend services (diceService, logbookService, characterService) to consistently use .
+Conduct automated frontend UI tests to verify the character sheet overlay and values are visible in read mode.
 </optional_next_step>
