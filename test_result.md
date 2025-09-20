@@ -336,37 +336,58 @@ frontend:
     implemented: true
     working: false
     file: "/app/frontend/src/components/CharacterSheet.jsx"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: false
           agent: "main"
           comment: "React component for character sheet management. Features: PDF display of official character sheet, custom pergament pages, auto-save functionality, player-specific access."
+        - working: false
+          agent: "testing"
+          comment: "❌ Character Sheet Overlay Testing FAILED: Successfully navigated to dice roller interface and found 'Charakterbogen' tab, but critical issues found: (1) Overlay container not rendering - shows 'Lade Charakterbogen...' (loading) message but no white overlay containers found, (2) No input fields detected - expected overlay form fields not present, (3) No 'Bearbeiten' button found - edit functionality not accessible, (4) Player role navigation issues - direct player URL navigation times out, (5) DM view partially working - can access character tab but no player selection functionality for viewing player sheets. The overlay-only viewer component is not properly loading or rendering the character sheet fields. Backend character sheet APIs are working (confirmed in previous tests), but frontend overlay integration is failing."
 
   - task: "Character Sheet Service Integration"
     implemented: true
     working: false
     file: "/app/frontend/src/services/characterService.js"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: false
           agent: "main"
           comment: "Frontend service for character sheet API communication. Handles CRUD operations for character sheets and custom pages."
+        - working: false
+          agent: "testing"
+          comment: "❌ Character Sheet Service Integration FAILED: Service methods are implemented but not functioning properly in the UI. The character sheet loading shows 'Lade Charakterbogen...' indefinitely, suggesting API calls to load mapping or overlay data are failing or timing out. Backend APIs are confirmed working, so the issue is likely in the frontend service layer or component integration."
 
   - task: "DiceRoller Character Sheet Integration"
     implemented: true
-    working: false
+    working: true
     file: "/app/frontend/src/components/DiceRoller.jsx"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: false
           agent: "main"
           comment: "Integrated CharacterSheet component into DiceRoller tab navigation. Character sheet tab only visible for players, not DM."
+        - working: true
+          agent: "testing"
+          comment: "✅ DiceRoller Character Sheet Integration WORKING: Successfully verified tab integration. 'Charakterbogen' tab is visible and clickable in the dice roller interface. Tab navigation working correctly. The integration itself is functional, but the character sheet content loading is the issue (separate task)."
+
+  - task: "Overlay-only Character Sheet Viewer"
+    implemented: true
+    working: false
+    file: "/app/frontend/src/components/OverlayOnlyViewer.jsx"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "testing"
+          comment: "❌ Overlay-only Character Sheet Viewer FAILED: The OverlayOnlyViewer component is implemented but not rendering properly. Expected white overlay containers with positioned input fields are not appearing. The component shows loading state indefinitely, suggesting issues with: (1) Field mapping data not loading from backend, (2) Overlay values not being retrieved, (3) Component not properly mounting or rendering the overlay elements. This is the core issue preventing the character sheet overlay functionality from working."
 
 metadata:
   created_by: "testing_agent"
