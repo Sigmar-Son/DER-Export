@@ -797,3 +797,16 @@ backend:
         - working: false
           agent: "testing"
           comment: "❌ Character Diagnose AcroForm endpoint not found. GET /api/character/diagnose/acroform returns 404 Not Found. The endpoint is not implemented in the current character_routes.py file. This is a minor issue that doesn't affect the core Character Sheet overlay workflow functionality."
+
+backend:
+  - task: "Character Sheet Notes API Endpoints"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/character_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Character Sheet Notes API Endpoints fully tested and working. All CRUD operations successful: POST /api/character/notes/{session_id}/{player_id} (create note), GET /api/character/notes/{session_id}/{player_id} (get all notes), PUT /api/character/notes/{session_id}/{player_id}/{note_id} (update note content), DELETE /api/character/notes/{session_id}/{player_id}/{note_id} (delete note). Complete workflow tested: Create → Read → Update → Read → Delete → Read. All endpoints return proper note structure with id, sessionId, playerId, content, createdAt, updatedAt fields. UUID validation working, content persistence verified, deletion confirmed. Used existing Testsession (49207105-eb01-4680-9682-83b57a906ebb) and Aragorn player (aeb518ef-576a-4bd5-a809-e37d5f1ec273) for testing. 8/8 tests passed (100% success rate)."
