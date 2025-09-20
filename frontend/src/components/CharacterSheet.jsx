@@ -28,7 +28,6 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
   const [editMode, setEditMode] = useState(false);
   const [mapping, setMapping] = useState([]);
   const [fieldValues, setFieldValues] = useState({});
-  // manual list removed per request
   const [resolvedPlayerId, setResolvedPlayerId] = useState(null);
 
   const sessionId = sessionData?.sessionId;
@@ -243,47 +242,6 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
           )}
         </CardContent>
       </Card>
-
-      {/* Manual editor list (collapsible) */}
-      {editMode && !readOnly && (
-        <Card className="bg-amber-50/90 border-2 border-amber-400">
-          <CardHeader>
-            <CardTitle className="text-amber-900 text-base">Felder bearbeiten (Liste)</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {mapping.length === 0 ? (
-              <div className="text-amber-700 text-sm">Kein Mapping geladen.</div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-96 overflow-auto pr-1">
-                {mapping.map((m) => (
-                  <div key={m.name} className="flex items-center gap-2">
-                    {m.type === 'text' ? (
-                      <div className="flex-1">
-                        <label className="text-xs text-amber-800 mb-1 break-all block">{m.name}</label>
-                        <input
-                          type="text"
-                          value={fieldValues[m.name] ?? ''}
-                          onChange={(e) => setFieldValues((prev) => ({ ...prev, [m.name]: e.target.value }))}
-                          className="w-full px-2 py-1 border border-amber-300 rounded bg-white text-stone-900"
-                        />
-                      </div>
-                    ) : (
-                      <>
-                        <input
-                          type="checkbox"
-                          checked={!!fieldValues[m.name]}
-                          onChange={(e) => setFieldValues((prev) => ({ ...prev, [m.name]: e.target.checked }))}
-                        />
-                        <span className="text-xs text-amber-800 break-all">{m.name} ({m.type})</span>
-                      </>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
 
       {/* Notes section */}
       <div className="flex items-center justify-between bg-amber-900/20 border border-amber-700/30 rounded p-2">
