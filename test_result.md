@@ -719,8 +719,8 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Backend E2E: set base (new), import mapping, create player, verify streaming"
     - "Frontend: as player, edit few fields via overlay + save; as DM read-only via ActiveUsers"
+  stuck_tasks: []
   test_all: false
   test_priority: "high_first"
 
