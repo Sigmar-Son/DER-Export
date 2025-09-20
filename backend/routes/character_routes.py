@@ -3,6 +3,7 @@ from fastapi.responses import FileResponse
 from pathlib import Path
 import shutil
 import os
+import uuid
 from typing import Dict, List
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 from models.session import Session
