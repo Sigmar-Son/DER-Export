@@ -142,13 +142,17 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
 
   const viewerRegion = (
     <div className="relative w-full max-w-[860px] mx-auto">
-      <OverlayOnlyViewer
-        mapping={mapping}
-        values={overlayValues}
-        onChange={scheduleOverlaySave}
-        readOnly={readOnly || !editMode}
-        baseWidth={860}
-      />
+      {mapping && mapping.length > 0 ? (
+        <OverlayOnlyViewer
+          mapping={mapping}
+          values={overlayValues}
+          onChange={scheduleOverlaySave}
+          readOnly={readOnly || !editMode}
+          baseWidth={860}
+        />
+      ) : (
+        <div className="text-center text-amber-700 text-sm py-4">Lade Charakterbogen...</div>
+      )}
     </div>
   );
 
