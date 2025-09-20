@@ -401,9 +401,9 @@ test_plan:
     - "Character Sheet Frontend Overlay Integration - CRITICAL ISSUES FOUND"
     - "Backend systems operational but frontend overlay not rendering"
   stuck_tasks:
-    - "Character Sheet Frontend Component"
-    - "Character Sheet Service Integration" 
-    - "Overlay-only Character Sheet Viewer"
+    - "Character Sheet Frontend Component - showing loading indefinitely"
+    - "Character Sheet Service Integration - mapping not loading" 
+    - "Overlay-only Character Sheet Viewer - not rendering"
   test_all: false
   test_priority: "high_first"
 
