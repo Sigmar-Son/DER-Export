@@ -62,57 +62,7 @@ const Wiki = ({ sessionData }) => {
         );
         
       case 'rules':
-        return (
-          <div className="space-y-4">
-            <h3 className="text-xl font-bold text-amber-900">Grundregeln</h3>
-            
-            <Card className="border-amber-200">
-              <CardHeader>
-                <CardTitle className="text-amber-900">Würfelmechanik</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div>
-                  <h4 className="font-semibold text-amber-800 mb-2">Heldenwürfel (W12)</h4>
-                  <p className="text-amber-700 text-sm">
-                    Der W12 repräsentiert das angeborene Talent und die Inspiration des Charakters.
-                  </p>
-                </div>
-                <div>
-                  <h4 className="font-semibold text-amber-800 mb-2">Fertigkeitswürfel (W6)</h4>
-                  <p className="text-amber-700 text-sm">
-                    Die W6 repräsentieren das erlernte Können und die Erfahrung des Charakters.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card className="border-amber-200">
-              <CardHeader>
-                <CardTitle className="text-amber-900">Qualitätsstufen</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-amber-800">0-6:</span>
-                    <span className="text-amber-700">Fehlschlag</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-amber-800">7-10:</span>
-                    <span className="text-amber-700">Erfolg</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-amber-800">11-13:</span>
-                    <span className="text-amber-700">Großer Erfolg</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-amber-800">14+:</span>
-                    <span className="text-amber-700">Außergewöhnlicher Erfolg</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        );
+        return <WikiRules />;
         
       case 'characters':
         return (
