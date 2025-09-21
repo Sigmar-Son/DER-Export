@@ -3,13 +3,12 @@ import React, { useEffect, useRef, useState } from 'react';
 // Character sheet viewer with PDF background and transparent overlay
 // Props: mapping [{name,type,pageIndex,rect,pageWidth,pageHeight}], values {}, onChange, readOnly, baseWidth
 export default function OverlayOnlyViewer({ mapping = [], values = {}, onChange, readOnly = false, baseWidth = 860 }) {
-  const containerRef = useRef(null);
-  const overlaysRef = useRef(new Map()); // name -> element
-  const canvasRefs = useRef(new Map()); // pageIndex -> canvas
   const [pdfLoaded, setPdfLoaded] = useState(false);
+  const [pages, setPages] = useState([]);
+  const canvasRefs = useRef(new Map()); // pageIndex -> canvas
 
-  // PDF URL for character sheet background
-  const PDF_URL = 'https://customer-assets.emergentagent.com/job_dereinering/artifacts/i3tu2i58_Charakterbogen.pdf';
+  // PDF URL for character sheet background - updated to new upload
+  const PDF_URL = 'https://customer-assets.emergentagent.com/job_fellowship-dice/artifacts/zy0sy5bl_Charakterbogen.pdf';
 
   // Helper: build pages structure with safe defaults
   const buildPages = () => {
