@@ -165,11 +165,40 @@ export default function OverlayOnlyViewer({ mapping = [], values = {}, onChange,
       const val = values[name];
       if (el.tagName === 'INPUT') {
         if (el.value !== (val ?? '')) el.value = val ?? '';
+        // Update input styling based on readOnly
+        el.style.background = readOnly ? 'transparent' : 'rgba(255,255,255,0.8)';
+        el.style.border = readOnly ? '1px solid transparent' : '1px solid rgba(184,134,11,0.6)';
+        el.style.pointerEvents = readOnly ? 'none' : 'auto';
       } else {
-        el.style.background = val ? 'rgba(184,134,11,0.95)' : 'transparent';
+        // Update checkbox/radio styling
+        if (val) {
+          el.style.background = 'rgba(184,134,11,0.95)';
+        } else {
+          el.style.background = readOnly ? 'transparent' : 'rgba(255,255,255,0.8)';
+        }
       }
     });
-  }, [values]);
+  }, [values, readOnly]);
 
-  return <div ref={containerRef} />;
+  // Load PDF.js script if not already loaded
+  useEffect(() => {
+    if (!window.pdfjsLib) {
+      const script = document.createElement('script');
+      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      script.onload = () => {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      };
+      document.head.appendChild(script);
+    }
+  }, []);
+
+  return (
+    <div ref={containerRef}>
+      {!pdfLoaded && mapping.length > 0 && (
+        <div className="text-center text-amber-700 text-sm py-4">
+          Lade Charakterbogen-Hintergrund...
+        </div>
+      )}
+    </div>
+  );
 }
