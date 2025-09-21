@@ -54,9 +54,9 @@ const WikiReisen = () => {
       <div className="text-center py-12">
         <div className="bg-gradient-to-br from-amber-50 to-yellow-50 border border-amber-200 rounded-lg p-8 max-w-md mx-auto">
           <Upload className="w-12 h-12 text-amber-600 mx-auto mb-4" />
-          <h3 className="text-amber-900 text-lg font-semibold mb-2">Keine Regeln vorhanden</h3>
+          <h3 className="text-amber-900 text-lg font-semibold mb-2">Keine Reisen-Regeln vorhanden</h3>
           <p className="text-amber-700 text-sm">
-            Regeln werden vom Administrator hochgeladen.
+            Die Reisen-Regeln werden geladen...
           </p>
         </div>
       </div>
