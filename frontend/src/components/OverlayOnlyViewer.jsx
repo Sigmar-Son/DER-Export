@@ -65,12 +65,13 @@ export default function OverlayOnlyViewer({ mapping = [], values = {}, onChange,
     }
   };
 
-  // Effect 1: Create wrappers and overlay elements when mapping changes
+  // Effect 1: Create wrappers with PDF background and overlay elements when mapping changes
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
     container.innerHTML = '';
     overlaysRef.current.clear();
+    canvasRefs.current.clear();
 
     if (!mapping || mapping.length === 0) return;
 
@@ -81,10 +82,26 @@ export default function OverlayOnlyViewer({ mapping = [], values = {}, onChange,
       const wrapper = document.createElement('div');
       Object.assign(wrapper.style, {
         position: 'relative', width: `${page.width * scale}px`, height: `${page.height * scale}px`,
-        margin: '0 auto 12px auto', background: 'white', borderRadius: '6px', overflow: 'hidden',
+        margin: '0 auto 12px auto', borderRadius: '6px', overflow: 'hidden',
         boxShadow: '0 1px 4px rgba(0,0,0,0.2)'
       });
       container.appendChild(wrapper);
+
+      // Create canvas for PDF background
+      const canvas = document.createElement('canvas');
+      Object.assign(canvas.style, {
+        position: 'absolute', top: '0', left: '0', width: '100%', height: '100%'
+      });
+      wrapper.appendChild(canvas);
+      canvasRefs.current.set(page.index, canvas);
+
+      // Create overlay container for input fields
+      const overlayContainer = document.createElement('div');
+      Object.assign(overlayContainer.style, {
+        position: 'absolute', top: '0', left: '0', width: '100%', height: '100%',
+        pointerEvents: readOnly ? 'none' : 'auto'
+      });
+      wrapper.appendChild(overlayContainer);
 
       for (const f of page.fields) {
         const [x1, y1, x2, y2] = f.rect;
@@ -99,39 +116,46 @@ export default function OverlayOnlyViewer({ mapping = [], values = {}, onChange,
           input.readOnly = !!readOnly;
           Object.assign(input.style, {
             position: 'absolute', left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${h}px`,
-            background: 'transparent', border: readOnly ? '1px solid rgba(0,0,0,0.05)' : '1px solid rgba(184,134,11,0.6)',
+            background: readOnly ? 'transparent' : 'rgba(255,255,255,0.8)',
+            border: readOnly ? '1px solid transparent' : '1px solid rgba(184,134,11,0.6)',
             color: '#111827', padding: '2px 4px', fontSize: `${Math.max(10, Math.min(14, h * 0.5))}px`, fontWeight: '600',
-            borderRadius: '3px', outline: 'none', boxSizing: 'border-box'
+            borderRadius: '3px', outline: 'none', boxSizing: 'border-box',
+            pointerEvents: readOnly ? 'none' : 'auto'
           });
           input.value = values[f.name] ?? '';
           input.addEventListener('input', (e) => onChange && onChange(f.name, e.target.value));
-          wrapper.appendChild(input);
+          overlayContainer.appendChild(input);
           overlaysRef.current.set(f.name, input);
         } else {
           const dot = document.createElement('div');
           Object.assign(dot.style, {
             position: 'absolute', left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${h}px`, display: 'flex',
-            alignItems: 'center', justifyContent: 'center', cursor: readOnly ? 'default' : 'pointer'
+            alignItems: 'center', justifyContent: 'center', cursor: readOnly ? 'default' : 'pointer',
+            pointerEvents: readOnly ? 'none' : 'auto'
           });
           const inner = document.createElement('div');
           const size = Math.min(w, h) * 0.6;
           Object.assign(inner.style, {
-            width: `${size}px`, height: `${size}px`, borderRadius: '9999px', border: '2px solid rgba(184,134,11,0.6)',
-            background: values[f.name] ? 'rgba(184,134,11,0.95)' : 'transparent'
+            width: `${size}px`, height: `${size}px`, borderRadius: '9999px', 
+            border: '2px solid rgba(184,134,11,0.6)',
+            background: values[f.name] ? 'rgba(184,134,11,0.95)' : (readOnly ? 'transparent' : 'rgba(255,255,255,0.8)')
           });
           if (!readOnly) {
             dot.addEventListener('click', () => {
               const next = !values[f.name];
               onChange && onChange(f.name, next);
-              inner.style.background = next ? 'rgba(184,134,11,0.95)' : 'transparent';
+              inner.style.background = next ? 'rgba(184,134,11,0.95)' : 'rgba(255,255,255,0.8)';
             });
           }
           dot.appendChild(inner);
-          wrapper.appendChild(dot);
+          overlayContainer.appendChild(dot);
           overlaysRef.current.set(f.name, inner);
         }
       }
     }
+
+    // Load PDF background after DOM is ready
+    loadPDFBackground(pages);
   }, [mapping, readOnly, baseWidth, onChange]);
 
   // Effect 2: Update overlay values without rebuilding
