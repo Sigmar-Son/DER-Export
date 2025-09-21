@@ -5,58 +5,22 @@ import React, { useEffect, useState } from 'react';
 export default function OverlayOnlyViewer({ mapping = [], values = {}, onChange, readOnly = false, baseWidth = 860, userId }) {
   const [pages, setPages] = useState([]);
 
-  // Helper: build pages structure with safe defaults
+  // Build pages structure from mapping
   const buildPages = () => {
-    const pages = new Map();
-    for (const f of mapping) {
-      const page = pages.get(f.pageIndex) || {
-        width: Number(f.pageWidth) || 595, // A4 width in pt default
-        height: Number(f.pageHeight) || 842, // A4 height in pt default
-        fields: [],
-      };
-      page.fields.push(f);
-      pages.set(f.pageIndex, page);
-    }
-    return Array.from(pages.entries())
-      .sort((a, b) => a[0] - b[0])
-      .map(([idx, page]) => ({ index: idx, ...page }));
-  };
-
-  // Load and render PDF background
-  const loadPDFBackground = async (pages) => {
-    try {
-      const pdfjsLib = window.pdfjsLib;
-      if (!pdfjsLib) {
-        console.error('PDF.js not loaded');
-        return;
+    const pageMap = new Map();
+    for (const field of mapping) {
+      const pageIndex = field.pageIndex || 0;
+      if (!pageMap.has(pageIndex)) {
+        pageMap.set(pageIndex, {
+          index: pageIndex,
+          width: Number(field.pageWidth) || 595,
+          height: Number(field.pageHeight) || 842,
+          fields: [],
+        });
       }
-
-      const pdf = await pdfjsLib.getDocument(PDF_URL).promise;
-      
-      for (const page of pages) {
-        const pdfPage = await pdf.getPage(page.index + 1); // PDF pages are 1-indexed
-        const canvas = canvasRefs.current.get(page.index);
-        
-        if (canvas) {
-          const context = canvas.getContext('2d');
-          const scale = baseWidth / page.width;
-          const viewport = pdfPage.getViewport({ scale });
-          
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
-          
-          await pdfPage.render({
-            canvasContext: context,
-            viewport: viewport
-          }).promise;
-        }
-      }
-      
-      setPdfLoaded(true);
-    } catch (error) {
-      console.error('Failed to load PDF background:', error);
-      setPdfLoaded(true); // Continue even if PDF fails to load
+      pageMap.get(pageIndex).fields.push(field);
     }
+    return Array.from(pageMap.values()).sort((a, b) => a.index - b.index);
   };
 
   // Build pages when mapping changes
