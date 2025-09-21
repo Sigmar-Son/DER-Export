@@ -2968,6 +2968,365 @@ class DiceTestSuite:
         except Exception as e:
             self.log_test("Character Notes - CRUD Workflow", False, f"Error: {str(e)}")
 
+    # ===== WIKI PDF TESTS =====
+    
+    def test_wiki_documents_api(self):
+        """Test GET /api/wiki/documents - should list available PDFs"""
+        try:
+            response = requests.get(f"{BACKEND_URL}/wiki/documents", timeout=10)
+            
+            if response.status_code == 200:
+                documents = response.json()
+                
+                # Should return a list
+                if not isinstance(documents, list):
+                    self.log_test("Wiki Documents API", False, f"Expected list, got {type(documents)}")
+                    return
+                
+                # Each document should have required fields
+                for doc in documents:
+                    required_fields = ["id", "title", "file_type", "created_at"]
+                    missing_fields = [field for field in required_fields if field not in doc]
+                    
+                    if missing_fields:
+                        self.log_test("Wiki Documents API", False, f"Document missing fields: {missing_fields}")
+                        return
+                    
+                    # Validate file_type is pdf
+                    if doc["file_type"] != "pdf":
+                        self.log_test("Wiki Documents API", False, f"Expected file_type 'pdf', got {doc['file_type']}")
+                        return
+                
+                # Check if Reisen.pdf exists (from test data)
+                reisen_found = any(doc["title"] == "Reisen" for doc in documents)
+                
+                self.log_test("Wiki Documents API", True, 
+                            f"Retrieved {len(documents)} documents, Reisen.pdf {'found' if reisen_found else 'not found'}")
+            
+            else:
+                self.log_test("Wiki Documents API", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Wiki Documents API", False, f"Error: {str(e)}")
+    
+    def test_wiki_pdf_upload_api(self):
+        """Test POST /api/wiki/upload-by-url with title='Reisen' and test URL"""
+        try:
+            # Test data from review request
+            test_url = "https://customer-assets.emergentagent.com/job_middleearth-rpg/artifacts/0p3a4cju_Reisen.pdf"
+            title = "Reisen"
+            
+            # First, check if document already exists and delete it for clean test
+            try:
+                docs_response = requests.get(f"{BACKEND_URL}/wiki/documents", timeout=10)
+                if docs_response.status_code == 200:
+                    documents = docs_response.json()
+                    existing_reisen = next((doc for doc in documents if doc["title"] == title), None)
+                    if existing_reisen:
+                        # Delete existing document for clean test
+                        delete_response = requests.delete(f"{BACKEND_URL}/wiki/documents/{existing_reisen['id']}", timeout=10)
+                        if delete_response.status_code == 200:
+                            self.log_test("Wiki Upload Cleanup", True, "Existing Reisen.pdf deleted for clean test")
+            except:
+                pass  # Ignore cleanup errors
+            
+            # Upload new PDF
+            upload_data = {
+                "title": title,
+                "url": test_url
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/wiki/upload-by-url", 
+                                   params=upload_data, timeout=30)  # Longer timeout for file download
+            
+            if response.status_code == 200:
+                result = response.json()
+                
+                # Validate response structure
+                required_fields = ["message", "id"]
+                missing_fields = [field for field in required_fields if field not in result]
+                
+                if missing_fields:
+                    self.log_test("Wiki PDF Upload API", False, f"Missing fields in response: {missing_fields}")
+                    return
+                
+                # Validate message contains title
+                if title not in result["message"]:
+                    self.log_test("Wiki PDF Upload API", False, f"Message should contain title '{title}': {result['message']}")
+                    return
+                
+                # Store document ID for other tests
+                self.test_wiki_doc_id = result["id"]
+                
+                # Verify document appears in documents list
+                docs_response = requests.get(f"{BACKEND_URL}/wiki/documents", timeout=10)
+                if docs_response.status_code == 200:
+                    documents = docs_response.json()
+                    uploaded_doc = next((doc for doc in documents if doc["id"] == result["id"]), None)
+                    
+                    if not uploaded_doc:
+                        self.log_test("Wiki PDF Upload API", False, f"Uploaded document not found in documents list")
+                        return
+                    
+                    if uploaded_doc["title"] != title:
+                        self.log_test("Wiki PDF Upload API", False, f"Document title mismatch: expected '{title}', got '{uploaded_doc['title']}'")
+                        return
+                
+                self.log_test("Wiki PDF Upload API", True, f"PDF '{title}' uploaded successfully with ID: {result['id']}")
+            
+            else:
+                self.log_test("Wiki PDF Upload API", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Wiki PDF Upload API", False, f"Error: {str(e)}")
+    
+    def test_wiki_pdf_streaming_api(self):
+        """Test GET /api/wiki/documents/{id}/file - should stream PDF correctly"""
+        try:
+            # Use document ID from upload test, or try to find Reisen document
+            doc_id = None
+            
+            if hasattr(self, 'test_wiki_doc_id'):
+                doc_id = self.test_wiki_doc_id
+            else:
+                # Try to find existing Reisen document
+                docs_response = requests.get(f"{BACKEND_URL}/wiki/documents", timeout=10)
+                if docs_response.status_code == 200:
+                    documents = docs_response.json()
+                    reisen_doc = next((doc for doc in documents if doc["title"] == "Reisen"), None)
+                    if reisen_doc:
+                        doc_id = reisen_doc["id"]
+                    else:
+                        # Try the ID from test data
+                        doc_id = "e0aaa0bf-a162-4644-ad84-de171c048a97"
+            
+            if not doc_id:
+                self.log_test("Wiki PDF Streaming API", False, "No document ID available for streaming test")
+                return
+            
+            response = requests.get(f"{BACKEND_URL}/wiki/documents/{doc_id}/file", timeout=30)
+            
+            if response.status_code == 200:
+                # Check Content-Type header
+                content_type = response.headers.get('content-type', '').lower()
+                if 'application/pdf' not in content_type:
+                    self.log_test("Wiki PDF Streaming API", False, f"Wrong content-type: expected 'application/pdf', got '{content_type}'")
+                    return
+                
+                # Check Content-Disposition header
+                content_disposition = response.headers.get('content-disposition', '')
+                if 'inline' not in content_disposition:
+                    self.log_test("Wiki PDF Streaming API", False, f"Missing 'inline' in content-disposition: {content_disposition}")
+                    return
+                
+                # Check Cache-Control header
+                cache_control = response.headers.get('cache-control', '')
+                if 'public' not in cache_control or 'max-age' not in cache_control:
+                    self.log_test("Wiki PDF Streaming API", False, f"Missing cache headers: {cache_control}")
+                    return
+                
+                # Check content length (should be substantial for PDF)
+                content_length = len(response.content)
+                if content_length < 1000:  # PDFs should be at least 1KB
+                    self.log_test("Wiki PDF Streaming API", False, f"Content too small for PDF: {content_length} bytes")
+                    return
+                
+                # Check PDF magic bytes
+                pdf_header = response.content[:4]
+                if pdf_header != b'%PDF':
+                    self.log_test("Wiki PDF Streaming API", False, f"Invalid PDF header: {pdf_header}")
+                    return
+                
+                # Convert bytes to MB for display
+                size_mb = content_length / (1024 * 1024)
+                
+                self.log_test("Wiki PDF Streaming API", True, 
+                            f"PDF streamed correctly: {size_mb:.2f}MB, content-type: {content_type}")
+            
+            else:
+                self.log_test("Wiki PDF Streaming API", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Wiki PDF Streaming API", False, f"Error: {str(e)}")
+    
+    def test_wiki_content_type_validation(self):
+        """Test Content-Type validation for PDF streaming"""
+        try:
+            # Get a document to test with
+            docs_response = requests.get(f"{BACKEND_URL}/wiki/documents", timeout=10)
+            if docs_response.status_code != 200:
+                self.log_test("Wiki Content-Type Validation", False, "Could not retrieve documents list")
+                return
+            
+            documents = docs_response.json()
+            if not documents:
+                self.log_test("Wiki Content-Type Validation", False, "No documents available for testing")
+                return
+            
+            # Test with first available document
+            doc_id = documents[0]["id"]
+            
+            response = requests.get(f"{BACKEND_URL}/wiki/documents/{doc_id}/file", timeout=30)
+            
+            if response.status_code == 200:
+                # Validate Content-Type header specifically
+                content_type = response.headers.get('content-type', '')
+                
+                if content_type != 'application/pdf':
+                    self.log_test("Wiki Content-Type Validation", False, 
+                                f"Content-Type should be exactly 'application/pdf', got '{content_type}'")
+                    return
+                
+                # Validate other PDF-specific headers
+                headers_to_check = {
+                    'content-disposition': 'inline',
+                    'cache-control': ['public', 'max-age']
+                }
+                
+                for header_name, expected_values in headers_to_check.items():
+                    header_value = response.headers.get(header_name, '').lower()
+                    
+                    if isinstance(expected_values, str):
+                        if expected_values not in header_value:
+                            self.log_test("Wiki Content-Type Validation", False, 
+                                        f"Header '{header_name}' should contain '{expected_values}', got '{header_value}'")
+                            return
+                    else:
+                        for expected_value in expected_values:
+                            if expected_value not in header_value:
+                                self.log_test("Wiki Content-Type Validation", False, 
+                                            f"Header '{header_name}' should contain '{expected_value}', got '{header_value}'")
+                                return
+                
+                self.log_test("Wiki Content-Type Validation", True, 
+                            f"All PDF headers correct: Content-Type={content_type}")
+            
+            else:
+                self.log_test("Wiki Content-Type Validation", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Wiki Content-Type Validation", False, f"Error: {str(e)}")
+    
+    def test_wiki_large_pdf_handling(self):
+        """Test handling of large PDFs (>15MB)"""
+        try:
+            # Test with the provided URL which should be a large PDF
+            test_url = "https://customer-assets.emergentagent.com/job_middleearth-rpg/artifacts/0p3a4cju_Reisen.pdf"
+            title = "LargePDFTest"
+            
+            # Upload the large PDF
+            upload_data = {
+                "title": title,
+                "url": test_url
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/wiki/upload-by-url", 
+                                   params=upload_data, timeout=60)  # Extended timeout for large file
+            
+            if response.status_code == 200:
+                result = response.json()
+                doc_id = result["id"]
+                
+                # Test streaming the large PDF
+                stream_response = requests.get(f"{BACKEND_URL}/wiki/documents/{doc_id}/file", timeout=60)
+                
+                if stream_response.status_code == 200:
+                    content_length = len(stream_response.content)
+                    size_mb = content_length / (1024 * 1024)
+                    
+                    # Check if it's actually a large file
+                    if size_mb < 1:
+                        self.log_test("Wiki Large PDF Handling", False, f"File too small for large PDF test: {size_mb:.2f}MB")
+                        return
+                    
+                    # Validate PDF content
+                    if stream_response.content[:4] != b'%PDF':
+                        self.log_test("Wiki Large PDF Handling", False, "Large file is not a valid PDF")
+                        return
+                    
+                    # Validate headers for large file
+                    content_type = stream_response.headers.get('content-type', '')
+                    if content_type != 'application/pdf':
+                        self.log_test("Wiki Large PDF Handling", False, f"Wrong content-type for large PDF: {content_type}")
+                        return
+                    
+                    # Clean up test document
+                    try:
+                        requests.delete(f"{BACKEND_URL}/wiki/documents/{doc_id}", timeout=10)
+                    except:
+                        pass  # Ignore cleanup errors
+                    
+                    large_file_status = "large file" if size_mb > 15 else "normal file"
+                    self.log_test("Wiki Large PDF Handling", True, 
+                                f"PDF handled correctly: {size_mb:.2f}MB ({large_file_status})")
+                
+                else:
+                    self.log_test("Wiki Large PDF Handling", False, 
+                                f"Streaming failed: HTTP {stream_response.status_code}")
+            
+            else:
+                self.log_test("Wiki Large PDF Handling", False, f"Upload failed: HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Wiki Large PDF Handling", False, f"Error: {str(e)}")
+    
+    def test_wiki_error_handling(self):
+        """Test Wiki API error handling"""
+        try:
+            # Test 1: Invalid URL for upload
+            invalid_upload_data = {
+                "title": "InvalidTest",
+                "url": "https://invalid-url-that-does-not-exist.com/file.pdf"
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/wiki/upload-by-url", 
+                                   params=invalid_upload_data, timeout=10)
+            
+            if response.status_code == 200:
+                self.log_test("Wiki Error Handling - Invalid URL", False, "Should have failed with invalid URL")
+                return
+            else:
+                self.log_test("Wiki Error Handling - Invalid URL", True, f"Correctly rejected invalid URL: HTTP {response.status_code}")
+            
+            # Test 2: Non-existent document streaming
+            fake_doc_id = "00000000-0000-0000-0000-000000000000"
+            response = requests.get(f"{BACKEND_URL}/wiki/documents/{fake_doc_id}/file", timeout=10)
+            
+            if response.status_code == 404:
+                self.log_test("Wiki Error Handling - Non-existent Document", True, "Correctly returned 404 for non-existent document")
+            else:
+                self.log_test("Wiki Error Handling - Non-existent Document", False, f"Expected 404, got {response.status_code}")
+            
+            # Test 3: Non-PDF URL upload
+            non_pdf_data = {
+                "title": "NonPDFTest",
+                "url": "https://httpbin.org/json"  # Returns JSON, not PDF
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/wiki/upload-by-url", 
+                                   params=non_pdf_data, timeout=10)
+            
+            if response.status_code == 200:
+                self.log_test("Wiki Error Handling - Non-PDF Content", False, "Should have rejected non-PDF content")
+            else:
+                self.log_test("Wiki Error Handling - Non-PDF Content", True, f"Correctly rejected non-PDF: HTTP {response.status_code}")
+                
+        except Exception as e:
+            self.log_test("Wiki Error Handling", False, f"Error: {str(e)}")
+
+    def run_wiki_tests(self):
+        """Run all Wiki PDF tests"""
+        print("\n" + "=" * 60)
+        print("WIKI PDF IMPLEMENTATION TESTS")
+        print("=" * 60)
+        
+        self.test_wiki_documents_api()
+        self.test_wiki_pdf_upload_api()
+        self.test_wiki_pdf_streaming_api()
+        self.test_wiki_content_type_validation()
+        self.test_wiki_large_pdf_handling()
+        self.test_wiki_error_handling()
+
     def run_all_tests(self):
         """Run all test suites"""
         print("=" * 60)
