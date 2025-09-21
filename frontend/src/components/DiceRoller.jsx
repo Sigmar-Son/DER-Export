@@ -147,17 +147,21 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
 
         {/* Tab Content */}
         <div className="flex-1 overflow-y-auto">
-          {/* Debug Info */}
-          {process.env.NODE_ENV === 'development' && (
-            <div className="mb-2 p-2 bg-red-900/20 text-red-200 text-xs">
-              DEBUG: activeTab={activeTab}, dmViewPlayer={JSON.stringify(dmViewPlayer)}
-            </div>
-          )}
-          
           {activeTab === 'logbook' && (
             <Logbook sessionData={sessionData} />
           )}
-          {activeTab === 'character' && (
+          {activeTab === 'character' && sessionData?.role === 'dm' && !dmViewPlayer && (
+            <div className="text-center py-12">
+              <div className="bg-gradient-to-br from-amber-50 to-yellow-50 border border-amber-200 rounded-lg p-8 max-w-md mx-auto">
+                <Users className="w-12 h-12 text-amber-600 mx-auto mb-4" />
+                <h3 className="text-amber-900 text-lg font-semibold mb-2">Kein Spieler ausgewählt</h3>
+                <p className="text-amber-700 text-sm">
+                  Klicken Sie auf einen Spieler-Badge oben, um dessen Charakterbogen anzuzeigen.
+                </p>
+              </div>
+            </div>
+          )}
+          {activeTab === 'character' && (sessionData?.role !== 'dm' || dmViewPlayer) && (
             <CharacterSheet 
               sessionData={sessionData} 
               readOnly={sessionData?.role === 'dm'}
