@@ -1,5 +1,5 @@
-from fastapi import APIRouter, HTTPException, Depends
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, HTTPException, Depends, Request
+from fastapi.responses import FileResponse, StreamingResponse
 from pathlib import Path
 from typing import List
 from motor.motor_asyncio import AsyncIOMotorDatabase
@@ -8,6 +8,8 @@ from datetime import datetime, timezone
 import httpx
 import uuid
 import os
+import fitz  # PyMuPDF
+import io
 
 router = APIRouter(prefix="/wiki", tags=["wiki"])
 
