@@ -202,7 +202,7 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
         </CardHeader>
         <CardContent>
           {viewerRegion}
-          {!readOnly && (
+          {showEditButton && (
             <div className="flex items-center gap-2 mt-3 flex-wrap">
               <Button 
                 onClick={toggleEdit} 
