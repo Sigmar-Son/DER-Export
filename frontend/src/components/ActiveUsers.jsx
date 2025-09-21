@@ -35,7 +35,6 @@ const ActiveUsers = ({ sessionData, backendSession, onSelectPlayer }) => {
   if (!activeUsers.length) return null;
 
   const isDM = sessionData?.role === 'dm';
-  console.log('ActiveUsers: isDM=', isDM, 'sessionData.role=', sessionData?.role); // Debug
 
   return (
     <div className="mb-6">
