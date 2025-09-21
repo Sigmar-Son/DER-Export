@@ -75,8 +75,12 @@ api_router.include_router(logbook_router)
 # Include character routes
 api_router.include_router(character_router)
 
-# Include wiki routes
-api_router.include_router(wiki_router)
+# Include wiki routes  
+try:
+    api_router.include_router(wiki_router)
+    print("✅ Wiki routes included successfully")
+except Exception as e:
+    print(f"❌ Failed to include wiki routes: {e}")
 
 # Include the router in the main app
 app.include_router(api_router)
