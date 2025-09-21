@@ -3,8 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { BookOpen, Search, Star, Users, Sword, Shield, Map, ChevronLeft, ChevronRight, Upload } from 'lucide-react';
 
-// WikiRules component for rule browsing
-const WikiRules = () => {
+// WikiReisen component for Reisen rules browsing
+const WikiReisen = () => {
   const [rules, setRules] = useState([]);
   const [currentRuleIndex, setCurrentRuleIndex] = useState(0);
   const [loading, setLoading] = useState(true);
