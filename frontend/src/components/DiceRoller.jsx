@@ -144,6 +144,21 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               <Users className="w-4 h-4" />
               Charakterbogen {sessionData?.role === 'dm' && dmViewPlayer && `(${dmViewPlayer.ingameName})`}
             </button>
+            <button
+              onClick={(e) => {
+                e.preventDefault();
+                setActiveTab('wiki');
+                setForceUpdate(prev => prev + 1);
+              }}
+              className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
+                activeTab === 'wiki'
+                  ? 'text-amber-200 border-b-2 border-amber-400 bg-amber-900/30'
+                  : 'text-amber-300 hover:text-amber-200 hover:bg-amber-900/20'
+              }`}
+            >
+              <BookOpen className="w-4 h-4" />
+              Wiki
+            </button>
           </div>
         </div>
 
