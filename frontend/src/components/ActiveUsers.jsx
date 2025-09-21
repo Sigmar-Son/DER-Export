@@ -46,16 +46,10 @@ const ActiveUsers = ({ sessionData, backendSession, onSelectPlayer }) => {
         <div className="flex flex-wrap gap-3">
           {activeUsers.map((user) => {
             const clickable = isDM && user.role === 'player' && typeof onSelectPlayer === 'function';
-            console.log(`User ${user.displayName}: clickable=${clickable}, isDM=${isDM}, user.role=${user.role}, onSelectPlayer=${typeof onSelectPlayer}`); // Debug
             return (
               <div
                 key={user.id}
-                onClick={() => {
-                  if (clickable) {
-                    console.log('Player badge clicked:', { id: user.id, ingameName: user.displayName }); // Debug
-                    onSelectPlayer({ id: user.id, ingameName: user.displayName });
-                  }
-                }}
+                onClick={() => clickable && onSelectPlayer({ id: user.id, ingameName: user.displayName })}
                 title={clickable ? `Als DM anzeigen: ${user.displayName}` : undefined}
                 className={`
                   relative p-3 rounded-lg border-2 min-w-[140px] transition-all
