@@ -114,9 +114,11 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
         <div className="mb-6">
           <div className="flex border-b border-amber-700/40">
             <button
-              onClick={() => {
+              onClick={(e) => {
+                e.preventDefault();
                 setActiveTab('logbook');
-                if (sessionData?.role === 'dm') setDmViewPlayer(null); // Clear player selection when switching to logbook
+                if (sessionData?.role === 'dm') setDmViewPlayer(null);
+                setForceUpdate(prev => prev + 1);
               }}
               className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
                 activeTab === 'logbook'
@@ -128,9 +130,10 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               Logbuch
             </button>
             <button
-              onClick={() => {
+              onClick={(e) => {
+                e.preventDefault();
                 setActiveTab('character');
-                setForceUpdate(prev => prev + 1); // Force re-render
+                setForceUpdate(prev => prev + 1);
               }}
               className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
                 activeTab === 'character'
