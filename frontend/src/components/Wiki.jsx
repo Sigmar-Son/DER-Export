@@ -108,7 +108,7 @@ const WikiReisen = () => {
         <Card className="border-amber-200">
           <CardContent className="p-0">
             <img
-              src={`${process.env.REACT_APP_BACKEND_URL}/api/wiki/rules/${currentRule.id}/image`}
+              src={`${process.env.REACT_APP_BACKEND_URL}/api/dice/wiki-rules/${currentRule.id}/image`}
               alt={currentRule.title}
               className="w-full h-auto max-h-[600px] object-contain rounded"
               style={{ maxWidth: '100%' }}
