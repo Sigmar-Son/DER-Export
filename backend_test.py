@@ -3338,6 +3338,9 @@ class DiceTestSuite:
             print("\n❌ API connectivity failed. Cannot proceed with other tests.")
             return
         
+        # Run Wiki PDF tests first (as requested in review)
+        self.run_wiki_tests()
+        
         # Run Character Sheet Overlay Workflow Test (as requested in review)
         self.test_character_sheet_overlay_workflow()
         
