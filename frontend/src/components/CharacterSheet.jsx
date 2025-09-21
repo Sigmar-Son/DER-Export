@@ -170,16 +170,14 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
     </div>
   );
 
-  const startEdit = async () => {
+  const toggleEdit = async () => {
     if (readOnly) return;
-    if (!mapping || mapping.length === 0) {
+    if (!editMode && (!mapping || mapping.length === 0)) {
       toast({ title: 'Hinweis', description: 'Kein Feld-Mapping vorhanden. Bitte Formular-Mapping importieren.', variant: 'destructive' });
       return;
     }
-    setEditMode(true);
+    setEditMode(!editMode);
   };
-
-  const cancelEdit = () => { setEditMode(false); };
 
   return (
     <div className="space-y-6">
