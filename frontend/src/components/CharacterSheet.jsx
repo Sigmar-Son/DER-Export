@@ -161,25 +161,27 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
 
   const viewerRegion = (
     <div className="w-full max-w-full overflow-hidden">
-      {mappingLoaded ? (
-        mapping && mapping.length > 0 && effectivePlayerId ? (
-          <div className="w-full overflow-x-auto">
-            <OverlayOnlyViewer
-              mapping={mapping}
-              values={overlayValues}
-              onChange={scheduleOverlaySave}
-              readOnly={isDM || readOnly || !editMode}
-              baseWidth={500} // Reduzierte Breite für DM Layout
-              userId={effectivePlayerId}
-            />
-          </div>
-        ) : (
-          <div className="text-center text-amber-700 text-sm py-4">
-            {!effectivePlayerId ? 'Kein Spieler ausgewählt' : 'Kein Mapping verfügbar. Bitte Formular-Mapping importieren.'}
-          </div>
-        )
+      {!mappingLoaded ? (
+        <div className="text-center text-amber-700 text-sm py-4">
+          Lade Charakterbogen...
+        </div>
       ) : (
-        <div className="text-center text-amber-700 text-sm py-4">Lade Charakterbogen...</div>
+      mapping && mapping.length > 0 && effectivePlayerId ? (
+        <div className="w-full overflow-x-auto overflow-y-auto max-h-[600px] border border-amber-200 rounded bg-white/50">
+          <OverlayOnlyViewer
+            mapping={mapping}
+            values={overlayValues}
+            onChange={scheduleOverlaySave}
+            readOnly={isDM || readOnly || !editMode}
+            baseWidth={860} // Volle Breite für optimale Darstellung, Scrollen bei Bedarf
+            userId={effectivePlayerId}
+          />
+        </div>
+      ) : (
+        <div className="text-center text-amber-700 text-sm py-4">
+          {!effectivePlayerId ? 'Kein Spieler ausgewählt' : 'Kein Mapping verfügbar. Bitte Formular-Mapping importieren.'}
+        </div>
+      )
       )}
     </div>
   );
