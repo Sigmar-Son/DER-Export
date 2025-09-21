@@ -144,29 +144,34 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
         </div>
 
         {/* Tab Content */}
-        <div className="flex-1 overflow-y-auto">
-          {activeTab === 'logbook' && (
+        <div key={forceUpdate} className="flex-1 overflow-y-auto">
+          {/* Simple debug for testing */}
+          <div className="mb-1 text-xs text-amber-300">
+            Tab: {activeTab} | Player: {dmViewPlayer ? dmViewPlayer.ingameName : 'none'}
+          </div>
+          
+          {activeTab === 'logbook' ? (
             <Logbook sessionData={sessionData} />
-          )}
-          {activeTab === 'character' && sessionData?.role === 'dm' && !dmViewPlayer && (
-            <div className="text-center py-12">
-              <div className="bg-gradient-to-br from-amber-50 to-yellow-50 border border-amber-200 rounded-lg p-8 max-w-md mx-auto">
-                <Users className="w-12 h-12 text-amber-600 mx-auto mb-4" />
-                <h3 className="text-amber-900 text-lg font-semibold mb-2">Kein Spieler ausgewählt</h3>
-                <p className="text-amber-700 text-sm">
-                  Klicken Sie auf einen Spieler-Badge oben, um dessen Charakterbogen anzuzeigen.
-                </p>
+          ) : activeTab === 'character' ? (
+            sessionData?.role === 'dm' && !dmViewPlayer ? (
+              <div className="text-center py-12">
+                <div className="bg-gradient-to-br from-amber-50 to-yellow-50 border border-amber-200 rounded-lg p-8 max-w-md mx-auto">
+                  <Users className="w-12 h-12 text-amber-600 mx-auto mb-4" />
+                  <h3 className="text-amber-900 text-lg font-semibold mb-2">Kein Spieler ausgewählt</h3>
+                  <p className="text-amber-700 text-sm">
+                    Klicken Sie auf einen Spieler-Badge oben, um dessen Charakterbogen anzuzeigen.
+                  </p>
+                </div>
               </div>
-            </div>
-          )}
-          {activeTab === 'character' && (sessionData?.role !== 'dm' || dmViewPlayer) && (
-            <CharacterSheet 
-              sessionData={sessionData} 
-              readOnly={sessionData?.role === 'dm'}
-              viewAsPlayerId={sessionData?.role === 'dm' ? dmViewPlayer?.id : undefined}
-              viewAsPlayerName={sessionData?.role === 'dm' ? dmViewPlayer?.ingameName : undefined}
-            />
-          )}
+            ) : (
+              <CharacterSheet 
+                sessionData={sessionData} 
+                readOnly={sessionData?.role === 'dm'}
+                viewAsPlayerId={sessionData?.role === 'dm' ? dmViewPlayer?.id : undefined}
+                viewAsPlayerName={sessionData?.role === 'dm' ? dmViewPlayer?.ingameName : undefined}
+              />
+            )
+          ) : null}
         </div>
       </div>
 
