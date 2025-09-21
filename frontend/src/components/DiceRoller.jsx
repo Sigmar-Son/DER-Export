@@ -129,8 +129,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
             <button
               onClick={() => {
                 setActiveTab('character');
-                // For DM: If no player selected, show message
-                console.log('Character tab clicked, dmViewPlayer:', dmViewPlayer);
+                setForceUpdate(prev => prev + 1); // Force re-render
               }}
               className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
                 activeTab === 'character'
