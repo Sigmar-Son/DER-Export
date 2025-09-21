@@ -287,6 +287,21 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                       <span className="text-amber-800 font-semibold">{result.rolledBy}</span>
                       <span className="text-2xl font-bold text-amber-900">{result.total}</span>
                     </div>
+                    
+                    {/* Teilergebnisse in Historie */}
+                    <div className="mb-2 text-xs">
+                      {result.d12Results && (
+                        <div className="text-amber-700">
+                          <span className="font-medium">Heldenwürfel:</span> {Array.isArray(result.d12Results) ? result.d12Results.join(', ') : result.d12Results}
+                        </div>
+                      )}
+                      {result.d6Results && (
+                        <div className="text-amber-700">
+                          <span className="font-medium">Fertigkeitswürfel:</span> {Array.isArray(result.d6Results) ? result.d6Results.join(', ') : result.d6Results}
+                        </div>
+                      )}
+                    </div>
+                    
                     <div className="text-xs text-amber-600">Qualität: {result.qualityLevel}{result.isCritical && <span className="ml-2 text-red-600 font-bold">Kritisch!</span>}</div>
                   </div>
                 ))}
