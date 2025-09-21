@@ -147,7 +147,7 @@ const Wiki = ({ sessionData }) => {
   const [activeSection, setActiveSection] = useState('rules');
 
   const sections = [
-    { id: 'rules', title: 'Regeln', icon: Star }
+    { id: 'reisen', title: 'Reisen', icon: Map }
   ];
 
   const renderContent = () => {
