@@ -165,7 +165,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
         </div>
 
         {/* Tab Content */}
-        <div key={forceUpdate} className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto">
           {/* Simple debug for testing */}
           <div className="mb-1 text-xs text-amber-300">
             Tab: {activeTab} | Player: {dmViewPlayer ? dmViewPlayer.ingameName : 'none'}
