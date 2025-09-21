@@ -225,7 +225,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Wiki PDF Implementation - COMPLETED"
+    - "Wiki PDF Implementation - COMPLETED AND TESTED"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -233,6 +233,8 @@ test_plan:
 agent_communication:
     - agent: "main"
       message: "Wiki-Implementierung erfolgreich abgeschlossen. Alter defekter Code (WikiRules.jsx, wikiService.js, wiki_service.py, komplexe wiki_routes.py) komplett gelöscht. Neue einfache PDF-basierte Lösung implementiert: Backend PDF-Upload/Streaming + Frontend iframe-Viewer. Reisen.pdf (17.5MB) erfolgreich hochgeladen und verfügbar. Wiki-Tab funktioniert korrekt - Screenshots zeigen erfolgreiche Aktivierung und Inhaltsanzeige."
+    - agent: "testing"
+      message: "✅ WIKI PDF IMPLEMENTATION TESTING COMPLETE: All 9 Wiki tests passed (100% success rate). Comprehensive testing completed as requested in German review: (1) ✅ Wiki Documents API - GET /api/wiki/documents lists available PDFs correctly, Reisen.pdf found, (2) ✅ Wiki PDF Upload API - POST /api/wiki/upload-by-url with title='Reisen' and test URL works perfectly, 16.68MB PDF uploaded successfully, (3) ✅ Wiki PDF Streaming API - GET /api/wiki/documents/{id}/file streams PDF correctly with proper headers, (4) ✅ Content-Type Validation - application/pdf header verified, inline disposition and cache headers correct, (5) ✅ Large PDF Handling - 16.68MB file (>15MB requirement) handled without issues, (6) ✅ Error Handling - Invalid URLs, non-existent documents, and non-PDF content properly rejected. All Wiki-API-Endpoints systematically tested and working perfectly. Backend Wiki PDF system is production-ready."
 
 backend:
   - task: "Character Sheet API Endpoints"
