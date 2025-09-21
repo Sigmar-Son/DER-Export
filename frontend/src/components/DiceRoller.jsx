@@ -235,34 +235,41 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                 <div className="text-5xl font-bold text-amber-900 mb-2">{currentResult.total}</div>
                 <div className="text-sm text-amber-700 mb-2">Qualitätsstufe: {currentResult.qualityLevel}</div>
                 
-                {/* Heldenwürfel Sektion */}
+                {/* Heldenwürfel */}
                 <div className="mb-3">
-                  <h4 className="text-sm font-bold text-amber-800 mb-1">Heldenwürfel</h4>
-                  <div className="p-2 bg-amber-50 rounded border border-amber-200">
-                    <div className="text-lg font-bold text-amber-900">
-                      {currentResult.w12Final || currentResult.w12Rolls?.[0] || 0}
-                    </div>
-                    {currentResult.w12Rolls && currentResult.w12Rolls.length > 0 && (
-                      <div className="text-xs text-amber-600">
-                        Gewürfelt: {currentResult.w12Rolls.join(', ')}
+                  <h4 className="text-sm font-bold text-amber-800 mb-2">Heldenwürfel</h4>
+                  <div className="flex gap-2">
+                    {currentResult.w12Rolls && currentResult.w12Rolls.map((roll, index) => (
+                      <div
+                        key={`w12-${index}`}
+                        className={`w-8 h-8 flex items-center justify-center text-sm font-bold rounded border-2 ${
+                          roll === (currentResult.w12Final || roll) 
+                            ? 'bg-amber-200 border-amber-600 text-amber-900' 
+                            : 'bg-gray-100 border-gray-400 text-gray-600'
+                        }`}
+                      >
+                        {roll}
                       </div>
-                    )}
+                    ))}
                   </div>
                 </div>
 
-                {/* Fertigkeitswürfel Sektion */}
+                {/* Fertigkeitswürfel */}
                 <div className="mb-3">
-                  <h4 className="text-sm font-bold text-amber-800 mb-1">Fertigkeitswürfel</h4>
-                  <div className="p-2 bg-amber-50 rounded border border-amber-200">
-                    <div className="text-lg font-bold text-amber-900">
-                      {currentResult.d6Final ? currentResult.d6Final.join(', ') : 
-                       currentResult.d6Rolls ? currentResult.d6Rolls.join(', ') : '0'}
-                    </div>
-                    {currentResult.d6Rolls && currentResult.d6Rolls.length > 0 && (
-                      <div className="text-xs text-amber-600">
-                        Alle Würfe: {currentResult.d6Rolls.join(', ')}
+                  <h4 className="text-sm font-bold text-amber-800 mb-2">Fertigkeitswürfel</h4>
+                  <div className="flex gap-2 flex-wrap">
+                    {currentResult.d6Rolls && currentResult.d6Rolls.map((roll, index) => (
+                      <div
+                        key={`d6-${index}`}
+                        className={`w-8 h-8 flex items-center justify-center text-sm font-bold rounded border-2 ${
+                          currentResult.d6Final && currentResult.d6Final.includes(roll)
+                            ? 'bg-green-200 border-green-600 text-green-900'
+                            : 'bg-gray-100 border-gray-400 text-gray-600'
+                        }`}
+                      >
+                        {roll}
                       </div>
-                    )}
+                    ))}
                   </div>
                 </div>
                 
