@@ -128,9 +128,10 @@ async def test_wiki_routes():
 async def upload_document_by_url(
     title: str,
     url: str,
+    compress: bool = True,
     db: AsyncIOMotorDatabase = Depends(get_database)
 ):
-    """Upload a PDF document from URL"""
+    """Upload a PDF document from URL with optional compression"""
     
     try:
         # Download PDF from URL
@@ -146,30 +147,70 @@ async def upload_document_by_url(
         
         # Generate unique ID and filename
         doc_id = str(uuid.uuid4())
-        filename = f"{doc_id}.pdf"
-        file_path = WIKI_UPLOAD_DIR / filename
+        original_filename = f"{doc_id}_original.pdf"
+        compressed_filename = f"{doc_id}.pdf"
         
-        # Save PDF file
-        with open(file_path, 'wb') as f:
+        original_path = WIKI_UPLOAD_DIR / original_filename
+        final_path = WIKI_UPLOAD_DIR / compressed_filename
+        
+        # Save original PDF file
+        with open(original_path, 'wb') as f:
             f.write(response.content)
+        
+        original_size = len(response.content)
+        final_size = original_size
+        compression_ratio = 0
+        
+        # Compress PDF if requested and file is large
+        if compress and original_size > 5 * 1024 * 1024:  # Compress if > 5MB
+            print(f"Compressing PDF: {original_size / (1024*1024):.2f}MB -> ", end="")
+            
+            if compress_pdf(original_path, final_path):
+                compressed_size = final_path.stat().st_size
+                compression_ratio = ((original_size - compressed_size) / original_size) * 100
+                final_size = compressed_size
+                
+                print(f"{compressed_size / (1024*1024):.2f}MB ({compression_ratio:.1f}% reduction)")
+                
+                # Remove original file if compression successful
+                original_path.unlink()
+            else:
+                print("failed, using original")
+                # Use original file if compression failed
+                original_path.rename(final_path)
+        else:
+            # Use original file without compression
+            original_path.rename(final_path)
         
         # Create document record
         document_data = {
             'id': doc_id,
             'title': title,
-            'file_path': str(file_path),
+            'file_path': str(final_path),
             'file_type': 'pdf',
+            'original_size': original_size,
+            'compressed_size': final_size,
+            'compression_ratio': compression_ratio,
             'created_at': datetime.now(timezone.utc)
         }
         
         await db.wiki_documents.insert_one(document_data)
         
-        return {"message": f"PDF '{title}' erfolgreich hochgeladen", "id": doc_id}
+        size_info = f" (komprimiert von {original_size/(1024*1024):.1f}MB auf {final_size/(1024*1024):.1f}MB)" if compression_ratio > 0 else f" ({final_size/(1024*1024):.1f}MB)"
+        
+        return {
+            "message": f"PDF '{title}' erfolgreich hochgeladen{size_info}", 
+            "id": doc_id,
+            "original_size_mb": round(original_size / (1024*1024), 2),
+            "final_size_mb": round(final_size / (1024*1024), 2),
+            "compression_ratio": round(compression_ratio, 1)
+        }
         
     except Exception as e:
-        # Clean up file if database operation failed
-        if 'file_path' in locals() and file_path.exists():
-            file_path.unlink()
+        # Clean up files if database operation failed
+        for file_path in [original_path, final_path]:
+            if 'file_path' in locals() and file_path.exists():
+                file_path.unlink()
         raise HTTPException(status_code=500, detail=f"Fehler beim Speichern: {str(e)}")
 
 @router.get("/documents", response_model=List[WikiDocumentResponse])
