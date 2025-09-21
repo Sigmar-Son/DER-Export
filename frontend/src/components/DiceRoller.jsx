@@ -162,11 +162,6 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
 
         {/* Tab Content */}
         <div className="flex-1 overflow-y-auto">
-          {/* Simple debug for testing */}
-          <div className="mb-1 text-xs text-amber-300">
-            Tab: {activeTab} | Player: {dmViewPlayer ? dmViewPlayer.ingameName : 'none'}
-          </div>
-          
           {activeTab === 'logbook' && (
             <Logbook sessionData={sessionData} />
           )}
