@@ -15,10 +15,12 @@ const WikiReisen = () => {
 
   const loadRules = async () => {
     try {
-      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/wiki/rules`);
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/dice/wiki-rules`);
       if (response.ok) {
         const data = await response.json();
         setRules(data.rules);
+      } else {
+        console.error('Failed to load rules:', response.status);
       }
     } catch (error) {
       console.error('Failed to load rules:', error);
