@@ -15,13 +15,21 @@ WIKI_UPLOAD_DIR = Path("/app/backend/uploads/wiki")
 WIKI_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 async def get_database():
+    # Use the existing database connection from server.py
+    import sys
     import os
-    from motor.motor_asyncio import AsyncIOMotorClient
+    sys.path.append(os.path.dirname(os.path.dirname(__file__)))
     
-    MONGO_URL = os.environ.get('MONGO_URL', 'mongodb://localhost:27017')
-    client = AsyncIOMotorClient(MONGO_URL)
-    db = client.fellowship_dice
-    return db
+    # Import the db from server module
+    try:
+        from server import db
+        return db
+    except:
+        # Fallback to direct connection
+        from motor.motor_asyncio import AsyncIOMotorClient
+        MONGO_URL = os.environ.get('MONGO_URL', 'mongodb://localhost:27017')
+        client = AsyncIOMotorClient(MONGO_URL)
+        return client.fellowship_dice
 
 @router.post("/rules", response_model=WikiRule)
 async def upload_rule(
