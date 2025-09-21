@@ -203,7 +203,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               <div className="flex items-center space-x-2">
                 <input type="checkbox" id="disadvantaged" checked={isDisadvantaged} onChange={(e) => { setIsDisadvantaged(e.target.checked); if (e.target.checked) setIsPreferred(false); }} className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500" />
                 <Label htmlFor="disadvantaged" className="text-amber-800 flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-orange-600" /> Benachteiligt (2 W12, schlechterer zählt)
+                  <Shield className="w-4 h-4 text-orange-600" /> Benachteiligt
                 </Label>
               </div>
               <div className="flex items-center space-x-2">
