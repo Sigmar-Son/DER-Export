@@ -25,17 +25,17 @@ const ParchmentPage = ({ value, onChange, readOnly }) => (
 const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsPlayerName }) => {
   const [notes, setNotes] = useState([]);
   const [currentPage, setCurrentPage] = useState(0);
-  const [saving, setSaving] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [mapping, setMapping] = useState([]);
   const [overlayValues, setOverlayValues] = useState({});
-  const [resolvedPlayerId, setResolvedPlayerId] = useState(null);
   const [mappingLoaded, setMappingLoaded] = useState(false);
 
   const sessionId = sessionData?.sessionId;
-  const basePlayerId = sessionData?.playerId;
-  const effectivePlayerId = readOnly ? viewAsPlayerId : (basePlayerId || resolvedPlayerId);
-  const userId = effectivePlayerId; // UserID für das Overlay
+  const isDM = sessionData?.role === 'dm';
+  
+  // Für DM: viewAsPlayerId verwenden, für Player: eigene ID aus sessionData
+  const effectivePlayerId = isDM ? viewAsPlayerId : sessionData?.playerId;
+  const userId = effectivePlayerId;
 
   const resolvePlayerIdByName = async () => {
     if (!sessionId || !sessionData?.playerName || basePlayerId) return;
