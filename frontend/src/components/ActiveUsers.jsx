@@ -49,7 +49,12 @@ const ActiveUsers = ({ sessionData, backendSession, onSelectPlayer }) => {
             return (
               <div
                 key={user.id}
-                onClick={() => clickable && onSelectPlayer({ id: user.id, ingameName: user.displayName })}
+                onClick={() => {
+                  if (clickable) {
+                    console.log('Player badge clicked:', { id: user.id, ingameName: user.displayName }); // Debug
+                    onSelectPlayer({ id: user.id, ingameName: user.displayName });
+                  }
+                }}
                 title={clickable ? `Als DM anzeigen: ${user.displayName}` : undefined}
                 className={`
                   relative p-3 rounded-lg border-2 min-w-[140px] transition-all
