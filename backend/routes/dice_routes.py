@@ -104,3 +104,43 @@ async def get_dice_history(session_id: str, db: AsyncIOMotorDatabase = Depends(g
     except Exception as e:
         logger.error(f"Error loading history for session {session_id}: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Fehler beim Laden der Historie: {str(e)}")
+
+@router.get("/status")
+async def status():
+    return {"status": "dice service running"}
+
+# WIKI ENDPOINTS - integrated here to avoid routing issues
+@router.get("/wiki-rules")
+async def get_wiki_rules(db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Get all wiki rules"""
+    rules = await db.wiki_rules.find({}).sort("order_index", 1).to_list(length=None)
+    
+    # Remove MongoDB _id field
+    for rule in rules:
+        rule.pop('_id', None)
+    
+    return {
+        "rules": rules,
+        "total": len(rules)
+    }
+
+@router.get("/wiki-rules/{rule_id}/image")  
+async def get_wiki_rule_image(rule_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Get rule image by ID"""
+    from pathlib import Path
+    from fastapi.responses import FileResponse
+    from fastapi import HTTPException
+    
+    rule = await db.wiki_rules.find_one({'id': rule_id})
+    if not rule:
+        raise HTTPException(status_code=404, detail="Regel nicht gefunden")
+    
+    image_path = Path(rule['image_path'])
+    if not image_path.exists():
+        raise HTTPException(status_code=404, detail="Bild nicht gefunden")
+    
+    return FileResponse(
+        image_path,
+        media_type="image/" + image_path.suffix[1:],
+        headers={"Content-Disposition": f"inline; filename={rule['title']}.{image_path.suffix[1:]}"}
+    )
