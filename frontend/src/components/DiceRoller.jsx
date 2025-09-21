@@ -149,6 +149,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               onClick={(e) => {
                 e.preventDefault();
                 setActiveTab('wiki');
+                if (sessionData?.role === 'dm') setDmViewPlayer(null);
                 setForceUpdate(prev => prev + 1);
               }}
               className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
