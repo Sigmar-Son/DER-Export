@@ -145,7 +145,9 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
             <button
               onClick={(e) => {
                 e.preventDefault();
+                console.log('Wiki button clicked!');
                 setActiveTab('wiki');
+                console.log('activeTab set to wiki');
                 if (sessionData?.role === 'dm') setDmViewPlayer(null);
               }}
               className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
