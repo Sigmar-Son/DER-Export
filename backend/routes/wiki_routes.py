@@ -15,8 +15,11 @@ WIKI_UPLOAD_DIR = Path("/app/backend/uploads/wiki")
 WIKI_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 async def get_database():
-    from server import db
-    return db
+    import os
+    from motor.motor_asyncio import AsyncIOMotorClient
+    MONGO_URL = os.environ.get('MONGO_URL', 'mongodb://localhost:27017')
+    client = AsyncIOMotorClient(MONGO_URL)
+    return client.fellowship_dice
 
 @router.post("/rules", response_model=WikiRule)
 async def upload_rule(
