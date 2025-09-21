@@ -66,7 +66,7 @@ const WikiReisen = () => {
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h3 className="text-xl font-bold text-amber-900">Regeln</h3>
+        <h3 className="text-xl font-bold text-amber-900">Reisen</h3>
         <div className="text-sm text-amber-700">
           {currentRuleIndex + 1} von {rules.length}
         </div>
