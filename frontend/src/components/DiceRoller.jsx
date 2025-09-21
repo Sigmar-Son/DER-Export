@@ -188,7 +188,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label htmlFor="numD6" className="text-amber-800">Anzahl W6 (Fähigkeitswürfel)</Label>
+              <Label htmlFor="numD6" className="text-amber-800">Anzahl Fertigkeitswürfel (W6)</Label>
               <Input id="numD6" type="number" min="1" max="6" value={numD6} onChange={(e) => setNumD6(parseInt(e.target.value) || 2)} className="bg-white border-amber-300 focus:border-amber-500 text-black" />
             </div>
             <Separator className="bg-amber-300" />
