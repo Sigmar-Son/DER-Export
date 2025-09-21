@@ -196,7 +196,8 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
       <Card className="bg-gradient-to-b from-amber-100/95 to-amber-50/90 border-2 border-amber-400">
         <CardHeader>
           <CardTitle className="text-amber-900 text-lg flex items-center gap-2">
-            <FileText className="w-5 h-5" /> Charakterbogen {readOnly && viewAsPlayerName ? `– ${viewAsPlayerName}` : ''}
+            <BookOpen className="w-5 h-5" />
+            {displayTitle}
           </CardTitle>
         </CardHeader>
         <CardContent>
