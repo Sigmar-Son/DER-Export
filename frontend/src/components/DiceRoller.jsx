@@ -197,7 +197,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               <div className="flex items-center space-x-2">
                 <input type="checkbox" id="preferred" checked={isPreferred} onChange={(e) => { setIsPreferred(e.target.checked); if (e.target.checked) setIsDisadvantaged(false); }} className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500" />
                 <Label htmlFor="preferred" className="text-amber-800 flex items-center gap-2">
-                  <Zap className="w-4 h-4 text-green-600" /> Bevorzugt (2 W12, besserer zählt)
+                  <Zap className="w-4 h-4 text-green-600" /> Bevorzugt
                 </Label>
               </div>
               <div className="flex items-center space-x-2">
