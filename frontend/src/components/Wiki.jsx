@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
-import { BookOpen, Search, Star, Users, Sword, Shield, Map } from 'lucide-react';
+import { BookOpen, Search, Star, Users, Sword, Shield, Map, ChevronLeft, ChevronRight, Upload } from 'lucide-react';
 
 const Wiki = ({ sessionData }) => {
   const [activeSection, setActiveSection] = useState('overview');
