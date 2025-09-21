@@ -228,8 +228,8 @@ async def get_documents(db: AsyncIOMotorDatabase = Depends(get_database)):
     return response_docs
 
 @router.get("/documents/{doc_id}/file")
-async def get_document_file(doc_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Serve PDF file"""
+async def get_document_file(doc_id: str, request: Request, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Serve PDF file with range support for efficient streaming"""
     
     document = await db.wiki_documents.find_one({'id': doc_id})
     if not document:
@@ -239,14 +239,11 @@ async def get_document_file(doc_id: str, db: AsyncIOMotorDatabase = Depends(get_
     if not file_path.exists():
         raise HTTPException(status_code=404, detail="Datei nicht gefunden")
     
-    return FileResponse(
-        file_path,
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": f"inline; filename={document['title']}.pdf",
-            "Cache-Control": "public, max-age=3600"
-        }
-    )
+    # Get range header for partial content support
+    range_header = request.headers.get('range')
+    
+    # Use optimized streaming response
+    return create_range_response(file_path, range_header)
 
 @router.delete("/documents/{doc_id}")
 async def delete_document(doc_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
