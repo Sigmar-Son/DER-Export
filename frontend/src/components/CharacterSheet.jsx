@@ -161,6 +161,7 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
             onChange={scheduleOverlaySave}
             readOnly={readOnly || !editMode}
             baseWidth={860}
+            userId={userId}
           />
         ) : (
           <div className="text-center text-amber-700 text-sm py-4">Kein Mapping verfügbar. Bitte Spielleiter: Formular-Mapping importieren.</div>
