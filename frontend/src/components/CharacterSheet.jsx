@@ -192,15 +192,21 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
           {viewerRegion}
           {!readOnly && (
             <div className="flex items-center gap-2 mt-3 flex-wrap">
-              {!editMode ? (
-                <Button onClick={startEdit} disabled={!mappingLoaded || (mapping && mapping.length === 0)} className="bg-amber-700 hover:bg-amber-800 text-white text-sm">
-                  <Edit3 className="w-4 h-4 mr-1" /> Bearbeiten
-                </Button>
-              ) : (
-                <Button onClick={cancelEdit} variant="outline" className="border-amber-400 text-amber-800 text-sm">
-                  <X className="w-4 h-4 mr-1" /> Abbrechen
-                </Button>
-              )}
+              <Button 
+                onClick={toggleEdit} 
+                disabled={!mappingLoaded || (mapping && mapping.length === 0)} 
+                className={editMode ? "bg-green-700 hover:bg-green-800 text-white text-sm" : "bg-amber-700 hover:bg-amber-800 text-white text-sm"}
+              >
+                {editMode ? (
+                  <>
+                    <Save className="w-4 h-4 mr-1" /> Fertig
+                  </>
+                ) : (
+                  <>
+                    <Edit3 className="w-4 h-4 mr-1" /> Bearbeiten
+                  </>
+                )}
+              </Button>
             </div>
           )}
         </CardContent>
