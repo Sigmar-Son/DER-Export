@@ -23,6 +23,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const [isRolling, setIsRolling] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [activeTab, setActiveTab] = useState('logbook');
+  const [forceUpdate, setForceUpdate] = useState(0);
   const [dmViewPlayer, setDmViewPlayer] = useState(null); // {id, ingameName}
 
   const loadHistory = async () => {
