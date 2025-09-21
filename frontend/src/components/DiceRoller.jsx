@@ -209,7 +209,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               <div className="flex items-center space-x-2">
                 <input type="checkbox" id="desperate" checked={isDesperate} onChange={(e) => setIsDesperate(e.target.checked)} className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500" />
                 <Label htmlFor="desperate" className="text-amber-800 flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-red-600" /> Verzweifelt (6 = kritischer Fehler)
+                  <AlertTriangle className="w-4 h-4 text-red-600" /> Verzweifelt
                 </Label>
               </div>
               <div className="flex items-center space-x-2">
