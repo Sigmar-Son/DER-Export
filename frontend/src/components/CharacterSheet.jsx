@@ -70,30 +70,23 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
     }
   };
 
-  useEffect(() => { resolvePlayerIdByName(); }, [sessionId, sessionData?.playerName, basePlayerId]);
-
   useEffect(() => {
+    // Reset state
     setNotes([]);
     setCurrentPage(0);
     setEditMode(false);
     setOverlayValues({});
     setMappingLoaded(false);
+    
+    // Load mapping
     tryEnsureMapping();
-    if (effectivePlayerId) {
+    
+    // Load overlay data for the selected player (works for both DM and Player)
+    if (sessionId && effectivePlayerId) {
       loadOverlay();
-      (async () => {
-        try {
-          const data = await CharacterService.getNotes(sessionId, effectivePlayerId);
-          if (!readOnly) {
-            if (data.length === 0) {
-              const first = await CharacterService.createNote(sessionId, effectivePlayerId);
-              setNotes([first]);
-            } else { setNotes(data); }
-          } else { setNotes(data); }
-        } catch { setNotes([]); }
-      })();
+      loadNotes();
     }
-  }, [sessionId, effectivePlayerId, readOnly]);
+  }, [sessionId, effectivePlayerId, viewAsPlayerId]);
 
   // Autosave overlay values (debounced)
   const overlayTimers = useRef({});
