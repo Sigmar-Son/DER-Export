@@ -215,7 +215,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               <div className="flex items-center space-x-2">
                 <input type="checkbox" id="exhausted" checked={isExhausted} onChange={(e) => setIsExhausted(e.target.checked)} className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500" />
                 <Label htmlFor="exhausted" className="text-amber-800 flex items-center gap-2">
-                  <Target className="w-4 h-4 text-gray-600" /> Erschöpft (1,2,3 ignoriert bei W6)
+                  <Target className="w-4 h-4 text-gray-600" /> Erschöpft
                 </Label>
               </div>
             </div>
