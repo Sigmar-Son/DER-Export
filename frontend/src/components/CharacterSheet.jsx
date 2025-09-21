@@ -153,20 +153,26 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
     }
   };
 
+  // DM sollte Player-Name anzeigen, Player zeigt "Charakterbogen"
+  const displayTitle = isDM && viewAsPlayerName ? `Charakterbogen (${viewAsPlayerName})` : 'Charakterbogen';
+  const showEditButton = !isDM && !readOnly;
+
   const viewerRegion = (
     <div className="relative w-full max-w-[860px] mx-auto">
       {mappingLoaded ? (
-        mapping && mapping.length > 0 ? (
+        mapping && mapping.length > 0 && effectivePlayerId ? (
           <OverlayOnlyViewer
             mapping={mapping}
             values={overlayValues}
             onChange={scheduleOverlaySave}
-            readOnly={readOnly || !editMode}
+            readOnly={isDM || readOnly || !editMode}
             baseWidth={860}
-            userId={userId}
+            userId={effectivePlayerId}
           />
         ) : (
-          <div className="text-center text-amber-700 text-sm py-4">Kein Mapping verfügbar. Bitte Spielleiter: Formular-Mapping importieren.</div>
+          <div className="text-center text-amber-700 text-sm py-4">
+            {!effectivePlayerId ? 'Kein Spieler ausgewählt' : 'Kein Mapping verfügbar. Bitte Formular-Mapping importieren.'}
+          </div>
         )
       ) : (
         <div className="text-center text-amber-700 text-sm py-4">Lade Charakterbogen...</div>
