@@ -60,6 +60,22 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
     }
   };
 
+  const loadNotes = async () => {
+    if (!sessionId || !effectivePlayerId) return;
+    try {
+      const data = await CharacterService.getNotes(sessionId, effectivePlayerId);
+      if (!isDM && data.length === 0) {
+        // Nur für Player automatisch erste Note erstellen
+        const first = await CharacterService.createNote(sessionId, effectivePlayerId);
+        setNotes([first]);
+      } else {
+        setNotes(data);
+      }
+    } catch {
+      setNotes([]);
+    }
+  };
+
   const loadOverlay = async () => {
     if (!sessionId || !effectivePlayerId) return;
     try {
