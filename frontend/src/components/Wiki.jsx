@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { BookOpen, Map, FileText } from 'lucide-react';
+import { BookOpen, Map, FileText, Loader2 } from 'lucide-react';
 
 const Wiki = ({ sessionData }) => {
   const [documents, setDocuments] = useState([]);
   const [currentDoc, setCurrentDoc] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [pdfLoading, setPdfLoading] = useState(false);
 
   useEffect(() => {
     loadDocuments();
@@ -35,10 +36,28 @@ const Wiki = ({ sessionData }) => {
     }
   };
 
+  const handleIframeLoad = () => {
+    setPdfLoading(false);
+  };
+
+  const handleIframeLoadStart = () => {
+    setPdfLoading(true);
+  };
+
+  // Set PDF loading when document changes
+  useEffect(() => {
+    if (currentDoc) {
+      setPdfLoading(true);
+    }
+  }, [currentDoc]);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="text-amber-700">Lade Regeln...</div>
+        <div className="flex items-center gap-2 text-amber-700">
+          <Loader2 className="w-5 h-5 animate-spin" />
+          Lade Regeln...
+        </div>
       </div>
     );
   }
@@ -72,16 +91,29 @@ const Wiki = ({ sessionData }) => {
           <CardTitle className="text-amber-900 text-lg flex items-center gap-2">
             <BookOpen className="w-5 h-5" />
             Wiki - {currentDoc.title}
+            {pdfLoading && (
+              <Loader2 className="w-4 h-4 animate-spin text-amber-600" />
+            )}
           </CardTitle>
         </CardHeader>
         <CardContent className="h-full overflow-hidden">
-          {/* PDF Viewer */}
-          <div className="w-full h-full bg-white border border-amber-200 rounded-lg">
+          {/* PDF Viewer with Loading Indicator */}
+          <div className="w-full h-full bg-white border border-amber-200 rounded-lg relative">
+            {pdfLoading && (
+              <div className="absolute inset-0 bg-white/80 flex items-center justify-center z-10">
+                <div className="flex items-center gap-3 text-amber-700">
+                  <Loader2 className="w-6 h-6 animate-spin" />
+                  <span className="text-lg">PDF wird geladen...</span>
+                </div>
+              </div>
+            )}
             <iframe
-              src={`${process.env.REACT_APP_BACKEND_URL}/api/wiki/documents/${currentDoc.id}/file`}
+              src={`${process.env.REACT_APP_BACKEND_URL}/api/wiki/documents/${currentDoc.id}/file#view=FitH`}
               className="w-full h-full border-0 rounded-lg"
               title={currentDoc.title}
               style={{ minHeight: '600px' }}
+              onLoad={handleIframeLoad}
+              onLoadStart={handleIframeLoadStart}
             />
           </div>
         </CardContent>
