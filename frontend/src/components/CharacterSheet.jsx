@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
-import { FileText, Plus, Trash2, ChevronLeft, ChevronRight, Edit3, Save, X } from 'lucide-react';
+import { FileText, Plus, Trash2, ChevronLeft, ChevronRight, Edit3, Save, X, BookOpen } from 'lucide-react';
 import { CharacterService } from '../services/characterService';
 import { SessionService } from '../services/sessionService';
 import { toast } from '../hooks/use-toast';
