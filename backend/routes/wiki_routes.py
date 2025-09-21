@@ -17,6 +17,103 @@ router = APIRouter(prefix="/wiki", tags=["wiki"])
 WIKI_UPLOAD_DIR = Path("/app/backend/uploads/wiki")
 WIKI_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
+def compress_pdf(input_path: Path, output_path: Path, quality: int = 50) -> bool:
+    """Compress PDF using PyMuPDF with quality reduction"""
+    try:
+        doc = fitz.open(input_path)
+        
+        # Create new PDF with compression
+        new_doc = fitz.open()
+        
+        for page_num in range(len(doc)):
+            page = doc.load_page(page_num)
+            
+            # Render page as image with reduced DPI for compression
+            pix = page.get_pixmap(matrix=fitz.Matrix(0.8, 0.8))  # 80% scale = smaller file
+            
+            # Convert to PDF page
+            img_pdf = fitz.open("pdf", pix.pdf_tobytes())
+            new_doc.insert_pdf(img_pdf)
+            img_pdf.close()
+        
+        # Save compressed PDF
+        new_doc.save(output_path, deflate=True, clean=True)
+        new_doc.close()
+        doc.close()
+        
+        return True
+        
+    except Exception as e:
+        print(f"PDF compression failed: {e}")
+        return False
+
+def create_range_response(file_path: Path, range_header: str = None):
+    """Create streaming response with range support for large files"""
+    file_size = file_path.stat().st_size
+    
+    if range_header:
+        # Parse range header (e.g., "bytes=0-1023")
+        try:
+            range_match = range_header.replace('bytes=', '').split('-')
+            start = int(range_match[0]) if range_match[0] else 0
+            end = int(range_match[1]) if range_match[1] else file_size - 1
+            
+            if start >= file_size:
+                start = file_size - 1
+            if end >= file_size:
+                end = file_size - 1
+                
+            content_length = end - start + 1
+            
+            def range_generator():
+                with open(file_path, 'rb') as f:
+                    f.seek(start)
+                    remaining = content_length
+                    chunk_size = 64 * 1024  # 64KB chunks
+                    
+                    while remaining > 0:
+                        chunk_size = min(chunk_size, remaining)
+                        chunk = f.read(chunk_size)
+                        if not chunk:
+                            break
+                        remaining -= len(chunk)
+                        yield chunk
+            
+            headers = {
+                'Content-Range': f'bytes {start}-{end}/{file_size}',
+                'Accept-Ranges': 'bytes',
+                'Content-Length': str(content_length),
+                'Content-Type': 'application/pdf'
+            }
+            
+            return StreamingResponse(
+                range_generator(),
+                status_code=206,
+                headers=headers
+            )
+            
+        except (ValueError, IndexError):
+            pass  # Fall back to full file response
+    
+    # Full file response with chunked streaming
+    def file_generator():
+        with open(file_path, 'rb') as f:
+            chunk_size = 64 * 1024  # 64KB chunks
+            while True:
+                chunk = f.read(chunk_size)
+                if not chunk:
+                    break
+                yield chunk
+    
+    headers = {
+        'Content-Length': str(file_size),
+        'Accept-Ranges': 'bytes',
+        'Content-Type': 'application/pdf',
+        'Cache-Control': 'public, max-age=3600'
+    }
+    
+    return StreamingResponse(file_generator(), headers=headers)
+
 async def get_database():
     """Get database connection"""
     from server import db
