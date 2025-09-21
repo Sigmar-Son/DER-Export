@@ -9,7 +9,7 @@ import httpx
 import uuid
 import os
 
-router = APIRouter(prefix="/api/wiki", tags=["wiki"])
+router = APIRouter(prefix="/wiki", tags=["wiki"])
 
 # Upload directory for wiki documents
 WIKI_UPLOAD_DIR = Path("/app/backend/uploads/wiki")
