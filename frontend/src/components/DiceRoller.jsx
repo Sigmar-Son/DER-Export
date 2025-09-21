@@ -167,9 +167,10 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
             Tab: {activeTab} | Player: {dmViewPlayer ? dmViewPlayer.ingameName : 'none'}
           </div>
           
-          {activeTab === 'logbook' ? (
+          {activeTab === 'logbook' && (
             <Logbook sessionData={sessionData} />
-          ) : activeTab === 'character' ? (
+          )}
+          {activeTab === 'character' && (
             sessionData?.role === 'dm' && !dmViewPlayer ? (
               <div className="text-center py-12">
                 <div className="bg-gradient-to-br from-amber-50 to-yellow-50 border border-amber-200 rounded-lg p-8 max-w-md mx-auto">
@@ -188,9 +189,10 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                 viewAsPlayerName={sessionData?.role === 'dm' ? dmViewPlayer?.ingameName : undefined}
               />
             )
-          ) : activeTab === 'wiki' ? (
+          )}
+          {activeTab === 'wiki' && (
             <Wiki sessionData={sessionData} />
-          ) : null}
+          )}
         </div>
       </div>
 
