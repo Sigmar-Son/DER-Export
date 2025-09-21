@@ -160,17 +160,19 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
   const showEditButton = !isDM && !readOnly;
 
   const viewerRegion = (
-    <div className="relative w-full max-w-[860px] mx-auto">
+    <div className="w-full max-w-full overflow-hidden">
       {mappingLoaded ? (
         mapping && mapping.length > 0 && effectivePlayerId ? (
-          <OverlayOnlyViewer
-            mapping={mapping}
-            values={overlayValues}
-            onChange={scheduleOverlaySave}
-            readOnly={isDM || readOnly || !editMode}
-            baseWidth={860}
-            userId={effectivePlayerId}
-          />
+          <div className="w-full overflow-x-auto">
+            <OverlayOnlyViewer
+              mapping={mapping}
+              values={overlayValues}
+              onChange={scheduleOverlaySave}
+              readOnly={isDM || readOnly || !editMode}
+              baseWidth={500} // Reduzierte Breite für DM Layout
+              userId={effectivePlayerId}
+            />
+          </div>
         ) : (
           <div className="text-center text-amber-700 text-sm py-4">
             {!effectivePlayerId ? 'Kein Spieler ausgewählt' : 'Kein Mapping verfügbar. Bitte Formular-Mapping importieren.'}
