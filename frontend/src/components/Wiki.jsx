@@ -151,7 +151,7 @@ const Wiki = ({ sessionData }) => {
   ];
 
   const renderContent = () => {
-    return <WikiRules />;
+    return <WikiReisen />;
   };
 
   return (
