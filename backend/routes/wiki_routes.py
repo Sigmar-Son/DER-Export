@@ -20,6 +20,11 @@ async def get_database():
     from server import db
     return db
 
+@router.get("/test")
+async def test_wiki_routes():
+    """Test endpoint to verify routes are working"""
+    return {"message": "Wiki routes are working"}
+
 @router.post("/upload-by-url")
 async def upload_document_by_url(
     title: str,
