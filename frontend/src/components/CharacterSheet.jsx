@@ -35,6 +35,7 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
   const sessionId = sessionData?.sessionId;
   const basePlayerId = sessionData?.playerId;
   const effectivePlayerId = readOnly ? viewAsPlayerId : (basePlayerId || resolvedPlayerId);
+  const userId = effectivePlayerId; // UserID für das Overlay
 
   const resolvePlayerIdByName = async () => {
     if (!sessionId || !sessionData?.playerName || basePlayerId) return;
