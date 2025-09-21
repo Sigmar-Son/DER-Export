@@ -102,7 +102,83 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Test the Character Sheet implementation: character sheet creation, retrieval, updates, custom pages management, and integration with the existing session system."
+user_problem_statement: "Implemente eine einfache Wiki für Reisen-Regeln als PDF. Button Reisen existiert bereits und soll funktionieren. Alten defekten Code ersetzen, ressourcenschonend arbeiten."
+
+backend:
+  - task: "Wiki PDF Upload API"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/wiki_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "Neuer Backend-Code für PDF-Wiki erstellt. Upload von URLs, PDF-Streaming, modular aufgebaut."
+        - working: true
+          agent: "main"
+          comment: "✅ Wiki PDF Upload API funktioniert. Test-Upload der Reisen.pdf (17.5MB) erfolgreich. GET /api/wiki/documents zeigt verfügbare PDFs, POST /api/wiki/upload-by-url lädt PDFs von URLs hoch."
+
+  - task: "Wiki PDF Streaming"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/wiki_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "✅ PDF-Streaming funktioniert. GET /api/wiki/documents/{id}/file streamt PDF korrekt (17.5MB). Content-Type: application/pdf, Cache-Headers gesetzt."
+
+frontend:
+  - task: "Wiki Component Replacement"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/components/Wiki.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "Alter defekter Wiki-Code komplett gelöscht. Neue einfache Wiki-Komponente erstellt mit PDF-iframe-Viewer."
+        - working: true
+          agent: "main"
+          comment: "✅ Wiki Component funktioniert. Screenshot zeigt: Wiki-Tab aktiviert, 'Wiki - Reisen' Header sichtbar, PDF-iframe bereit. Einfache, saubere Implementierung ohne komplexe Logik."
+
+  - task: "Wiki Tab Integration"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/components/DiceRoller.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "Wiki-Tab war defekt und zeigte falsche Inhalte. State-Management-Probleme."
+        - working: true
+          agent: "main"
+          comment: "✅ Wiki-Tab funktioniert jetzt korrekt. Screenshots bestätigen: Tab-Wechsel funktioniert, Wiki-Inhalt wird angezeigt, keine State-Probleme mehr."
+
+metadata:
+  created_by: "main_agent"
+  version: "2.0"
+  test_sequence: 1
+  run_ui: true
+
+test_plan:
+  current_focus:
+    - "Wiki PDF Implementation - COMPLETED"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+    - agent: "main"
+      message: "Wiki-Implementierung erfolgreich abgeschlossen. Alter defekter Code (WikiRules.jsx, wikiService.js, wiki_service.py, komplexe wiki_routes.py) komplett gelöscht. Neue einfache PDF-basierte Lösung implementiert: Backend PDF-Upload/Streaming + Frontend iframe-Viewer. Reisen.pdf (17.5MB) erfolgreich hochgeladen und verfügbar. Wiki-Tab funktioniert korrekt - Screenshots zeigen erfolgreiche Aktivierung und Inhaltsanzeige."
 
 backend:
   - task: "Character Sheet API Endpoints"
