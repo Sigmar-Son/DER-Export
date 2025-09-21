@@ -37,14 +37,7 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
   const effectivePlayerId = isDM ? viewAsPlayerId : sessionData?.playerId;
   const userId = effectivePlayerId;
 
-  const resolvePlayerIdByName = async () => {
-    if (!sessionId || !sessionData?.playerName || basePlayerId) return;
-    try {
-      const profiles = await SessionService.getSessionProfiles(sessionId);
-      const match = profiles.find(p => p.role === 'player' && p.ingameName === sessionData.playerName);
-      if (match) setResolvedPlayerId(match.id);
-    } catch {}
-  };
+  // Entfernt - nicht mehr benötigt für vereinfachte DM-Logic
 
   const tryEnsureMapping = async () => {
     try {
