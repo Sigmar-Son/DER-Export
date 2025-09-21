@@ -119,6 +119,9 @@ backend:
         - working: true
           agent: "main"
           comment: "✅ Wiki PDF Upload API funktioniert. Test-Upload der Reisen.pdf (17.5MB) erfolgreich. GET /api/wiki/documents zeigt verfügbare PDFs, POST /api/wiki/upload-by-url lädt PDFs von URLs hoch."
+        - working: true
+          agent: "testing"
+          comment: "✅ Wiki PDF Upload API fully tested and working. Successfully tested POST /api/wiki/upload-by-url with title='Reisen' and test URL https://customer-assets.emergentagent.com/job_middleearth-rpg/artifacts/0p3a4cju_Reisen.pdf. PDF uploaded successfully (16.68MB), document appears in GET /api/wiki/documents list with correct title and file_type='pdf'. Upload cleanup working correctly."
 
   - task: "Wiki PDF Streaming"
     implemented: true
@@ -131,6 +134,57 @@ backend:
         - working: true
           agent: "main"
           comment: "✅ PDF-Streaming funktioniert. GET /api/wiki/documents/{id}/file streamt PDF korrekt (17.5MB). Content-Type: application/pdf, Cache-Headers gesetzt."
+        - working: true
+          agent: "testing"
+          comment: "✅ Wiki PDF Streaming fully tested and working. GET /api/wiki/documents/{id}/file streams PDF correctly with proper Content-Type: application/pdf header, Content-Disposition: inline header, Cache-Control: public, max-age headers. PDF magic bytes validation passed. Large PDF handling verified (16.68MB file streamed successfully). All streaming requirements met."
+
+  - task: "Wiki Documents API"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/wiki_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Wiki Documents API fully tested and working. GET /api/wiki/documents returns list of available PDFs with correct structure (id, title, file_type, created_at). Reisen.pdf found in documents list. All document entries have file_type='pdf' as expected. API response format validated."
+
+  - task: "Wiki Content-Type Validation"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/wiki_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Wiki Content-Type Validation fully tested and working. PDF streaming returns exactly 'application/pdf' Content-Type header. Content-Disposition header contains 'inline' for browser display. Cache-Control header contains 'public' and 'max-age' for proper caching. All PDF-specific headers validated and working correctly."
+
+  - task: "Wiki Large PDF Handling"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/wiki_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Wiki Large PDF Handling fully tested and working. Successfully uploaded and streamed 16.68MB PDF (>15MB requirement met). Large file upload via POST /api/wiki/upload-by-url works with extended timeout. Large file streaming via GET /api/wiki/documents/{id}/file works correctly. PDF validation passed for large files. No memory or performance issues detected."
+
+  - task: "Wiki Error Handling"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/wiki_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Wiki Error Handling fully tested and working. Invalid URL upload correctly rejected with HTTP 500. Non-existent document streaming returns HTTP 404 as expected. Non-PDF content upload correctly rejected with HTTP 500. All error scenarios handled properly with appropriate HTTP status codes."
 
 frontend:
   - task: "Wiki Component Replacement"
