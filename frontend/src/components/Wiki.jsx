@@ -147,12 +147,7 @@ const Wiki = ({ sessionData }) => {
   const [activeSection, setActiveSection] = useState('overview');
 
   const sections = [
-    { id: 'overview', title: 'Übersicht', icon: BookOpen },
-    { id: 'rules', title: 'Regeln', icon: Star },
-    { id: 'characters', title: 'Charaktere', icon: Users },
-    { id: 'combat', title: 'Kampf', icon: Sword },
-    { id: 'equipment', title: 'Ausrüstung', icon: Shield },
-    { id: 'world', title: 'Mittelerde', icon: Map }
+    { id: 'rules', title: 'Regeln', icon: Star }
   ];
 
   const renderContent = () => {
