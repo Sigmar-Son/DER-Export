@@ -239,18 +239,24 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                 <div className="mb-3">
                   <h4 className="text-sm font-bold text-amber-800 mb-2">Heldenwürfel</h4>
                   <div className="flex gap-2">
-                    {currentResult.w12Rolls && currentResult.w12Rolls.map((roll, index) => (
-                      <div
-                        key={`w12-${index}`}
-                        className={`w-8 h-8 flex items-center justify-center text-sm font-bold rounded border-2 ${
-                          roll === (currentResult.w12Final || roll) 
-                            ? 'bg-amber-200 border-amber-600 text-amber-900' 
-                            : 'bg-gray-100 border-gray-400 text-gray-600'
-                        }`}
-                      >
-                        {roll}
-                      </div>
-                    ))}
+                    {currentResult.w12Rolls && currentResult.w12Rolls.map((roll, index) => {
+                      // Prüfe ob dieser Würfel ignoriert wird (bei bevorzugt/benachteiligt)
+                      const isIgnored = currentResult.w12Ignored && currentResult.w12Ignored.includes(roll);
+                      const isUsed = roll === currentResult.w12Final;
+                      
+                      return (
+                        <div
+                          key={`w12-${index}`}
+                          className={`w-8 h-8 flex items-center justify-center text-sm font-bold rounded border-2 ${
+                            isIgnored || (!isUsed && currentResult.w12Rolls.length > 1)
+                              ? 'bg-red-200 border-red-600 text-red-900' 
+                              : 'bg-amber-100 border-amber-700 text-amber-900'
+                          }`}
+                        >
+                          {roll}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -258,18 +264,24 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                 <div className="mb-3">
                   <h4 className="text-sm font-bold text-amber-800 mb-2">Fertigkeitswürfel</h4>
                   <div className="flex gap-2 flex-wrap">
-                    {currentResult.d6Rolls && currentResult.d6Rolls.map((roll, index) => (
-                      <div
-                        key={`d6-${index}`}
-                        className={`w-8 h-8 flex items-center justify-center text-sm font-bold rounded border-2 ${
-                          currentResult.d6Final && currentResult.d6Final.includes(roll)
-                            ? 'bg-green-200 border-green-600 text-green-900'
-                            : 'bg-gray-100 border-gray-400 text-gray-600'
-                        }`}
-                      >
-                        {roll}
-                      </div>
-                    ))}
+                    {currentResult.d6Rolls && currentResult.d6Rolls.map((roll, index) => {
+                      // Prüfe ob dieser Würfel ignoriert wird (bei erschöpft: 1,2,3)
+                      const isIgnored = currentResult.d6Ignored && currentResult.d6Ignored.includes(roll);
+                      const isUsed = currentResult.d6Final && currentResult.d6Final.includes(roll);
+                      
+                      return (
+                        <div
+                          key={`d6-${index}`}
+                          className={`w-8 h-8 flex items-center justify-center text-sm font-bold rounded border-2 ${
+                            isIgnored || !isUsed
+                              ? 'bg-red-200 border-red-600 text-red-900'
+                              : 'bg-amber-100 border-amber-700 text-amber-900'
+                          }`}
+                        >
+                          {roll}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
                 
