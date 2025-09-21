@@ -83,10 +83,8 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
 
   const handleSelectPlayerForDM = (player) => {
     if (sessionData?.role !== 'dm') return;
-    console.log('DM selecting player:', player); // Debug
     setDmViewPlayer(player); // {id, ingameName}
     setActiveTab('character');
-    console.log('Active tab set to character, dmViewPlayer:', player); // Debug
   };
 
   return (
