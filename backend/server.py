@@ -75,6 +75,9 @@ api_router.include_router(logbook_router)
 # Include character routes
 api_router.include_router(character_router)
 
+# Include wiki routes
+api_router.include_router(wiki_router)
+
 # Include the router in the main app
 app.include_router(api_router)
 
