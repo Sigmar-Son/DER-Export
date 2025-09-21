@@ -114,7 +114,10 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
         <div className="mb-6">
           <div className="flex border-b border-amber-700/40">
             <button
-              onClick={() => setActiveTab('logbook')}
+              onClick={() => {
+                setActiveTab('logbook');
+                if (sessionData?.role === 'dm') setDmViewPlayer(null); // Clear player selection when switching to logbook
+              }}
               className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
                 activeTab === 'logbook'
                   ? 'text-amber-200 border-b-2 border-amber-400 bg-amber-900/30'
@@ -125,7 +128,11 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               Logbuch
             </button>
             <button
-              onClick={() => setActiveTab('character')}
+              onClick={() => {
+                setActiveTab('character');
+                // For DM: If no player selected, show message
+                console.log('Character tab clicked, dmViewPlayer:', dmViewPlayer);
+              }}
               className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
                 activeTab === 'character'
                   ? 'text-amber-200 border-b-2 border-amber-400 bg-amber-900/30'
@@ -133,7 +140,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               }`}
             >
               <Users className="w-4 h-4" />
-              Charakterbogen
+              Charakterbogen {sessionData?.role === 'dm' && dmViewPlayer && `(${dmViewPlayer.ingameName})`}
             </button>
           </div>
         </div>
