@@ -235,28 +235,32 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                 <div className="text-5xl font-bold text-amber-900 mb-2">{currentResult.total}</div>
                 <div className="text-sm text-amber-700 mb-2">Qualitätsstufe: {currentResult.qualityLevel}</div>
                 
-                {/* Teilergebnisse */}
-                <div className="mb-3 p-2 bg-amber-50 rounded border border-amber-200">
-                  <div className="text-xs font-semibold text-amber-800 mb-2">Teilergebnisse:</div>
-                  <div className="space-y-1">
-                    {currentResult.d12Results && (
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-medium text-amber-700">Heldenwürfel (W12):</span>
-                        <span className="text-sm font-bold text-amber-900">
-                          {Array.isArray(currentResult.d12Results) 
-                            ? currentResult.d12Results.join(', ') 
-                            : currentResult.d12Results}
-                        </span>
+                {/* Heldenwürfel Sektion */}
+                <div className="mb-3">
+                  <h4 className="text-sm font-bold text-amber-800 mb-1">Heldenwürfel</h4>
+                  <div className="p-2 bg-amber-50 rounded border border-amber-200">
+                    <div className="text-lg font-bold text-amber-900">
+                      {currentResult.w12Final || currentResult.w12Rolls?.[0] || 0}
+                    </div>
+                    {currentResult.w12Rolls && currentResult.w12Rolls.length > 0 && (
+                      <div className="text-xs text-amber-600">
+                        Gewürfelt: {currentResult.w12Rolls.join(', ')}
                       </div>
                     )}
-                    {currentResult.d6Results && (
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-medium text-amber-700">Fertigkeitswürfel (W6):</span>
-                        <span className="text-sm font-bold text-amber-900">
-                          {Array.isArray(currentResult.d6Results) 
-                            ? currentResult.d6Results.join(', ') 
-                            : currentResult.d6Results}
-                        </span>
+                  </div>
+                </div>
+
+                {/* Fertigkeitswürfel Sektion */}
+                <div className="mb-3">
+                  <h4 className="text-sm font-bold text-amber-800 mb-1">Fertigkeitswürfel</h4>
+                  <div className="p-2 bg-amber-50 rounded border border-amber-200">
+                    <div className="text-lg font-bold text-amber-900">
+                      {currentResult.d6Final ? currentResult.d6Final.join(', ') : 
+                       currentResult.d6Rolls ? currentResult.d6Rolls.join(', ') : '0'}
+                    </div>
+                    {currentResult.d6Rolls && currentResult.d6Rolls.length > 0 && (
+                      <div className="text-xs text-amber-600">
+                        Alle Würfe: {currentResult.d6Rolls.join(', ')}
                       </div>
                     )}
                   </div>
