@@ -25,87 +25,53 @@ export default function OverlayOnlyViewer({ mapping = [], values = {}, onChange,
 
   // Build pages when mapping changes
   useEffect(() => {
-    if (!mapping || mapping.length === 0) {
+    if (mapping && mapping.length > 0) {
+      setPages(buildPages());
+    } else {
       setPages([]);
-      return;
     }
-    const builtPages = buildPages();
-    setPages(builtPages);
-    loadPDFBackground(builtPages);
-  }, [mapping, baseWidth]);
-
-  // Load PDF.js script if not already loaded
-  useEffect(() => {
-    if (!window.pdfjsLib) {
-      const script = document.createElement('script');
-      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-      script.onload = () => {
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      };
-      document.head.appendChild(script);
-    }
-  }, []);
+  }, [mapping]);
 
   const handleInputChange = (fieldName, value) => {
-    if (onChange) {
+    if (onChange && userId) {
       onChange(fieldName, value);
     }
   };
 
   const handleCheckboxClick = (fieldName, currentValue) => {
-    if (onChange) {
+    if (onChange && userId) {
       onChange(fieldName, !currentValue);
     }
   };
 
   return (
-    <div>
-      {!pdfLoaded && mapping.length > 0 && (
-        <div className="text-center text-amber-700 text-sm py-4">
-          Lade Charakterbogen-Hintergrund...
-        </div>
-      )}
+    <div className="w-full">
       {pages.map((page) => {
         const scale = baseWidth / page.width;
         return (
           <div
-            key={page.index}
+            key={`page-${page.index}`}
+            className="relative mx-auto mb-3 rounded-lg overflow-hidden shadow-lg"
             style={{
-              position: 'relative',
               width: `${page.width * scale}px`,
-              height: `${page.height * scale}px`,
-              margin: '0 auto 12px auto',
-              borderRadius: '6px',
-              overflow: 'hidden',
-              boxShadow: '0 1px 4px rgba(0,0,0,0.2)'
+              height: `${page.height * scale}px`
             }}
           >
-            {/* PDF Background Canvas */}
-            <canvas
-              ref={(canvas) => {
-                if (canvas) {
-                  canvasRefs.current.set(page.index, canvas);
-                }
-              }}
-              style={{
-                position: 'absolute',
-                top: '0',
-                left: '0',
-                width: '100%',
-                height: '100%'
-              }}
+            {/* Static Background Image */}
+            <img
+              src="/charakterbogen-background.png"
+              alt="Charakterbogen"
+              className="absolute top-0 left-0 w-full h-full object-cover"
+              style={{ pointerEvents: 'none' }}
             />
             
-            {/* Overlay Input Fields */}
+            {/* Transparent Overlay with Input Fields */}
             <div
+              className="absolute top-0 left-0 w-full h-full"
               style={{
-                position: 'absolute',
-                top: '0',
-                left: '0',
-                width: '100%',
-                height: '100%',
                 pointerEvents: readOnly ? 'none' : 'auto'
               }}
+              data-user-id={userId}
             >
               {page.fields.map((field) => {
                 const [x1, y1, x2, y2] = field.rect;
@@ -117,59 +83,52 @@ export default function OverlayOnlyViewer({ mapping = [], values = {}, onChange,
                 if (field.type === 'text') {
                   return (
                     <input
-                      key={field.name}
+                      key={`${userId}-${field.name}`}
                       type="text"
                       value={values[field.name] ?? ''}
                       onChange={(e) => handleInputChange(field.name, e.target.value)}
                       readOnly={readOnly}
+                      className="absolute outline-none"
                       style={{
-                        position: 'absolute',
                         left: `${left}px`,
                         top: `${top}px`,
                         width: `${w}px`,
                         height: `${h}px`,
-                        background: readOnly ? 'transparent' : 'rgba(255,255,255,0.8)',
-                        border: readOnly ? '1px solid transparent' : '1px solid rgba(184,134,11,0.6)',
-                        color: '#111827',
-                        padding: '2px 4px',
-                        fontSize: `${Math.max(10, Math.min(14, h * 0.5))}px`,
-                        fontWeight: '600',
-                        borderRadius: '3px',
-                        outline: 'none',
-                        boxSizing: 'border-box',
-                        pointerEvents: readOnly ? 'none' : 'auto'
+                        background: readOnly ? 'transparent' : 'rgba(255,255,255,0.7)',
+                        border: readOnly ? 'none' : '1px solid rgba(184,134,11,0.5)',
+                        color: '#1f2937',
+                        padding: '1px 3px',
+                        fontSize: `${Math.max(9, Math.min(13, h * 0.6))}px`,
+                        fontWeight: '500',
+                        borderRadius: '2px'
                       }}
                     />
                   );
                 } else {
                   const isChecked = !!values[field.name];
-                  const size = Math.min(w, h) * 0.6;
+                  const size = Math.min(w, h) * 0.7;
                   return (
                     <div
-                      key={field.name}
+                      key={`${userId}-${field.name}`}
                       onClick={() => !readOnly && handleCheckboxClick(field.name, isChecked)}
+                      className="absolute flex items-center justify-center"
                       style={{
-                        position: 'absolute',
                         left: `${left}px`,
                         top: `${top}px`,
                         width: `${w}px`,
                         height: `${h}px`,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: readOnly ? 'default' : 'pointer',
-                        pointerEvents: readOnly ? 'none' : 'auto'
+                        cursor: readOnly ? 'default' : 'pointer'
                       }}
                     >
                       <div
+                        className="rounded-full border-2"
                         style={{
                           width: `${size}px`,
                           height: `${size}px`,
-                          borderRadius: '9999px',
-                          border: '2px solid rgba(184,134,11,0.6)',
-                          background: isChecked 
-                            ? 'rgba(184,134,11,0.95)' 
-                            : (readOnly ? 'transparent' : 'rgba(255,255,255,0.8)')
+                          borderColor: 'rgba(184,134,11,0.8)',
+                          backgroundColor: isChecked 
+                            ? 'rgba(184,134,11,0.9)' 
+                            : (readOnly ? 'transparent' : 'rgba(255,255,255,0.7)')
                         }}
                       />
                     </div>
