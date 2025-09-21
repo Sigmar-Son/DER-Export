@@ -138,6 +138,13 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
 
         {/* Tab Content */}
         <div className="flex-1 overflow-y-auto">
+          {/* Debug Info */}
+          {process.env.NODE_ENV === 'development' && (
+            <div className="mb-2 p-2 bg-red-900/20 text-red-200 text-xs">
+              DEBUG: activeTab={activeTab}, dmViewPlayer={JSON.stringify(dmViewPlayer)}
+            </div>
+          )}
+          
           {activeTab === 'logbook' && (
             <Logbook sessionData={sessionData} />
           )}
