@@ -175,7 +175,8 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
   );
 
   const toggleEdit = async () => {
-    if (readOnly) return;
+    // DM kann nicht editieren
+    if (isDM || readOnly) return;
     if (!editMode && (!mapping || mapping.length === 0)) {
       toast({ title: 'Hinweis', description: 'Kein Feld-Mapping vorhanden. Bitte Formular-Mapping importieren.', variant: 'destructive' });
       return;
