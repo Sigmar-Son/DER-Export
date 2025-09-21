@@ -197,14 +197,14 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
   return (
     <div className="space-y-6">
       {/* Overlay-only viewer */}
-      <Card className="bg-gradient-to-b from-amber-100/95 to-amber-50/90 border-2 border-amber-400">
+      <Card className="bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-200 shadow-lg">
         <CardHeader>
           <CardTitle className="text-amber-900 text-lg flex items-center gap-2">
             <BookOpen className="w-5 h-5" />
             {displayTitle}
           </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-2">
           {viewerRegion}
           {showEditButton && (
             <div className="flex items-center gap-2 mt-3 flex-wrap">
