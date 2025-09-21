@@ -190,6 +190,8 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                 viewAsPlayerName={sessionData?.role === 'dm' ? dmViewPlayer?.ingameName : undefined}
               />
             )
+          ) : activeTab === 'wiki' ? (
+            <Wiki sessionData={sessionData} />
           ) : null}
         </div>
       </div>
