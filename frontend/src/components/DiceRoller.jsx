@@ -87,7 +87,6 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
     if (sessionData?.role !== 'dm') return;
     setDmViewPlayer(player); // {id, ingameName}
     setActiveTab('character');
-    setForceUpdate(prev => prev + 1); // Force update
   };
 
   return (
