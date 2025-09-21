@@ -52,7 +52,9 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
         await CharacterService.importMapping(DEFAULT_MAPPING_URL);
         const m2 = await CharacterService.getMapping();
         setMapping(m2.mapping || []);
-      } catch {}
+      } catch {
+        // Ignore fallback import errors
+      }
     } catch {
       setMapping([]);
     } finally {
