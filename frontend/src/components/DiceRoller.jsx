@@ -4,7 +4,7 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Separator } from './ui/separator';
-import { Dice6, Users, Zap, Shield, AlertTriangle, Target, ScrollText, BookOpen } from 'lucide-react';
+import { Dice6, Users, Zap, Shield, AlertTriangle, Target, ScrollText, BookOpen, Feather } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
 import { DiceService } from '../services/diceService';
 import { SessionService } from '../services/sessionService';
