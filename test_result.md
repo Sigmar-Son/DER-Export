@@ -946,3 +946,15 @@ backend:
         - working: true
           agent: "testing"
           comment: "✅ Character Sheet Notes API Endpoints fully tested and working. All CRUD operations successful: POST /api/character/notes/{session_id}/{player_id} (create note), GET /api/character/notes/{session_id}/{player_id} (get all notes), PUT /api/character/notes/{session_id}/{player_id}/{note_id} (update note content), DELETE /api/character/notes/{session_id}/{player_id}/{note_id} (delete note). Complete workflow tested: Create → Read → Update → Read → Delete → Read. All endpoints return proper note structure with id, sessionId, playerId, content, createdAt, updatedAt fields. UUID validation working, content persistence verified, deletion confirmed. Used existing Testsession (49207105-eb01-4680-9682-83b57a906ebb) and Aragorn player (aeb518ef-576a-4bd5-a809-e37d5f1ec273) for testing. 8/8 tests passed (100% success rate)."
+
+  - task: "Dice W12 Logic Fixes for Preferred/Disadvantaged"
+    implemented: true
+    working: true
+    file: "/app/backend/services/dice_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Dice W12 Logic Fixes fully tested and working. Comprehensive testing of W12 logic fixes for preferred/disadvantaged scenarios as requested in German review. All 15 core tests passed (100% success rate): (1) Normal Dice Roll - POST /api/dice/roll/{session_id} with proper response format validation, (2) Preferred with Different Results - isPreferred=true tested across 20 rolls with various W12 outcomes, all mechanics correct, (3) Preferred with Doubles - isPreferred=true with Pasch (same W12 numbers) found 4 doubles in 50 rolls, w12Ignored logic working correctly, (4) Disadvantaged with Doubles - isDisadvantaged=true with Pasch found 4 doubles in 50 rolls, w12Ignored logic working correctly, (5) W12 Ignored Logic - Validated for both preferred and disadvantaged that w12Ignored only contains unused die, (6) Response Timing - 10 rapid rolls completed in 0.648s (avg 0.064s, max 0.115s), API fast and reliable, (7) Various Combinations - All numD6 (0-12) with preferred/disadvantaged combinations working. CRITICAL VALIDATION: W12 logic for preferred/disadvantaged with doubles (Pasch) correctly handles w12Ignored - contains empty list, None, or single value as expected. All expected results achieved: correct w12Final and w12Ignored values, fast reliable API responses. Used test session 49207105-eb01-4680-9682-83b57a906ebb as specified in review. Dice tool W12 fixes are production-ready."
