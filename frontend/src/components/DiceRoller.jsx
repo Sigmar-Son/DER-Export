@@ -12,6 +12,7 @@ import ActiveUsers from './ActiveUsers';
 import Logbook from './Logbook';
 import CharacterSheet from './CharacterSheet';
 import Wiki from './Wiki';
+import Story from './Story';
 
 const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const [numD6, setNumD6] = useState(2);
