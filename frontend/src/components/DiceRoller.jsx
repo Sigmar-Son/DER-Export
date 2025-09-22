@@ -209,9 +209,11 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               />
             )
           )}
+          {/* Wiki content temporarily hidden
           {activeTab === 'wiki' && (
             <Wiki sessionData={sessionData} />
           )}
+          */}
           {activeTab === 'story' && sessionData?.role === 'dm' && (
             <Story sessionData={sessionData} />
           )}
