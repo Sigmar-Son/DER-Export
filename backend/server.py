@@ -83,6 +83,13 @@ try:
 except Exception as e:
     print(f"❌ Failed to include wiki routes: {e}")
 
+# Include story routes
+try:
+    api_router.include_router(story_router)
+    print("✅ Story routes included successfully")
+except Exception as e:
+    print(f"❌ Failed to include story routes: {e}")
+
 # Include the router in the main app
 app.include_router(api_router)
 
