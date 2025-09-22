@@ -298,8 +298,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                 </Label>
               </div>
             </div>
-            <Button onClick={async () => {
-              if (isRolling) return; setIsRolling(true); try { const config = { numD6, isPreferred, isDisadvantaged, isDesperate, isExhausted, rolledBy: sessionData?.role === 'dm' ? 'Dungeonmaster' : (sessionData?.playerName || 'Unbekannt') }; const result = await DiceService.rollDice(config, sessionData?.sessionId); toast({ title: 'Gewürfelt!', description: `Endergebnis: ${result.total}${result.isCritical ? ' (Kritischer Treffer!)' : ''}` }); } catch (e) { toast({ title: 'Fehler beim Würfeln', description: e.message, variant: 'destructive' }); } finally { setIsRolling(false); } }} disabled={isRolling} className="w-full bg-red-700 hover:bg-red-800 text-white font-bold py-3 text-lg">{isRolling ? 'Würfelt...' : 'Würfeln'}</Button>
+            <Button onClick={rollDice} disabled={isRolling} className="w-full bg-red-700 hover:bg-red-800 text-white font-bold py-3 text-lg">{isRolling ? 'Würfelt...' : 'Würfeln'}</Button>
           </CardContent>
         </Card>
 
