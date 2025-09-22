@@ -890,7 +890,8 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Frontend: as player, edit few fields via overlay + save; as DM read-only via ActiveUsers"
+    - "Dice W12 Logic Fixes - COMPLETED AND TESTED"
+    - "All core dice functionality working correctly"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
