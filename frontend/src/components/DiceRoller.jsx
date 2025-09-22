@@ -90,6 +90,44 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
     setActiveTab('character');
   };
 
+  const rollDice = async () => {
+    if (isRolling || !sessionData?.sessionId) return;
+    
+    setIsRolling(true);
+    try {
+      const config = {
+        numD6,
+        isPreferred,
+        isDisadvantaged,
+        isDesperate,
+        isExhausted,
+        rolledBy: sessionData?.role === 'dm' ? 'Dungeonmaster' : (sessionData?.playerName || 'Unbekannt')
+      };
+      
+      const result = await DiceService.rollDice(config, sessionData.sessionId);
+      
+      // Sofort currentResult aktualisieren
+      setCurrentResult(result);
+      
+      // History auch sofort laden
+      await loadHistory();
+      
+      toast({
+        title: 'Gewürfelt!',
+        description: `Endergebnis: ${result.total}${result.isCritical ? ' (Kritischer Treffer!)' : ''}`
+      });
+    } catch (error) {
+      console.error('Dice roll failed:', error);
+      toast({
+        title: 'Fehler beim Würfeln',
+        description: error.message || 'Unbekannter Fehler',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsRolling(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-amber-950 via-stone-900 to-red-950 flex">
       {/* Left Side - Tabs Content */}
