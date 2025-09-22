@@ -143,6 +143,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               <Users className="w-4 h-4" />
               Charakterbogen {sessionData?.role === 'dm' && dmViewPlayer && `(${dmViewPlayer.ingameName})`}
             </button>
+            {/* Wiki tab temporarily hidden
             <button
               onClick={(e) => {
                 e.preventDefault();
@@ -160,6 +161,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               <BookOpen className="w-4 h-4" />
               Wiki
             </button>
+            */}
             {sessionData?.role === 'dm' && (
               <button
                 onClick={(e) => {
