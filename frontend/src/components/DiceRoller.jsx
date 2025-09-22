@@ -160,6 +160,25 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               <BookOpen className="w-4 h-4" />
               Wiki
             </button>
+            {sessionData?.role === 'dm' && (
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  console.log('Story button clicked!');
+                  setActiveTab('story');
+                  console.log('activeTab set to story');
+                  setDmViewPlayer(null);
+                }}
+                className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
+                  activeTab === 'story'
+                    ? 'text-amber-200 border-b-2 border-amber-400 bg-amber-900/30'
+                    : 'text-amber-300 hover:text-amber-200 hover:bg-amber-900/20'
+                }`}
+              >
+                <Feather className="w-4 h-4" />
+                Die Story
+              </button>
+            )}
           </div>
         </div>
 
