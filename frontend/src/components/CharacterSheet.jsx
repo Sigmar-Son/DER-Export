@@ -22,13 +22,36 @@ const ParchmentPage = ({ value, onChange, readOnly }) => (
   </div>
 );
 
-const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsPlayerName }) => {
+const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsPlayerName, onTabSave }) => {
   const [notes, setNotes] = useState([]);
   const [currentPage, setCurrentPage] = useState(0);
   const [editMode, setEditMode] = useState(false);
   const [mapping, setMapping] = useState([]);
   const [overlayValues, setOverlayValues] = useState({});
   const [mappingLoaded, setMappingLoaded] = useState(false);
+
+  // Auto-save function für Tab-Wechsel
+  const autoSave = async () => {
+    if (!readOnly && Object.keys(overlayValues).length > 0) {
+      try {
+        await CharacterService.saveOverlayData(sessionId, userId, overlayValues);
+      } catch (error) {
+        console.warn('Auto-save failed:', error);
+      }
+    }
+  };
+
+  // Register auto-save mit parent component
+  useEffect(() => {
+    if (onTabSave) {
+      onTabSave(autoSave);
+    }
+    return () => {
+      if (onTabSave) {
+        onTabSave(null);
+      }
+    };
+  }, [onTabSave, overlayValues, readOnly]);
 
   const sessionId = sessionData?.sessionId;
   const isDM = sessionData?.role === 'dm';
