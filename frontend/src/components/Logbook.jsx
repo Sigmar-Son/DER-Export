@@ -172,16 +172,39 @@ const Logbook = ({ sessionData, onTabSave }) => {
     // Automatische Zeitzone-Erkennung des Users
     const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     
-    return date.toLocaleString('de-DE', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      timeZone: userTimezone,
-      timeZoneName: 'short'
-    });
+    // Heute, gestern oder volles Datum anzeigen
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    
+    const entryDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    
+    let datePrefix = '';
+    if (entryDate.getTime() === today.getTime()) {
+      datePrefix = 'Heute ';
+    } else if (entryDate.getTime() === yesterday.getTime()) {
+      datePrefix = 'Gestern ';
+    }
+    
+    if (datePrefix) {
+      // Nur Uhrzeit für heute/gestern
+      return datePrefix + date.toLocaleTimeString('de-DE', {
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: userTimezone
+      });
+    } else {
+      // Volles Datum für ältere Einträge
+      return date.toLocaleString('de-DE', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: userTimezone
+      });
+    }
   };
 
   return (
