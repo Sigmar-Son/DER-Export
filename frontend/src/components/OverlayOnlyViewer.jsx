@@ -81,29 +81,62 @@ export default function OverlayOnlyViewer({ mapping = [], values = {}, onChange,
                 const top = (page.height - y2) * scale;
                 
                 if (field.type === 'text') {
-                  return (
-                    <input
-                      key={`${userId}-${field.name}`}
-                      type="text"
-                      value={values[field.name] ?? ''}
-                      onChange={(e) => handleInputChange(field.name, e.target.value)}
-                      readOnly={readOnly}
-                      className="absolute outline-none"
-                      style={{
-                        left: `${left}px`,
-                        top: `${top}px`,
-                        width: `${w}px`,
-                        height: `${h}px`,
-                        background: readOnly ? 'transparent' : 'rgba(255,255,255,0.7)',
-                        border: readOnly ? 'none' : '1px solid rgba(184,134,11,0.5)',
-                        color: '#1f2937',
-                        padding: '1px 3px',
-                        fontSize: `${Math.max(9, Math.min(13, h * 0.6))}px`,
-                        fontWeight: '500',
-                        borderRadius: '2px'
-                      }}
-                    />
-                  );
+                  // Scrollbare Felder: Travelling Gear, Virtues, Rewards
+                  const isScrollableField = ['Travelling Gear', 'Virtues', 'Rewards'].includes(field.name);
+                  
+                  if (isScrollableField) {
+                    return (
+                      <textarea
+                        key={`${userId}-${field.name}`}
+                        value={values[field.name] ?? ''}
+                        onChange={(e) => handleInputChange(field.name, e.target.value)}
+                        readOnly={readOnly}
+                        className="absolute outline-none resize-none"
+                        style={{
+                          left: `${left}px`,
+                          top: `${top}px`,
+                          width: `${w}px`,
+                          height: `${h}px`,
+                          background: readOnly ? 'transparent' : 'rgba(255,255,255,0.7)',
+                          border: readOnly ? 'none' : '1px solid rgba(184,134,11,0.5)',
+                          color: '#1f2937',
+                          padding: '2px 4px',
+                          fontSize: `${Math.max(9, Math.min(12, h * 0.12))}px`,
+                          fontWeight: '500',
+                          borderRadius: '2px',
+                          overflow: 'auto',
+                          wordWrap: 'break-word',
+                          lineHeight: '1.3',
+                          fontFamily: 'inherit'
+                        }}
+                        placeholder={readOnly ? '' : `${field.name}...`}
+                      />
+                    );
+                  } else {
+                    return (
+                      <input
+                        key={`${userId}-${field.name}`}
+                        type="text"
+                        value={values[field.name] ?? ''}
+                        onChange={(e) => handleInputChange(field.name, e.target.value)}
+                        readOnly={readOnly}
+                        className="absolute outline-none"
+                        style={{
+                          left: `${left}px`,
+                          top: `${top}px`,
+                          width: `${w}px`,
+                          height: `${h}px`,
+                          background: readOnly ? 'transparent' : 'rgba(255,255,255,0.7)',
+                          border: readOnly ? 'none' : '1px solid rgba(184,134,11,0.5)',
+                          color: '#1f2937',
+                          padding: '1px 3px',
+                          fontSize: `${Math.max(9, Math.min(13, h * 0.6))}px`,
+                          fontWeight: '500',
+                          borderRadius: '2px'
+                        }}
+                      />
+                    );
+                  }
                 } else {
                   const isChecked = !!values[field.name];
                   const size = Math.min(w, h) * 0.7;
