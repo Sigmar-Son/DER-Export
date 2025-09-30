@@ -185,7 +185,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
             <button
               onClick={(e) => {
                 e.preventDefault();
-                setActiveTab('logbook');
+                handleTabSwitch('logbook');
                 if (sessionData?.role === 'dm') setDmViewPlayer(null);
               }}
               className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
