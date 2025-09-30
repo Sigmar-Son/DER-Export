@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Read-Only Scrolling</title>
+    <style>
+        .container {
+            position: relative;
+            width: 300px;
+            height: 200px;
+            background: #f0f0f0;
+            border: 1px solid #ccc;
+            margin: 20px 0;
+        }
+        
+        .readonly-textarea {
+            position: absolute;
+            width: 250px;
+            height: 80px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(184,134,11,0.2);
+            color: #1f2937;
+            padding: 2px 4px;
+            font-size: 11px;
+            font-weight: 500;
+            border-radius: 2px;
+            overflow: auto;
+            word-wrap: break-word;
+            line-height: 1.3;
+            resize: none;
+            outline: none;
+            pointer-events: auto; /* Wichtig: Scrollen auch im Read-Only */
+            cursor: default;
+        }
+        
+        .editable-textarea {
+            position: absolute;
+            width: 250px;
+            height: 80px;
+            background: rgba(255,255,255,0.7);
+            border: 1px solid rgba(184,134,11,0.5);
+            color: #1f2937;
+            padding: 2px 4px;
+            font-size: 11px;
+            font-weight: 500;
+            border-radius: 2px;
+            overflow: auto;
+            word-wrap: break-word;
+            line-height: 1.3;
+            resize: none;
+            outline: none;
+            pointer-events: auto;
+            cursor: text;
+        }
+    </style>
+</head>
+<body>
+    <h2>Test: Scrolling im Read-Only Modus</h2>
+    
+    <h3>Read-Only Textarea (DM-Ansicht):</h3>
+    <div class="container">
+        <textarea readonly class="readonly-textarea">Sword of Kings - A legendary blade forged in the fires of Mount Doom
+Shield of the West - Ancient shield of mithril
+Armor of Light - Chainmail blessed by elves
+Rope (50ft) - Elven rope, light but strong
+Torches (5) - Makeshift torches
+Rations for 7 days - Dried meat and lembas bread
+Waterskin - Made from drake hide
+Bedroll - Warm wool blanket
+Backpack - Large leather pack
+Healing herbs - Athelas and other medicinal plants
+Travel cloak - Weather-resistant cloak
+Cooking pot - Iron pot for preparing meals
+Flint and steel - For making fires
+This content should be scrollable even in read-only mode for the DM!</textarea>
+    </div>
+    
+    <h3>Editable Textarea (Spieler-Ansicht):</h3>
+    <div class="container">
+        <textarea class="editable-textarea" placeholder="Travelling Gear...">Sword of Kings
+Shield of the West
+Armor of Light
+Rope (50ft)
+Torches (5)
+Rations for 7 days
+This content should be scrollable and editable for players!</textarea>
+    </div>
+
+    <script>
+        // Test ob Scrollen in beiden Modi funktioniert
+        document.addEventListener('DOMContentLoaded', function() {
+            const readOnlyField = document.querySelector('.readonly-textarea');
+            const editableField = document.querySelector('.editable-textarea');
+            
+            console.log('Read-only field pointer-events:', window.getComputedStyle(readOnlyField).pointerEvents);
+            console.log('Editable field pointer-events:', window.getComputedStyle(editableField).pointerEvents);
+        });
+    </script>
+</body>
+</html>
