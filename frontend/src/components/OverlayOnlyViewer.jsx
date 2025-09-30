@@ -134,7 +134,8 @@ export default function OverlayOnlyViewer({ mapping = [], values = {}, onChange,
                           padding: '1px 3px',
                           fontSize: `${Math.max(9, Math.min(13, h * 0.6))}px`,
                           fontWeight: '500',
-                          borderRadius: '2px'
+                          borderRadius: '2px',
+                          pointerEvents: readOnly ? 'none' : 'auto' // Normale Felder: kein Pointer im Read-Only
                         }}
                       />
                     );
