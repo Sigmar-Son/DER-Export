@@ -27,6 +27,9 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const [activeTab, setActiveTab] = useState('logbook');
   const [forceUpdate, setForceUpdate] = useState(0);
   const [dmViewPlayer, setDmViewPlayer] = useState(null); // {id, ingameName}
+  
+  // Auto-save system for tab switching
+  const [currentTabSaveFunc, setCurrentTabSaveFunc] = useState(null);
 
   const loadHistory = async () => {
     if (!sessionData?.sessionId) return;
