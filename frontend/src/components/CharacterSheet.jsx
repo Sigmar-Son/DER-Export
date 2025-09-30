@@ -191,13 +191,13 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
       ) : (
       mapping && mapping.length > 0 && effectivePlayerId ? (
         <div className="w-full overflow-x-auto overflow-y-auto max-h-[600px] border border-amber-200 rounded bg-white/50">
-          <div className="min-w-[600px]"> {/* Mindestbreite für Lesbarkeit */}
+          <div className="min-w-[780px]"> {/* Mindestbreite für Lesbarkeit - 30% größer: 600 * 1.3 = 780 */}
             <OverlayOnlyViewer
               mapping={mapping}
               values={overlayValues}
               onChange={scheduleOverlaySave}
               readOnly={isDM || readOnly || !editMode}
-              baseWidth={Math.min(800, window.innerWidth * 0.6)} // Responsive Breite
+              baseWidth={Math.min(1040, window.innerWidth * 0.78)} // 30% größer: 800 * 1.3 = 1040, 0.6 * 1.3 = 0.78
               userId={effectivePlayerId}
             />
           </div>
