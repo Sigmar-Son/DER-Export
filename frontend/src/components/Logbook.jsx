@@ -38,6 +38,28 @@ const Logbook = ({ sessionData, onTabSave }) => {
     };
   }, [onTabSave, newEntry]);
 
+  // Navigation zwischen Einträgen
+  const goToNextEntry = () => {
+    if (currentEntryIndex < entries.length - 1) {
+      setCurrentEntryIndex(currentEntryIndex + 1);
+      setEditingEntry(null); // Cancel editing when navigating
+    }
+  };
+
+  const goToPrevEntry = () => {
+    if (currentEntryIndex > 0) {
+      setCurrentEntryIndex(currentEntryIndex - 1);
+      setEditingEntry(null); // Cancel editing when navigating
+    }
+  };
+
+  // Reset index wenn entries sich ändern
+  useEffect(() => {
+    if (entries.length > 0 && currentEntryIndex >= entries.length) {
+      setCurrentEntryIndex(0);
+    }
+  }, [entries, currentEntryIndex]);
+
   useEffect(() => {
     if (sessionData?.sessionId) {
       loadLogbookEntries();
