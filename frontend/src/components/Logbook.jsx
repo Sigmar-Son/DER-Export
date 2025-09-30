@@ -106,6 +106,7 @@ const Logbook = ({ sessionData, onTabSave }) => {
       const createdEntry = await LogbookService.createLogbookEntry(sessionData.sessionId, entryData);
       setEntries(prev => [createdEntry, ...prev]);
       setNewEntry('');
+      setCurrentEntryIndex(0); // Springe zum neuen Eintrag (oben in der Liste)
       
       toast({
         title: "Logbuch-Eintrag erstellt",
