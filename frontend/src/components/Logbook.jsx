@@ -274,94 +274,144 @@ const Logbook = ({ sessionData, onTabSave }) => {
           </CardContent>
         </Card>
 
-        {/* Existing Entries */}
-        <div className="space-y-4">
-          {isLoading ? (
-            <div className="text-center text-amber-200 py-8">
-              <div className="w-8 h-8 mx-auto mb-4 border-2 border-amber-400 border-t-transparent rounded-full animate-spin"></div>
-              <p>Logbuch wird geladen...</p>
+        {/* Entry Navigation & Display */}
+        {isLoading ? (
+          <div className="text-center text-amber-200 py-8">
+            <div className="w-8 h-8 mx-auto mb-4 border-2 border-amber-400 border-t-transparent rounded-full animate-spin"></div>
+            <p>Logbuch wird geladen...</p>
+          </div>
+        ) : entries.length > 0 ? (
+          <div className="space-y-4">
+            {/* Navigation Header */}
+            <div className="flex items-center justify-between bg-gradient-to-r from-amber-100 to-amber-50 border border-amber-300 rounded-lg p-4">
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-amber-700" />
+                <span className="text-amber-900 font-semibold">
+                  Eintrag {currentEntryIndex + 1} von {entries.length}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  onClick={goToPrevEntry}
+                  disabled={currentEntryIndex === 0}
+                  variant="outline"
+                  size="sm"
+                  className="border-amber-300 text-amber-800 hover:bg-amber-100"
+                >
+                  <ChevronLeft className="w-4 h-4 mr-1" />
+                  Vorheriger
+                </Button>
+                <Button
+                  onClick={goToNextEntry}
+                  disabled={currentEntryIndex === entries.length - 1}
+                  variant="outline"
+                  size="sm"
+                  className="border-amber-300 text-amber-800 hover:bg-amber-100"
+                >
+                  Nächster
+                  <ChevronRight className="w-4 h-4 ml-1" />
+                </Button>
+              </div>
             </div>
-          ) : entries.length > 0 ? (
-            entries.map((entry) => (
-              <Card key={entry.id} className="bg-gradient-to-b from-amber-50/95 to-white/90 border border-amber-300 shadow-md">
-                <CardContent className="p-4">
-                  <div className="flex justify-between items-start mb-3">
-                    <div className="text-sm text-amber-700">
-                      <strong>{entry.authorName}</strong> • {formatDate(entry.createdAt)}
-                      {entry.updatedAt !== entry.createdAt && (
-                        <span className="ml-2 italic">(bearbeitet: {formatDate(entry.updatedAt)})</span>
-                      )}
-                    </div>
-                    <div className="flex gap-2">
-                      {/* Only allow editing own entries */}
-                      {((sessionData?.role === 'dm' && entry.authorRole === 'dm') ||
-                        (sessionData?.role === 'player' && entry.authorName === sessionData?.playerName)) && (
-                        <>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleEditEntry(entry)}
-                            className="p-1 h-7 w-7"
-                            title="Bearbeiten"
-                          >
-                            <Edit2 className="w-3 h-3" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleDeleteEntry(entry.id)}
-                            className="p-1 h-7 w-7 text-red-600 hover:text-red-700"
-                            title="Löschen"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  
-                  {editingEntry === entry.id ? (
-                    <div className="space-y-3">
-                      <Textarea
-                        value={editContent}
-                        onChange={(e) => setEditContent(e.target.value)}
-                        className="min-h-[100px] bg-white border-amber-300 focus:border-amber-500 text-black"
-                      />
+
+            {/* Current Entry Display */}
+            {entries[currentEntryIndex] && (
+              <Card className="bg-gradient-to-b from-amber-50/95 to-white/90 border border-amber-300 shadow-md">
+                <CardContent className="p-0">
+                  {/* Entry Header */}
+                  <div className="p-4 border-b border-amber-200 bg-gradient-to-r from-amber-100/50 to-transparent">
+                    <div className="flex justify-between items-start">
+                      <div className="text-sm text-amber-700">
+                        <strong>{entries[currentEntryIndex].authorName}</strong> • {formatDate(entries[currentEntryIndex].createdAt)}
+                        {entries[currentEntryIndex].updatedAt !== entries[currentEntryIndex].createdAt && (
+                          <span className="ml-2 italic">(bearbeitet: {formatDate(entries[currentEntryIndex].updatedAt)})</span>
+                        )}
+                      </div>
                       <div className="flex gap-2">
-                        <Button
-                          size="sm"
-                          onClick={handleSaveEdit}
-                          className="bg-green-600 hover:bg-green-700 text-white"
-                        >
-                          <Save className="w-3 h-3 mr-1" />
-                          Speichern
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={handleCancelEdit}
-                        >
-                          <X className="w-3 h-3 mr-1" />
-                          Abbrechen
-                        </Button>
+                        {/* Only allow editing own entries */}
+                        {((sessionData?.role === 'dm' && entries[currentEntryIndex].authorRole === 'dm') ||
+                          (sessionData?.role === 'player' && entries[currentEntryIndex].authorName === sessionData?.playerName)) && (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleEditEntry(entries[currentEntryIndex])}
+                              className="p-1 h-7 w-7"
+                              title="Bearbeiten"
+                            >
+                              <Edit2 className="w-3 h-3" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleDeleteEntry(entries[currentEntryIndex].id)}
+                              className="p-1 h-7 w-7 text-red-600 hover:text-red-700"
+                              title="Löschen"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </Button>
+                          </>
+                        )}
                       </div>
                     </div>
-                  ) : (
-                    <div className="text-black whitespace-pre-wrap leading-relaxed">
-                      {entry.content}
-                    </div>
-                  )}
+                  </div>
+
+                  {/* Entry Content - A4 Height Limited with Scroll */}
+                  <div className="p-4">
+                    {editingEntry === entries[currentEntryIndex].id ? (
+                      <div className="space-y-3">
+                        <Textarea
+                          value={editContent}
+                          onChange={(e) => setEditContent(e.target.value)}
+                          className="min-h-[400px] max-h-[700px] bg-white border-amber-300 focus:border-amber-500 resize-none overflow-auto"
+                          style={{ height: '600px' }}
+                        />
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setEditingEntry(null);
+                              setEditContent('');
+                            }}
+                            className="px-3 h-8"
+                          >
+                            <X className="w-3 h-3 mr-1" />
+                            Abbrechen
+                          </Button>
+                          <Button
+                            size="sm"
+                            onClick={handleSaveEdit}
+                            className="bg-amber-600 hover:bg-amber-700 text-white px-3 h-8"
+                          >
+                            <Save className="w-3 h-3 mr-1" />
+                            Speichern
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div 
+                        className="prose prose-sm max-w-none text-gray-800 overflow-auto bg-white border border-amber-200 rounded p-4"
+                        style={{ 
+                          height: '600px', // A4-ähnliche Höhe (ca. 21cm = ~600px bei Standard-DPI)
+                          lineHeight: '1.5'
+                        }}
+                      >
+                        <div className="whitespace-pre-wrap">{entries[currentEntryIndex].content}</div>
+                      </div>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
-            ))
-          ) : (
-            <div className="text-center text-amber-200 py-12">
-              <ScrollText className="w-16 h-16 mx-auto mb-4 opacity-50" />
-              <p className="text-lg">Das Logbuch ist noch leer</p>
-              <p className="text-sm opacity-75">Erstellen Sie den ersten Eintrag für Ihr Abenteuer!</p>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        ) : (
+          <div className="text-center text-amber-200 py-12">
+            <ScrollText className="w-16 h-16 mx-auto mb-4 opacity-50" />
+            <p className="text-xl">Noch keine Einträge im Logbuch</p>
+            <p className="text-sm opacity-75 mt-2">Erstellen Sie den ersten Eintrag oben.</p>
+          </div>
+        )}
       </div>
     </div>
   );
