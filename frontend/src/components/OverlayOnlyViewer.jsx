@@ -97,8 +97,8 @@ export default function OverlayOnlyViewer({ mapping = [], values = {}, onChange,
                           top: `${top}px`,
                           width: `${w}px`,
                           height: `${h}px`,
-                          background: readOnly ? 'transparent' : 'rgba(255,255,255,0.7)',
-                          border: readOnly ? 'none' : '1px solid rgba(184,134,11,0.5)',
+                          background: readOnly ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.7)',
+                          border: readOnly ? '1px solid rgba(184,134,11,0.2)' : '1px solid rgba(184,134,11,0.5)',
                           color: '#1f2937',
                           padding: '2px 4px',
                           fontSize: `${Math.max(9, Math.min(12, h * 0.12))}px`,
@@ -107,7 +107,9 @@ export default function OverlayOnlyViewer({ mapping = [], values = {}, onChange,
                           overflow: 'auto',
                           wordWrap: 'break-word',
                           lineHeight: '1.3',
-                          fontFamily: 'inherit'
+                          fontFamily: 'inherit',
+                          pointerEvents: 'auto', // Immer scrollen erlauben
+                          cursor: readOnly ? 'default' : 'text'
                         }}
                         placeholder={readOnly ? '' : `${field.name}...`}
                       />
