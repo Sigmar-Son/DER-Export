@@ -255,7 +255,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
         {/* Tab Content */}
         <div className="flex-1 overflow-y-auto">
           {activeTab === 'logbook' && (
-            <Logbook sessionData={sessionData} />
+            <Logbook sessionData={sessionData} onTabSave={handleTabSaveRegistration} />
           )}
           {activeTab === 'character' && (
             sessionData?.role === 'dm' && !dmViewPlayer ? (
@@ -274,6 +274,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                 readOnly={sessionData?.role === 'dm'}
                 viewAsPlayerId={sessionData?.role === 'dm' ? dmViewPlayer?.id : undefined}
                 viewAsPlayerName={sessionData?.role === 'dm' ? dmViewPlayer?.ingameName : undefined}
+                onTabSave={handleTabSaveRegistration}
               />
             )
           )}
@@ -283,7 +284,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
           )}
           */}
           {activeTab === 'story' && sessionData?.role === 'dm' && (
-            <Story sessionData={sessionData} />
+            <Story sessionData={sessionData} onTabSave={handleTabSaveRegistration} />
           )}
         </div>
       </div>
