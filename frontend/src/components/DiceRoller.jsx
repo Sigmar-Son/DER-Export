@@ -90,7 +90,34 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const handleSelectPlayerForDM = (player) => {
     if (sessionData?.role !== 'dm') return;
     setDmViewPlayer(player); // {id, ingameName}
-    setActiveTab('character');
+    handleTabSwitch('character');
+  };
+
+  // Auto-save beim Tab-Wechsel
+  const handleTabSwitch = async (newTab) => {
+    // Aktuellen Tab-Inhalt speichern, falls Auto-Save-Funktion vorhanden
+    if (currentTabSaveFunc) {
+      try {
+        await currentTabSaveFunc();
+        console.log('✅ Auto-save completed for tab:', activeTab);
+      } catch (error) {
+        console.warn('❌ Auto-save failed for tab:', activeTab, error);
+        toast({
+          title: 'Speicherung fehlgeschlagen',
+          description: 'Ihre Änderungen konnten nicht automatisch gespeichert werden.',
+          variant: 'destructive'
+        });
+      }
+    }
+    
+    // Zu neuem Tab wechseln
+    setActiveTab(newTab);
+    setCurrentTabSaveFunc(null); // Reset für neuen Tab
+  };
+
+  // Callback für Child-Komponenten, um Auto-Save-Funktion zu registrieren
+  const handleTabSaveRegistration = (saveFunc) => {
+    setCurrentTabSaveFunc(() => saveFunc);
   };
 
   const rollDice = async () => {
