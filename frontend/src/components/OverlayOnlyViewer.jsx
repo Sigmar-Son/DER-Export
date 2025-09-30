@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 
 // Character sheet viewer with static background image and transparent overlay
 // Props: mapping, values, onChange, readOnly, baseWidth, userId
-export default function OverlayOnlyViewer({ mapping = [], values = {}, onChange, readOnly = false, baseWidth = 860, userId }) {
+export default function OverlayOnlyViewer({ mapping = [], values = {}, onChange, readOnly = false, baseWidth = 1118, userId }) { // 860 * 1.3 = 1118
   const [pages, setPages] = useState([]);
 
   // Build pages structure from mapping
