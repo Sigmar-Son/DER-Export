@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
 
-const Story = ({ sessionData }) => {
+const Story = ({ sessionData, onTabSave }) => {
   const [story, setStory] = useState(null);
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -26,6 +26,31 @@ const Story = ({ sessionData }) => {
   const [editTitle, setEditTitle] = useState('');
   const [editContent, setEditContent] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // Auto-save function für Tab-Wechsel
+  const autoSave = async () => {
+    if (editing && editingPageId && (editTitle || editContent)) {
+      try {
+        await updatePage(editingPageId, editTitle, editContent);
+        setEditing(false);
+        setEditingPageId(null);
+      } catch (error) {
+        console.warn('Auto-save failed:', error);
+      }
+    }
+  };
+
+  // Register auto-save mit parent component
+  useEffect(() => {
+    if (onTabSave) {
+      onTabSave(autoSave);
+    }
+    return () => {
+      if (onTabSave) {
+        onTabSave(null);
+      }
+    };
+  }, [onTabSave, editing, editingPageId, editTitle, editContent]);
 
   useEffect(() => {
     if (sessionData?.sessionId) {
