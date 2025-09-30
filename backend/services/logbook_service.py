@@ -34,7 +34,7 @@ class LogbookService:
     async def get_session_entries(session_id: str, db: AsyncIOMotorDatabase) -> List[LogbookEntry]:
         """Lädt alle Logbuch-Einträge einer Session"""
         try:
-            entries_data = await db.logbook_entries.find({"sessionId": session_id}).sort("createdAt", 1).to_list(1000)
+            entries_data = await db.logbook_entries.find({"sessionId": session_id}).sort("createdAt", -1).to_list(1000)
             entries = []
             
             for entry_data in entries_data:
