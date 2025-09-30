@@ -54,7 +54,7 @@ class LogbookService:
         try:
             # Update in MongoDB
             update_dict = update_data.dict()
-            update_dict["updatedAt"] = datetime.utcnow()
+            update_dict["updatedAt"] = datetime.now(timezone.utc)
             
             result = await db.logbook_entries.update_one(
                 {"id": entry_id},
