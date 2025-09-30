@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Scrollable Fields</title>
+    <style>
+        .test-textarea {
+            position: absolute;
+            width: 150px;
+            height: 80px;
+            background: rgba(255,255,255,0.7);
+            border: 1px solid rgba(184,134,11,0.5);
+            color: #1f2937;
+            padding: 2px 4px;
+            font-size: 11px;
+            font-weight: 500;
+            border-radius: 2px;
+            overflow: auto;
+            word-wrap: break-word;
+            line-height: 1.3;
+            resize: none;
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+    <h2>Test der scrollbaren Felder</h2>
+    
+    <h3>Travelling Gear (scrollbar):</h3>
+    <textarea class="test-textarea" placeholder="Travelling Gear...">Sword
+Shield  
+Armor
+Rope (50ft)
+Torches (5)
+Rations for 7 days
+Waterskin
+Bedroll
+Backpack
+Healing herbs
+Travel cloak
+Cooking pot
+Flint and steel
+This should scroll when there's too much content</textarea>
+    
+    <div style="margin-top: 100px;">
+        <h3>Virtues (scrollbar):</h3>
+        <textarea class="test-textarea" style="top: 120px;" placeholder="Virtues...">Brave: +2 to fear resistance
+Noble: Inspiring presence
+Trustworthy: Allies trust you
+This content should also be scrollable when it exceeds the visible area of the textarea element</textarea>
+    </div>
+    
+    <div style="margin-top: 200px;">
+        <h3>Rewards (scrollbar):</h3>
+        <textarea class="test-textarea" style="top: 220px;" placeholder="Rewards...">+1 Adventure Point
+Ancient Map
+Letter of Recommendation
+Golden Ring
+Silver Coins (100)
+This field should also allow scrolling for longer content that doesn't fit in the visible area</textarea>
+    </div>
+</body>
+</html>
