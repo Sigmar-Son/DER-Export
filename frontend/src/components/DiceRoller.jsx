@@ -235,7 +235,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                 onClick={(e) => {
                   e.preventDefault();
                   console.log('Story button clicked!');
-                  setActiveTab('story');
+                  handleTabSwitch('story');
                   console.log('activeTab set to story');
                   setDmViewPlayer(null);
                 }}
