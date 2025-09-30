@@ -190,7 +190,7 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
         </div>
       ) : (
       mapping && mapping.length > 0 && effectivePlayerId ? (
-        <div className="w-full overflow-x-auto overflow-y-auto max-h-[600px] border border-amber-200 rounded bg-white/50">
+        <div className="w-full overflow-x-auto overflow-y-auto max-h-[780px] border border-amber-200 rounded bg-white/50"> {/* 600 * 1.3 = 780 */}
           <div className="min-w-[780px]"> {/* Mindestbreite für Lesbarkeit - 30% größer: 600 * 1.3 = 780 */}
             <OverlayOnlyViewer
               mapping={mapping}
