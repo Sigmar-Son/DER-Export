@@ -6,13 +6,36 @@ import { ScrollText, Plus, Edit2, Save, X, Trash2 } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
 import { LogbookService } from '../services/logbookService';
 
-const Logbook = ({ sessionData }) => {
+const Logbook = ({ sessionData, onTabSave }) => {
   const [entries, setEntries] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [newEntry, setNewEntry] = useState('');
   const [isCreating, setIsCreating] = useState(false);
   const [editingEntry, setEditingEntry] = useState(null);
   const [editContent, setEditContent] = useState('');
+
+  // Auto-save function für Tab-Wechsel
+  const autoSave = async () => {
+    if (newEntry.trim()) {
+      try {
+        await handleCreateEntry();
+      } catch (error) {
+        console.warn('Auto-save failed:', error);
+      }
+    }
+  };
+
+  // Register auto-save mit parent component
+  useEffect(() => {
+    if (onTabSave) {
+      onTabSave(autoSave);
+    }
+    return () => {
+      if (onTabSave) {
+        onTabSave(null);
+      }
+    };
+  }, [onTabSave, newEntry]);
 
   useEffect(() => {
     if (sessionData?.sessionId) {
