@@ -81,7 +81,7 @@ const Logbook = ({ sessionData, onTabSave }) => {
       };
 
       const createdEntry = await LogbookService.createLogbookEntry(sessionData.sessionId, entryData);
-      setEntries(prev => [...prev, createdEntry]);
+      setEntries(prev => [createdEntry, ...prev]);
       setNewEntry('');
       
       toast({
