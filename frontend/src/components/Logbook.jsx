@@ -168,12 +168,19 @@ const Logbook = ({ sessionData, onTabSave }) => {
 
   const formatDate = (dateString) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('de-DE', {
+    
+    // Automatische Zeitzone-Erkennung des Users
+    const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    
+    return date.toLocaleString('de-DE', {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
       hour: '2-digit',
-      minute: '2-digit'
+      minute: '2-digit',
+      second: '2-digit',
+      timeZone: userTimezone,
+      timeZoneName: 'short'
     });
   };
 
