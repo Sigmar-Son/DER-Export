@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
-import { ScrollText, Plus, Edit2, Save, X, Trash2 } from 'lucide-react';
+import { ScrollText, Plus, Edit2, Save, X, Trash2, ChevronLeft, ChevronRight, BookOpen } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
 import { LogbookService } from '../services/logbookService';
 
