@@ -9,8 +9,8 @@ class LogbookEntry(BaseModel):
     content: str
     authorName: str  # Ingame name of the author
     authorRole: str  # "dm" or "player"
-    createdAt: datetime = Field(default_factory=datetime.utcnow)
-    updatedAt: datetime = Field(default_factory=datetime.utcnow)
+    createdAt: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updatedAt: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class LogbookEntryCreate(BaseModel):
     content: str
