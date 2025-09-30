@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Timezone Display</title>
+</head>
+<body>
+    <h2>Timezone Display Test</h2>
+    
+    <div id="results"></div>
+
+    <script>
+        // Test der neuen Zeitzone-Formatierung
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            
+            // Automatische Zeitzone-Erkennung des Users
+            const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            
+            return date.toLocaleString('de-DE', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                timeZone: userTimezone,
+                timeZoneName: 'short'
+            });
+        }
+
+        // Test mit UTC-Timestamps aus dem Backend
+        const testTimestamps = [
+            "2025-09-30T18:11:19.042000Z",  // Alte Einträge
+            "2025-09-30T18:44:33.467282Z"   // Neue Einträge mit korrekter UTC
+        ];
+
+        const results = document.getElementById('results');
+        
+        results.innerHTML += `<p><strong>User Timezone:</strong> ${Intl.DateTimeFormat().resolvedOptions().timeZone}</p>`;
+        results.innerHTML += `<p><strong>Current Local Time:</strong> ${new Date().toLocaleString('de-DE', {timeZoneName: 'short'})}</p>`;
+        results.innerHTML += '<hr>';
+        
+        testTimestamps.forEach((timestamp, index) => {
+            const formatted = formatDate(timestamp);
+            results.innerHTML += `<p><strong>Entry ${index + 1}:</strong><br>`;
+            results.innerHTML += `UTC: ${timestamp}<br>`;
+            results.innerHTML += `Local: ${formatted}</p>`;
+        });
+        
+        // Test aktuelle Zeit
+        const now = new Date().toISOString();
+        const nowFormatted = formatDate(now);
+        results.innerHTML += '<hr>';
+        results.innerHTML += `<p><strong>Current Time Test:</strong><br>`;
+        results.innerHTML += `UTC: ${now}<br>`;
+        results.innerHTML += `Local: ${nowFormatted}</p>`;
+    </script>
+</body>
+</html>
