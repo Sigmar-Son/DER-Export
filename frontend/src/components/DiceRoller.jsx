@@ -200,7 +200,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
             <button
               onClick={(e) => {
                 e.preventDefault();
-                setActiveTab('character');
+                handleTabSwitch('character');
               }}
               className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
                 activeTab === 'character'
