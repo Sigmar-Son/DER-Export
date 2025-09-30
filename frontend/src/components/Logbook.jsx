@@ -13,6 +13,7 @@ const Logbook = ({ sessionData, onTabSave }) => {
   const [isCreating, setIsCreating] = useState(false);
   const [editingEntry, setEditingEntry] = useState(null);
   const [editContent, setEditContent] = useState('');
+  const [currentEntryIndex, setCurrentEntryIndex] = useState(0);
 
   // Auto-save function für Tab-Wechsel
   const autoSave = async () => {
