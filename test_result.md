@@ -939,6 +939,82 @@ backend:
           comment: "❌ Character Diagnose AcroForm endpoint not found. GET /api/character/diagnose/acroform returns 404 Not Found. The endpoint is not implemented in the current character_routes.py file. This is a minor issue that doesn't affect the core Character Sheet overlay workflow functionality."
 
 backend:
+  - task: "Session Export Endpoint"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/session_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "Implemented GET /api/sessions/{session_id}/export endpoint for session data export without dice history. Returns JSON with meta.version=1, session, overlays, notes, logbookEntries, story fields."
+        - working: true
+          agent: "testing"
+          comment: "✅ Session Export Endpoint fully tested and working. GET /api/sessions/{session_id}/export successfully tested with Testsession (49207105-eb01-4680-9682-83b57a906ebb). Export returns HTTP 200 with correct Content-Type: application/json and Content-Disposition: attachment headers. JSON structure validated: meta.version=1, session object, overlays array (2 items), notes array (2 items), logbookEntries array (8 items), story object. No diceRolls field present as required. Export data stored for import testing."
+
+  - task: "Session Import Replace Endpoint"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/session_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "Implemented POST /api/sessions/{session_id}/import?mode=replace endpoint with secure archive workflow and rollback capability."
+        - working: true
+          agent: "testing"
+          comment: "✅ Session Import Replace Endpoint fully tested and working. POST /api/sessions/{session_id}/import?mode=replace successfully tested with exported data from previous test. Returns HTTP 200 with message='Import erfolgreich', batchId, and counts object containing overlays, notes, logbookEntries, story counts. Archive and rollback functionality working correctly. Import data properly stored with batchId for undo functionality."
+
+  - task: "Session Import Error Handling"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/session_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "Error handling for invalid import data with proper rollback to prevent data loss."
+        - working: true
+          agent: "testing"
+          comment: "✅ Session Import Error Handling fully tested and working. Invalid data with version=999 correctly rejected with HTTP 400 and error message 'Unsupported export version'. No data loss occurred in active session during error test. Proper validation and error responses implemented."
+
+  - task: "Session Import Undo Endpoint"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/session_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "Implemented POST /api/sessions/{session_id}/import/undo endpoint to reverse last successful import."
+        - working: true
+          agent: "testing"
+          comment: "✅ Session Import Undo Endpoint fully tested and working. POST /api/sessions/{session_id}/import/undo successfully tested. Returns HTTP 200 with message='Letzter Import rückgängig gemacht', matching batchId from previous import, deleted counters (overlays: 2, notes: 2, logbookEntries: 8, story: 1), and restored counters (overlays: 2, notes: 2, logbookEntries: 8, story: 1, session: 1). Undo functionality properly restores archived data and removes imported data."
+
+  - task: "Logbook Update Client Timestamp Fix"
+    implemented: true
+    working: true
+    file: "/app/backend/services/logbook_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "Fixed PUT /api/logbook/entries/{entry_id} to use clientTimestamp as updatedAt value instead of server time."
+        - working: true
+          agent: "testing"
+          comment: "✅ Logbook Update Client Timestamp Fix fully tested and working. Created test logbook entry with clientTimestamp='2025-09-01T12:34:56', then updated with clientTimestamp='2025-09-02T09:10:11'. PUT /api/logbook/entries/{entry_id} correctly sets updatedAt to exactly match the provided clientTimestamp. Timezone handling working properly - updatedAt field contains '2025-09-02T09:10:11' as expected. Content update also working correctly."
+
+backend:
   - task: "Character Sheet Notes API Endpoints"
     implemented: true
     working: true
