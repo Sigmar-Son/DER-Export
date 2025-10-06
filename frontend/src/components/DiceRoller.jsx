@@ -408,6 +408,13 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                     })}
                   </div>
                 </div>
+
+                {/* Kritischer Treffer - unten links nach Fertigkeitswürfeln */}
+                {currentResult.isCritical && (
+                  <div className="text-sm font-bold text-red-600 mt-2">
+                    🎯 Kritischer Treffer! 
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
