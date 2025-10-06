@@ -58,7 +58,6 @@ const Story = ({ sessionData, onTabSave }) => {
     }
   }, [sessionData]);
 
-  const loadStory = async () => {
   const sortPagesDesc = (pages = []) => {
     return [...pages].sort((a, b) => {
       // Prefer updated_at desc, fallback to created_at desc, then page_number desc
@@ -66,16 +65,13 @@ const Story = ({ sessionData, onTabSave }) => {
       const ub = b.updated_at ? new Date(b.updated_at).getTime() : 0;
       if (ub !== ua) return ub - ua;
       const ca = a.created_at ? new Date(a.created_at).getTime() : 0;
-        const sorted = { ...storyData, pages: sortPagesDesc(storyData.pages) };
-        setStory(sorted);
-        setCurrentPageIndex(0);
-
       const cb = b.created_at ? new Date(b.created_at).getTime() : 0;
       if (cb !== ca) return cb - ca;
       return (b.page_number || 0) - (a.page_number || 0);
     });
   };
 
+  const loadStory = async () => {
     if (!sessionData?.sessionId) return;
     
     setLoading(true);
@@ -83,7 +79,9 @@ const Story = ({ sessionData, onTabSave }) => {
       const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/story/${sessionData.sessionId}`);
       if (response.ok) {
         const storyData = await response.json();
-        setStory(storyData);
+        const sorted = { ...storyData, pages: sortPagesDesc(storyData.pages) };
+        setStory(sorted);
+        setCurrentPageIndex(0);
         
         // If no pages exist, create first page
         if (storyData.pages.length === 0) {
