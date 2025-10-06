@@ -490,14 +490,26 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                         <div className="text-xs font-medium text-amber-800 mb-1">Heldenwürfel</div>
                         <div className="flex gap-1">
                           {result.w12Rolls && result.w12Rolls.map((roll, index) => {
-                            const isIgnored = result.w12Ignored && result.w12Ignored.includes(roll);
-                            const isUsed = roll === result.w12Final;
+                            // Korrigierte Pasch-Logik für Historie
+                            let isIgnored = false;
+                            
+                            if (result.w12Rolls.length > 1) {
+                              const [first, second] = result.w12Rolls;
+                              
+                              if (first === second) {
+                                // Pasch: Nur den zweiten Würfel (Index 1) rot färben
+                                isIgnored = index === 1;
+                              } else {
+                                // Unterschiedliche Werte: Der nicht-finale Wert ist ignoriert
+                                isIgnored = roll !== result.w12Final;
+                              }
+                            }
                             
                             return (
                               <div
                                 key={`h-w12-${idx}-${index}`}
                                 className={`w-6 h-6 flex items-center justify-center text-xs font-bold rounded border ${
-                                  isIgnored || (!isUsed && result.w12Rolls.length > 1)
+                                  isIgnored
                                     ? 'bg-red-200 border-red-500 text-red-900'
                                     : 'bg-amber-100 border-amber-600 text-amber-900'
                                 }`}
