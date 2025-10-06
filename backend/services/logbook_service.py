@@ -12,11 +12,23 @@ class LogbookService:
     async def create_entry(session_id: str, entry_data: LogbookEntryCreate, db: AsyncIOMotorDatabase) -> LogbookEntry:
         """Erstellt einen neuen Logbuch-Eintrag"""
         try:
+            # Client-Timestamp verwenden falls verfügbar, sonst Server-Zeit
+            if entry_data.clientTimestamp:
+                try:
+                    client_time = datetime.fromisoformat(entry_data.clientTimestamp.replace('Z', '+00:00'))
+                except:
+                    # Fallback auf Server-Zeit bei ungültigem Client-Timestamp
+                    client_time = datetime.now(timezone.utc)
+            else:
+                client_time = datetime.now(timezone.utc)
+            
             entry = LogbookEntry(
                 sessionId=session_id,
                 content=entry_data.content,
                 authorName=entry_data.authorName,
-                authorRole=entry_data.authorRole
+                authorRole=entry_data.authorRole,
+                createdAt=client_time,
+                updatedAt=client_time
             )
             
             # In MongoDB speichern
