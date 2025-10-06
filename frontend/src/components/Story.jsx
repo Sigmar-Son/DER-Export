@@ -153,6 +153,9 @@ const Story = ({ sessionData, onTabSave }) => {
       } else {
         toast({ title: 'Fehler', description: 'Konnte Seite nicht speichern', variant: 'destructive' });
       }
+        await loadStory(); // reload and resort
+        setCurrentPageIndex(0);
+
     } catch (error) {
       console.error('Failed to update page:', error);
       toast({ title: 'Fehler', description: 'Verbindungsfehler beim Speichern', variant: 'destructive' });
