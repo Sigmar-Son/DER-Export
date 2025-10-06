@@ -890,8 +890,9 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Dice W12 Logic Fixes - COMPLETED AND TESTED"
-    - "All core dice functionality working correctly"
+    - "Session Export/Import Endpoints - COMPLETED AND TESTED"
+    - "Logbook Update Client Timestamp Fix - COMPLETED AND TESTED"
+    - "All new backend functionality working correctly"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
