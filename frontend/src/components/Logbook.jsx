@@ -197,10 +197,7 @@ const Logbook = ({ sessionData, onTabSave }) => {
   const formatDate = (dateString) => {
     const date = new Date(dateString);
     
-    // Automatische Zeitzone-Erkennung des Users
-    const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    
-    // Heute, gestern oder volles Datum anzeigen
+    // Heute, gestern oder volles Datum anzeigen (basierend auf lokaler Zeit)
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const yesterday = new Date(today);
@@ -219,8 +216,7 @@ const Logbook = ({ sessionData, onTabSave }) => {
       // Nur Uhrzeit für heute/gestern
       return datePrefix + date.toLocaleTimeString('de-DE', {
         hour: '2-digit',
-        minute: '2-digit',
-        timeZone: userTimezone
+        minute: '2-digit'
       });
     } else {
       // Volles Datum für ältere Einträge
@@ -229,8 +225,7 @@ const Logbook = ({ sessionData, onTabSave }) => {
         month: '2-digit',
         year: 'numeric',
         hour: '2-digit',
-        minute: '2-digit',
-        timeZone: userTimezone
+        minute: '2-digit'
       });
     }
   };
