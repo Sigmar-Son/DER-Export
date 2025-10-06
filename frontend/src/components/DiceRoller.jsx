@@ -383,11 +383,21 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                   <h4 className="text-sm font-bold text-amber-800 mb-2">Heldenwürfel</h4>
                   <div className="flex gap-2">
                     {currentResult.w12Rolls && currentResult.w12Rolls.map((roll, index) => {
-                      // Bei bevorzugt/benachteiligt: Nur der nicht-verwendete Würfel ist rot
-                      // Bei gleichen Würfeln (Pasch): Beide sind gültig, keiner ist rot
-                      const isIgnored = currentResult.w12Ignored && 
-                                       currentResult.w12Ignored.includes(roll) &&
-                                       roll !== currentResult.w12Final;
+                      // Korrekte Logik für Pasch bei bevorzugt/benachteiligt
+                      let isIgnored = false;
+                      
+                      if (currentResult.w12Rolls.length > 1) {
+                        // Bei mehreren Würfeln: Prüfe ob dieser spezifische Würfel (per Index) ignoriert wird
+                        const [first, second] = currentResult.w12Rolls;
+                        
+                        if (first === second) {
+                          // Pasch: Nur den zweiten Würfel (Index 1) rot färben
+                          isIgnored = index === 1;
+                        } else {
+                          // Unterschiedliche Werte: Der Würfel der nicht dem finalen Wert entspricht ist ignoriert
+                          isIgnored = roll !== currentResult.w12Final;
+                        }
+                      }
                       
                       return (
                         <div
