@@ -97,25 +97,35 @@ const Logbook = ({ sessionData, onTabSave }) => {
 
     setIsCreating(true);
     try {
-      // Lokale Zeit des Clients mit korrekter Zeitzone verwenden
+      // Echte lokale Zeit des Clients mit Zeitzone-Offset senden
       const now = new Date();
       const clientTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       
-      // Lokale Zeit als String in der Client-Zeitzone formatieren
-      const localTimeString = now.toLocaleString('sv-SE'); // YYYY-MM-DD HH:mm:ss Format
-      const localISOString = localTimeString.replace(' ', 'T') + '.000Z'; // Als ISO aber mit lokaler Zeit
+      // Zeitzone-Offset berechnen und korrekte lokale Zeit erstellen
+      const timezoneOffset = now.getTimezoneOffset();
+      const localTime = new Date(now.getTime() - (timezoneOffset * 60000));
+      
+      // Lokale Zeit im ISO-Format OHNE Z-Suffix (damit es nicht als UTC interpretiert wird)
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+      
+      const clientLocalTimestamp = `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
       
       // Debug-Ausgaben
       console.log('Client local time:', now.toLocaleString('de-DE'));
       console.log('Client timezone:', clientTimezone);
       console.log('UTC time:', now.toISOString());
-      console.log('Sending as local time:', localISOString);
+      console.log('Sending client time:', clientLocalTimestamp);
       
       const entryData = {
         content: newEntry,
         authorName: sessionData?.role === 'dm' ? 'Dungeonmaster' : sessionData?.playerName || 'Unbekannt',
         authorRole: sessionData?.role || 'player',
-        clientTimestamp: localISOString, // Lokale Zeit im ISO-Format
+        clientTimestamp: clientLocalTimestamp, // Echte lokale Client-Zeit
         clientTimezone: clientTimezone
       };
 
