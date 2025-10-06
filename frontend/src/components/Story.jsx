@@ -59,6 +59,19 @@ const Story = ({ sessionData, onTabSave }) => {
   }, [sessionData]);
 
   const loadStory = async () => {
+  const sortPagesDesc = (pages = []) => {
+    return [...pages].sort((a, b) => {
+      // Prefer updated_at desc, fallback to created_at desc, then page_number desc
+      const ua = a.updated_at ? new Date(a.updated_at).getTime() : 0;
+      const ub = b.updated_at ? new Date(b.updated_at).getTime() : 0;
+      if (ub !== ua) return ub - ua;
+      const ca = a.created_at ? new Date(a.created_at).getTime() : 0;
+      const cb = b.created_at ? new Date(b.created_at).getTime() : 0;
+      if (cb !== ca) return cb - ca;
+      return (b.page_number || 0) - (a.page_number || 0);
+    });
+  };
+
     if (!sessionData?.sessionId) return;
     
     setLoading(true);
