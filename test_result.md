@@ -902,6 +902,9 @@ test_plan:
 
 agent_communication:
     - agent: "main"
+- agent: "main"
+  message: "Implementiert: Session-Export/Import (ohne Dice-Historie) mit sicherem Replace-Workflow inkl. Archivierung+Rollback, Undo-Button. Frontend: Buttons in DM 2.1 (Export, Import, Undo). Backend: GET /api/sessions/{sessionId}/export, POST /api/sessions/{sessionId}/import, POST /api/sessions/{sessionId}/import/undo. Zudem Fix: Logbook.update_entry nutzt clientTimestamp als updatedAt, Frontend-Service unverändert für create, Update ggf. später. Bitte Backend+Frontend testen."
+
       message: "Prepare to upload provided base PDF, create a new session, add a player profile, and verify sheet auto-copy and frontend rendering."
     - agent: "testing"
       message: "✅ CHARACTER SHEET E2E INTEGRATION TESTING COMPLETE: All E2E integration tests passed (100% success rate). Character Sheet E2E Integration fully verified as per review request: (1) Base PDF Upload - successfully uploaded provided PDF from https://customer-assets.emergentagent.com/job_dereinering/artifacts/rop8qg1j_Charakterbogen%20%28ausf%C3%BCllbar%29.pdf via POST /api/character/base, (2) Session Creation - created 'Gefährten von Bruchtal' session with DM 'Elrond' and password 'mellon' via POST /api/sessions/, (3) Player Profile Addition - added 'Aragorn' (Dúnedain, male) player profile via POST /api/sessions/{session_id}/profiles with automatic characterSheetPath setting and file copy to backend/uploads/character/{session_id}/Aragorn_Charakterbogen.pdf, (4) Character Sheet Metadata - GET /api/character/sheets/{session_id}/{player_id} returns correct fileEndpoint, (5) Character Sheet File Streaming - GET /api/character/sheets/{session_id}/{player_id}/file streams PDF with proper content-type application/pdf and 1.59MB valid PDF content. All 51 backend tests now passing. Character Sheet E2E integration is production-ready."
