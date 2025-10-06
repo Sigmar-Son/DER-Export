@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Client Timestamp Logic</title>
+</head>
+<body>
+    <h2>Client Timestamp Test</h2>
+    <div id="results"></div>
+
+    <script>
+        const results = document.getElementById('results');
+        
+        // Aktuelle Zeit
+        const now = new Date();
+        
+        // UTC vs Lokale Zeit
+        results.innerHTML += `<h3>Zeit-Vergleich:</h3>`;
+        results.innerHTML += `<p><strong>Aktuelle lokale Zeit:</strong> ${now.toLocaleString('de-DE')}</p>`;
+        results.innerHTML += `<p><strong>UTC Zeit:</strong> ${now.toISOString()}</p>`;
+        results.innerHTML += `<p><strong>Zeitzone:</strong> ${Intl.DateTimeFormat().resolvedOptions().timeZone}</p>`;
+        results.innerHTML += `<p><strong>Timezone Offset:</strong> ${now.getTimezoneOffset()} Minuten</p>`;
+        
+        // Neue Methode testen
+        const localTimeString = now.toLocaleString('sv-SE'); 
+        const localISOString = localTimeString.replace(' ', 'T') + '.000Z';
+        
+        results.innerHTML += `<hr><h3>Neue Methode:</h3>`;
+        results.innerHTML += `<p><strong>Lokale Zeit (sv-SE):</strong> ${localTimeString}</p>`;
+        results.innerHTML += `<p><strong>Als ISO gesendet:</strong> ${localISOString}</p>`;
+        
+        // Testen der Anzeige
+        const testDate = new Date(localISOString);
+        results.innerHTML += `<p><strong>Wieder geparst:</strong> ${testDate.toLocaleString('de-DE')}</p>`;
+        
+        // Alternative: Echte lokale Zeit ohne UTC-Konvertierung
+        results.innerHTML += `<hr><h3>Alternative Methode:</h3>`;
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = String(now.getSeconds()).padStart(2, '0');
+        
+        const manualLocalISO = `${year}-${month}-${day}T${hours}:${minutes}:${seconds}.000Z`;
+        results.innerHTML += `<p><strong>Manuell konstruiert:</strong> ${manualLocalISO}</p>`;
+        
+        const manualTest = new Date(manualLocalISO);
+        results.innerHTML += `<p><strong>Manuell geparst:</strong> ${manualTest.toLocaleString('de-DE')}</p>`;
+        
+        // Empfohlene Lösung
+        results.innerHTML += `<hr><h3>Problem-Analyse:</h3>`;
+        results.innerHTML += `<p>Das Problem ist, dass wenn wir "lokale Zeit" als ISO-String mit Z senden, wird es als UTC interpretiert!</p>`;
+        results.innerHTML += `<p><strong>Lösung:</strong> Echte lokale Zeit mit Zeitzone-Info senden</p>`;
+        
+        // Bessere Lösung mit Zeitzone
+        const formatter = new Intl.DateTimeFormat('sv-SE', {
+            year: 'numeric',
+            month: '2-digit', 
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
+        });
+        
+        const parts = formatter.formatToParts(now);
+        const isoWithTimezone = `${parts[0].value}-${parts[2].value}-${parts[4].value}T${parts[6].value}:${parts[8].value}:${parts[10].value}`;
+        
+        results.innerHTML += `<p><strong>Mit Zeitzone:</strong> ${isoWithTimezone}</p>`;
+    </script>
+</body>
+</html>
