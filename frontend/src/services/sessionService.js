@@ -78,6 +78,49 @@ export class SessionService {
     }
   }
 
+  // Transfer: Export
+  static async exportSession(sessionId, partyName) {
+    try {
+      const response = await http.get(`/sessions/${sessionId}/export`, { responseType: 'blob' });
+      const blob = new Blob([response.data], { type: 'application/json' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const ts = new Date().toISOString().replace(/[:.]/g, '-');
+      a.href = url;
+      a.download = `session-${partyName || sessionId}-backup-${ts}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Fehler beim Export:', error);
+      throw new Error(extractErrorMessage(error, 'Export fehlgeschlagen.'));
+    }
+  }
+
+  // Transfer: Import (replace)
+  static async importSession(sessionId, file, mode = 'replace') {
+    try {
+      const text = await file.text();
+      const json = JSON.parse(text);
+      const response = await http.post(`/sessions/${sessionId}/import`, json, { params: { mode } });
+      return response.data;
+    } catch (error) {
+      console.error('Fehler beim Import:', error);
+      throw new Error(extractErrorMessage(error, 'Import fehlgeschlagen.'));
+    }
+  }
+
+  static async undoLastImport(sessionId) {
+    try {
+      const response = await http.post(`/sessions/${sessionId}/import/undo`);
+      return response.data;
+    } catch (error) {
+      console.error('Fehler beim Rückgängig machen:', error);
+      throw new Error(extractErrorMessage(error, 'Rückgängig fehlgeschlagen.'));
+    }
+  }
+
   // Utility Functions
   static generateSessionId(partyName) {
     const cleanName = partyName.toLowerCase().replace(/[^a-z0-9]/g, '-');

@@ -73,9 +73,21 @@ class LogbookService:
     async def update_entry(entry_id: str, update_data: LogbookEntryUpdate, db: AsyncIOMotorDatabase) -> Optional[LogbookEntry]:
         """Aktualisiert einen Logbuch-Eintrag"""
         try:
+            # updatedAt: bevorzugt Client-Zeit verwenden
+            updated_at = None
+            if update_data.clientTimestamp:
+                try:
+                    if 'T' in update_data.clientTimestamp and 'Z' not in update_data.clientTimestamp:
+                        updated_at = datetime.fromisoformat(update_data.clientTimestamp)
+                    else:
+                        updated_at = datetime.fromisoformat(update_data.clientTimestamp.replace('Z', '+00:00'))
+                except Exception:
+                    updated_at = datetime.now(timezone.utc)
+            else:
+                updated_at = datetime.now(timezone.utc)
+
             # Update in MongoDB
-            update_dict = update_data.dict()
-            update_dict["updatedAt"] = datetime.now(timezone.utc)
+            update_dict = {"content": update_data.content, "updatedAt": updated_at}
             
             result = await db.logbook_entries.update_one(
                 {"id": entry_id},
