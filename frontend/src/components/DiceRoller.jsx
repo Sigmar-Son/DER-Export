@@ -20,6 +20,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const [isDisadvantaged, setIsDisadvantaged] = useState(false);
   const [isDesperate, setIsDesperate] = useState(false);
   const [isExhausted, setIsExhausted] = useState(false);
+  const [isSecretRoll, setIsSecretRoll] = useState(false); // Verdecktes Würfeln für DM
   const [currentResult, setCurrentResult] = useState(null);
   const [history, setHistory] = useState([]);
   const [isRolling, setIsRolling] = useState(false);
