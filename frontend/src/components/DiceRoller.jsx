@@ -341,15 +341,28 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
             </CardHeader>
             <CardContent>
               <div className="text-left mb-4">
-                {/* Name des Würfelnden */}
-                <div className="text-xl font-bold text-amber-800 mb-2 text-center">{currentResult.rolledBy}</div>
+                {/* Header with title and player name */}
+                <div className="flex justify-between items-start mb-3">
+                  <h3 className="text-lg font-semibold text-amber-900">Aktuelles Ergebnis</h3>
+                  <div className="text-sm font-bold text-amber-800">{currentResult.rolledBy}</div>
+                </div>
                 
-                <div className="text-5xl font-bold text-amber-900 mb-2">{currentResult.total}</div>
-                <div className="text-sm text-amber-700 mb-2">Qualitätsstufe: {currentResult.qualityLevel}</div>
+                {/* Main result */}
+                <div className="text-2xl font-bold text-amber-900 mb-4 text-center">{currentResult.total}</div>
                 
-                {/* Kritischer Treffer */}
+                {/* Quality level styled like dice headers */}
+                <div className="mb-3">
+                  <h4 className="text-sm font-bold text-amber-800 mb-2">Qualitätsstufe</h4>
+                  <div className="flex gap-2">
+                    <div className="w-8 h-8 flex items-center justify-center text-sm font-bold rounded border-2 bg-green-100 border-green-700 text-green-900">
+                      {currentResult.qualityLevel}
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Kritischer Treffer - moved to bottom left */}
                 {currentResult.isCritical && (
-                  <div className="text-sm font-bold text-red-600 mb-2 text-center">
+                  <div className="text-sm font-bold text-red-600 mb-2">
                     🎯 Kritischer Treffer! 
                   </div>
                 )}
