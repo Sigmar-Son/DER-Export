@@ -128,6 +128,10 @@ const Story = ({ sessionData, onTabSave }) => {
       setSaving(false);
     }
   };
+        await loadStory(); // reload and resort
+        // After save, ensure newest first and focus page 0
+        setCurrentPageIndex(0);
+
 
   const updatePage = async (pageId, title, content) => {
     if (!sessionData?.sessionId) return;
