@@ -45,10 +45,36 @@ async def roll_dice(session_id: str, request: DiceRollRequest, db: AsyncIOMotorD
         if 'timestamp' in result_dict_for_sse:
             result_dict_for_sse['timestamp'] = result_dict_for_sse['timestamp'].isoformat()
         
-        await sse_service.broadcast_to_session(session_id, {
-            "type": "dice_roll",
-            "data": result_dict_for_sse
-        })
+        # Für verdeckte Würfe: Spielern eine verschleierte Version senden
+        if result.isSecretRoll:
+            # Original für DM
+            dm_data = result_dict_for_sse.copy()
+            
+            # Verschleierte Version für Spieler
+            player_data = result_dict_for_sse.copy()
+            player_data.update({
+                "total": "Alea iacta est - Das Schicksal ist entschieden",
+                "w12Rolls": [],
+                "w12Final": 0,
+                "d6Rolls": [],
+                "d6Final": [],
+                "qualityLevel": "Alea iacta est - Das Schicksal ist entschieden",
+                "isCritical": False,
+                "isSecretForPlayers": True
+            })
+            
+            # Beide Versionen senden - SSE-Service muss erweitert werden um role-basierte Filterung
+            await sse_service.broadcast_to_session(session_id, {
+                "type": "dice_roll",
+                "data": result_dict_for_sse,  # Vollständige Daten erstmal für alle
+                "dmData": dm_data,
+                "playerData": player_data
+            })
+        else:
+            await sse_service.broadcast_to_session(session_id, {
+                "type": "dice_roll",
+                "data": result_dict_for_sse
+            })
         
         logger.info(f"Dice roll broadcast to session {session_id}: {result.total} by {result.rolledBy}")
         
