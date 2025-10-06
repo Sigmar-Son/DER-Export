@@ -522,7 +522,9 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                       </div>
                     </div>
                     
-                    <div className="text-xs text-amber-600">Qualität: {result.qualityLevel}{result.isCritical && <span className="ml-2 text-red-600 font-bold">Kritisch!</span>}</div>
+                        <div className="text-xs text-amber-600">Qualität: {result.qualityLevel}{result.isCritical && <span className="ml-2 text-red-600 font-bold">Kritisch!</span>}</div>
+                      </>
+                    )}
                   </div>
                 ))}
               </div>
