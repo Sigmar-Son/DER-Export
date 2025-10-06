@@ -24,6 +24,9 @@ const ParchmentPage = ({ value, onChange, readOnly }) => (
 
 const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsPlayerName, onTabSave }) => {
   const [notes, setNotes] = useState([]);
+  const noteTimers = useRef({});
+  const pendingNoteContent = useRef({});
+
   const [currentPage, setCurrentPage] = useState(0);
   const [editMode, setEditMode] = useState(false);
   const [mapping, setMapping] = useState([]);
