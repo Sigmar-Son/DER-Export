@@ -9,7 +9,7 @@ import time
 from collections import Counter
 
 # Backend URL from frontend/.env
-BACKEND_URL = "https://middleearth-rpg.preview.emergentagent.com/api"
+BACKEND_URL = "https://der-eine-ring.preview.emergentagent.com/api"
 TEST_SESSION_ID = "49207105-eb01-4680-9682-83b57a906ebb"
 
 class EdgeCaseTestSuite:
