@@ -914,11 +914,11 @@ agent_communication:
 frontend:
   - task: "Character Sheet Viewer + Replace/Save"
     implemented: true
-    working: false
+    working: true
     file: "/app/frontend/src/components/CharacterSheet.jsx"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
 
 backend:
