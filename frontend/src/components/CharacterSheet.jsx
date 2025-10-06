@@ -279,6 +279,29 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
             </Button>
           </div>
         )}
+      {/* Notes autosave + save button */}
+      {!readOnly && notes[currentPage] && (
+        <div className="flex items-center gap-2">
+          <Button
+            onClick={async () => {
+              const note = notes[currentPage];
+              if (!note) return;
+              const content = note.content ?? '';
+              try {
+                const saved = await CharacterService.updateNote(sessionId, effectivePlayerId, note.id, content);
+                setNotes((prev) => prev.map((n) => (n.id === note.id ? saved : n)));
+                toast({ title: 'Gespeichert', description: 'Notiz wurde gespeichert.' });
+              } catch {
+                toast({ title: 'Fehler', description: 'Speichern fehlgeschlagen.', variant: 'destructive' });
+              }
+            }}
+            className="bg-green-700 hover:bg-green-800 text-white text-sm"
+          >
+            <Save className="w-4 h-4 mr-1" /> Speichern
+          </Button>
+        </div>
+      )}
+
       </div>
 
       {notes[currentPage] ? (
