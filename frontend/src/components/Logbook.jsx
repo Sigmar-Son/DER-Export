@@ -97,10 +97,14 @@ const Logbook = ({ sessionData, onTabSave }) => {
 
     setIsCreating(true);
     try {
+      // Lokale Zeit des Users verwenden
+      const now = new Date();
       const entryData = {
         content: newEntry,
         authorName: sessionData?.role === 'dm' ? 'Dungeonmaster' : sessionData?.playerName || 'Unbekannt',
-        authorRole: sessionData?.role || 'player'
+        authorRole: sessionData?.role || 'player',
+        clientTimestamp: now.toISOString(), // Lokale Zeit als ISO-String
+        clientTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone // Timezone-Info
       };
 
       const createdEntry = await LogbookService.createLogbookEntry(sessionData.sessionId, entryData);
