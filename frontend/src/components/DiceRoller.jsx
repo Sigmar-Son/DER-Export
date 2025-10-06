@@ -132,6 +132,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
         isDisadvantaged,
         isDesperate,
         isExhausted,
+        isSecretRoll: sessionData?.role === 'dm' ? isSecretRoll : false, // Nur für DM verfügbar
         rolledBy: sessionData?.role === 'dm' ? 'Dungeonmaster' : (sessionData?.playerName || 'Unbekannt')
       };
       
