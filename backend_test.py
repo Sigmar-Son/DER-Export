@@ -3327,6 +3327,297 @@ class DiceTestSuite:
         self.test_wiki_large_pdf_handling()
         self.test_wiki_error_handling()
 
+    def test_session_export(self):
+        """Test GET /api/sessions/{session_id}/export endpoint"""
+        try:
+            # Use existing test session from test_result.md (Testsession)
+            test_session_id = "49207105-eb01-4680-9682-83b57a906ebb"  # From test_result.md
+            
+            response = requests.get(f"{BACKEND_URL}/sessions/{test_session_id}/export", timeout=30)
+            
+            if response.status_code == 200:
+                # Check Content-Type header
+                content_type = response.headers.get('content-type', '')
+                if 'application/json' not in content_type:
+                    self.log_test("Session Export - Content Type", False, f"Expected application/json, got {content_type}")
+                    return
+                
+                # Check Content-Disposition header
+                content_disposition = response.headers.get('content-disposition', '')
+                if 'attachment' not in content_disposition:
+                    self.log_test("Session Export - Content Disposition", False, f"Expected attachment header, got {content_disposition}")
+                    return
+                
+                # Parse JSON response
+                try:
+                    data = response.json()
+                except Exception as e:
+                    self.log_test("Session Export - JSON Parse", False, f"Failed to parse JSON: {str(e)}")
+                    return
+                
+                # Validate export structure
+                required_fields = ["meta", "session", "overlays", "notes", "logbookEntries", "story"]
+                missing_fields = [field for field in required_fields if field not in data]
+                
+                if missing_fields:
+                    self.log_test("Session Export - Structure", False, f"Missing fields: {missing_fields}")
+                    return
+                
+                # Validate meta section
+                meta = data.get("meta", {})
+                if meta.get("version") != 1:
+                    self.log_test("Session Export - Meta Version", False, f"Expected version=1, got {meta.get('version')}")
+                    return
+                
+                # Validate arrays
+                if not isinstance(data["overlays"], list):
+                    self.log_test("Session Export - Overlays Type", False, f"overlays should be array, got {type(data['overlays'])}")
+                    return
+                
+                if not isinstance(data["notes"], list):
+                    self.log_test("Session Export - Notes Type", False, f"notes should be array, got {type(data['notes'])}")
+                    return
+                
+                if not isinstance(data["logbookEntries"], list):
+                    self.log_test("Session Export - Logbook Type", False, f"logbookEntries should be array, got {type(data['logbookEntries'])}")
+                    return
+                
+                # Validate no diceRolls in export
+                if "diceRolls" in data:
+                    self.log_test("Session Export - No Dice Rolls", False, "Export should not contain diceRolls")
+                    return
+                
+                # Store export data for import test
+                self.export_data = data
+                
+                self.log_test("Session Export", True, f"Export successful: {len(data['overlays'])} overlays, {len(data['notes'])} notes, {len(data['logbookEntries'])} logbook entries")
+            
+            else:
+                self.log_test("Session Export", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Session Export", False, f"Error: {str(e)}")
+    
+    def test_session_import_replace(self):
+        """Test POST /api/sessions/{session_id}/import?mode=replace endpoint"""
+        try:
+            # Use existing test session
+            test_session_id = "49207105-eb01-4680-9682-83b57a906ebb"
+            
+            # Use export data from previous test
+            if not hasattr(self, 'export_data'):
+                self.log_test("Session Import Replace", False, "No export data available - run export test first")
+                return
+            
+            response = requests.post(
+                f"{BACKEND_URL}/sessions/{test_session_id}/import?mode=replace", 
+                json=self.export_data, 
+                timeout=30
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Validate response structure
+                required_fields = ["message", "batchId", "counts"]
+                missing_fields = [field for field in required_fields if field not in data]
+                
+                if missing_fields:
+                    self.log_test("Session Import Replace", False, f"Missing fields: {missing_fields}")
+                    return
+                
+                # Validate message
+                if data["message"] != "Import erfolgreich":
+                    self.log_test("Session Import Replace", False, f"Expected 'Import erfolgreich', got {data['message']}")
+                    return
+                
+                # Validate batchId exists
+                if not data.get("batchId"):
+                    self.log_test("Session Import Replace", False, "Missing batchId in response")
+                    return
+                
+                # Validate counts structure
+                counts = data.get("counts", {})
+                count_fields = ["overlays", "notes", "logbookEntries", "story"]
+                for field in count_fields:
+                    if field not in counts:
+                        self.log_test("Session Import Replace", False, f"Missing count field: {field}")
+                        return
+                
+                # Store batchId for undo test
+                self.import_batch_id = data["batchId"]
+                
+                self.log_test("Session Import Replace", True, f"Import successful: batchId={data['batchId']}, counts={counts}")
+            
+            else:
+                self.log_test("Session Import Replace", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Session Import Replace", False, f"Error: {str(e)}")
+    
+    def test_session_import_invalid_data(self):
+        """Test POST /api/sessions/{session_id}/import with invalid data"""
+        try:
+            test_session_id = "49207105-eb01-4680-9682-83b57a906ebb"
+            
+            # Test with invalid version
+            invalid_data = {
+                "meta": {"version": 999},
+                "session": {},
+                "overlays": [],
+                "notes": [],
+                "logbookEntries": [],
+                "story": None
+            }
+            
+            response = requests.post(
+                f"{BACKEND_URL}/sessions/{test_session_id}/import?mode=replace", 
+                json=invalid_data, 
+                timeout=30
+            )
+            
+            if response.status_code == 400:
+                error_data = response.json()
+                if "Unsupported export version" in error_data.get("detail", ""):
+                    self.log_test("Session Import Invalid Data", True, "Invalid version correctly rejected with HTTP 400")
+                else:
+                    self.log_test("Session Import Invalid Data", False, f"Wrong error message: {error_data.get('detail')}")
+            else:
+                self.log_test("Session Import Invalid Data", False, f"Expected HTTP 400, got {response.status_code}")
+                
+        except Exception as e:
+            self.log_test("Session Import Invalid Data", False, f"Error: {str(e)}")
+    
+    def test_session_import_undo(self):
+        """Test POST /api/sessions/{session_id}/import/undo endpoint"""
+        try:
+            test_session_id = "49207105-eb01-4680-9682-83b57a906ebb"
+            
+            response = requests.post(f"{BACKEND_URL}/sessions/{test_session_id}/import/undo", timeout=30)
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Validate response structure
+                required_fields = ["message", "batchId", "deleted", "restored"]
+                missing_fields = [field for field in required_fields if field not in data]
+                
+                if missing_fields:
+                    self.log_test("Session Import Undo", False, f"Missing fields: {missing_fields}")
+                    return
+                
+                # Validate message
+                if data["message"] != "Letzter Import rückgängig gemacht":
+                    self.log_test("Session Import Undo", False, f"Expected 'Letzter Import rückgängig gemacht', got {data['message']}")
+                    return
+                
+                # Validate batchId matches import
+                if hasattr(self, 'import_batch_id') and data["batchId"] != self.import_batch_id:
+                    self.log_test("Session Import Undo", False, f"BatchId mismatch: expected {self.import_batch_id}, got {data['batchId']}")
+                    return
+                
+                # Validate deleted and restored counters
+                deleted = data.get("deleted", {})
+                restored = data.get("restored", {})
+                
+                if not isinstance(deleted, dict) or not isinstance(restored, dict):
+                    self.log_test("Session Import Undo", False, "deleted and restored should be objects")
+                    return
+                
+                self.log_test("Session Import Undo", True, f"Undo successful: batchId={data['batchId']}, deleted={deleted}, restored={restored}")
+            
+            else:
+                self.log_test("Session Import Undo", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Session Import Undo", False, f"Error: {str(e)}")
+    
+    def test_logbook_update_client_timestamp(self):
+        """Test PUT /api/logbook/entries/{entry_id} with clientTimestamp fix"""
+        try:
+            test_session_id = "49207105-eb01-4680-9682-83b57a906ebb"
+            
+            # First create a logbook entry
+            create_data = {
+                "content": "Test logbook entry for timestamp testing",
+                "authorName": "TestAuthor",
+                "authorRole": "dm",
+                "clientTimestamp": "2025-09-01T12:34:56"
+            }
+            
+            create_response = requests.post(
+                f"{BACKEND_URL}/logbook/{test_session_id}/entries", 
+                json=create_data, 
+                timeout=10
+            )
+            
+            if create_response.status_code != 200:
+                self.log_test("Logbook Create for Timestamp Test", False, f"Failed to create entry: HTTP {create_response.status_code}")
+                return
+            
+            created_entry = create_response.json()
+            entry_id = created_entry["id"]
+            
+            # Verify created entry has correct timestamp
+            if "2025-09-01T12:34:56" not in created_entry.get("createdAt", ""):
+                self.log_test("Logbook Create Timestamp", False, f"Created entry timestamp incorrect: {created_entry.get('createdAt')}")
+                return
+            
+            # Now update the entry with a different clientTimestamp
+            update_data = {
+                "content": "Updated test logbook entry",
+                "clientTimestamp": "2025-09-02T09:10:11"
+            }
+            
+            update_response = requests.put(
+                f"{BACKEND_URL}/logbook/entries/{entry_id}", 
+                json=update_data, 
+                timeout=10
+            )
+            
+            if update_response.status_code == 200:
+                updated_entry = update_response.json()
+                
+                # Validate that updatedAt matches the clientTimestamp exactly
+                updated_at = updated_entry.get("updatedAt", "")
+                expected_timestamp = "2025-09-02T09:10:11"
+                
+                if expected_timestamp not in updated_at:
+                    self.log_test("Logbook Update Client Timestamp", False, f"updatedAt should contain {expected_timestamp}, got {updated_at}")
+                    return
+                
+                # Validate content was updated
+                if updated_entry.get("content") != update_data["content"]:
+                    self.log_test("Logbook Update Content", False, f"Content not updated correctly")
+                    return
+                
+                self.log_test("Logbook Update Client Timestamp", True, f"updatedAt correctly set to clientTimestamp: {updated_at}")
+            
+            else:
+                self.log_test("Logbook Update Client Timestamp", False, f"HTTP {update_response.status_code}: {update_response.text}")
+                
+        except Exception as e:
+            self.log_test("Logbook Update Client Timestamp", False, f"Error: {str(e)}")
+
+    def run_session_export_import_tests(self):
+        """Run session export/import tests"""
+        print("\n" + "=" * 60)
+        print("SESSION EXPORT/IMPORT TESTS")
+        print("=" * 60)
+        
+        self.test_session_export()
+        self.test_session_import_replace()
+        self.test_session_import_invalid_data()
+        self.test_session_import_undo()
+
+    def run_logbook_update_tests(self):
+        """Run logbook update fix tests"""
+        print("\n" + "=" * 60)
+        print("LOGBOOK UPDATE FIX TESTS")
+        print("=" * 60)
+        
+        self.test_logbook_update_client_timestamp()
+
     def run_all_tests(self):
         """Run all test suites"""
         print("=" * 60)
