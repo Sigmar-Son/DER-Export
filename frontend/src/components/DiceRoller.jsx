@@ -336,9 +336,6 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
         {/* Current Result */}
         {currentResult && (
           <Card className="mb-4 bg-gradient-to-b from-amber-100/95 to-amber-50/90 border-2 border-amber-400 shadow-xl">
-            <CardHeader>
-              <CardTitle className="text-amber-900 text-lg">Aktuelles Ergebnis</CardTitle>
-            </CardHeader>
             <CardContent>
               <div className="text-left mb-4">
                 {/* Header with title and player name */}
