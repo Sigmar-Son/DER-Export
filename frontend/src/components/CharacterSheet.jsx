@@ -285,6 +285,26 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
         <div className="text-amber-300 text-sm">Keine Seiten vorhanden.</div>
       )}
 
+  // Debounced autosave for notes on change and on unmount/tab switch via onTabSave
+  useEffect(() => {
+    if (!onTabSave) return;
+    const saveNotes = async () => {
+      if (readOnly || !sessionId || !effectivePlayerId) return;
+      for (const note of notes) {
+        if (!note?.id) continue;
+        try {
+          await CharacterService.updateNote(sessionId, effectivePlayerId, note.id, note.content ?? '');
+        } catch (e) {
+          // silent
+        }
+      }
+    };
+    onTabSave(saveNotes);
+    return () => {
+      onTabSave(null);
+    };
+  }, [onTabSave, notes, sessionId, effectivePlayerId, readOnly]);
+
       {/* Notes autosave + save button */}
       {!readOnly && notes[currentPage] && (
         <div className="flex items-center gap-2">
