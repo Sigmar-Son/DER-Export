@@ -341,8 +341,18 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
             </CardHeader>
             <CardContent>
               <div className="text-left mb-4">
+                {/* Name des Würfelnden */}
+                <div className="text-xl font-bold text-amber-800 mb-2 text-center">{currentResult.rolledBy}</div>
+                
                 <div className="text-5xl font-bold text-amber-900 mb-2">{currentResult.total}</div>
                 <div className="text-sm text-amber-700 mb-2">Qualitätsstufe: {currentResult.qualityLevel}</div>
+                
+                {/* Kritischer Treffer */}
+                {currentResult.isCritical && (
+                  <div className="text-sm font-bold text-red-600 mb-2 text-center">
+                    🎯 Kritischer Treffer! 
+                  </div>
+                )}
                 
                 {/* Heldenwürfel */}
                 <div className="mb-3">
