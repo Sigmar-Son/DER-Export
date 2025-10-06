@@ -357,13 +357,6 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                   </div>
                 </div>
                 
-                {/* Kritischer Treffer - moved to bottom left */}
-                {currentResult.isCritical && (
-                  <div className="text-sm font-bold text-red-600 mb-2">
-                    🎯 Kritischer Treffer! 
-                  </div>
-                )}
-                
                 {/* Heldenwürfel */}
                 <div className="mb-3">
                   <h4 className="text-sm font-bold text-amber-800 mb-2">Heldenwürfel</h4>
