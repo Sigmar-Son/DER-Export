@@ -351,7 +351,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                 <div className="mb-3">
                   <h4 className="text-sm font-bold text-amber-800 mb-2">Qualitätsstufe</h4>
                   <div className="flex gap-2">
-                    <div className="w-8 h-8 flex items-center justify-center text-sm font-bold rounded border-2 bg-green-100 border-green-700 text-green-900">
+                    <div className="w-8 h-8 flex items-center justify-center text-sm font-bold rounded border-2 bg-yellow-100 border-yellow-700 text-yellow-900">
                       {currentResult.qualityLevel}
                     </div>
                   </div>
