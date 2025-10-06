@@ -195,6 +195,8 @@ const Story = ({ sessionData, onTabSave }) => {
     setEditContent(page.content);
     setEditing(true);
   };
+    // clamp to newest-first ordering semantics: index 0 is the newest
+
 
   const saveEditing = async () => {
     if (editingPageId) {
