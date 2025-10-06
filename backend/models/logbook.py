@@ -16,6 +16,8 @@ class LogbookEntryCreate(BaseModel):
     content: str
     authorName: str
     authorRole: str
+    clientTimestamp: Optional[str] = None  # ISO timestamp vom Client
+    clientTimezone: Optional[str] = None   # Timezone vom Client
 
 class LogbookEntryUpdate(BaseModel):
     content: str
