@@ -279,13 +279,43 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
             </Button>
           </div>
         )}
+      </div>
+
+      {/* Notes content */}
       {notes[currentPage] ? (
         <ParchmentPage value={notes[currentPage].content} onChange={(val) => { const id = notes[currentPage].id; setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, content: val } : n))); }} readOnly={readOnly} />
       ) : (
         <div className="text-amber-300 text-sm">Keine Seiten vorhanden.</div>
       )}
 
-  // Debounced autosave for notes on change and on unmount/tab switch via onTabSave
+      {/* Notes autosave + save button */}
+      {!readOnly && notes[currentPage] && (
+        <div className="flex items-center gap-2">
+          <Button
+            onClick={async () => {
+              const note = notes[currentPage];
+              if (!note) return;
+              const content = note.content ?? '';
+              try {
+                const saved = await CharacterService.updateNote(sessionId, effectivePlayerId, note.id, content);
+                setNotes((prev) => prev.map((n) => (n.id === note.id ? saved : n)));
+                toast({ title: 'Gespeichert', description: 'Notiz wurde gespeichert.' });
+              } catch {
+                toast({ title: 'Fehler', description: 'Speichern fehlgeschlagen.', variant: 'destructive' });
+              }
+            }}
+            className="bg-green-700 hover:bg-green-800 text-white text-sm"
+          >
+            <Save className="w-4 h-4 mr-1" /> Speichern
+          </Button>
+        </div>
+      )}
+
+      <div className="text-right text-xs text-amber-300 opacity-70">
+        {readOnly ? 'Nur Leserechte' : 'Automatisch gespeichert'}
+      </div>
+
+  {/* Debounced autosave for notes on change and on unmount/tab switch via onTabSave */}
   useEffect(() => {
     if (!onTabSave) return;
     const saveNotes = async () => {
