@@ -16,6 +16,7 @@ class DiceRollRequest(BaseModel):
     isDisadvantaged: bool = False
     isDesperate: bool = False
     isExhausted: bool = False
+    isSecretRoll: bool = False
     rolledBy: Optional[str] = None
 
 class DiceRollResult(BaseModel):
