@@ -355,8 +355,18 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                   <div className="text-sm font-bold text-amber-800">{currentResult.rolledBy}</div>
                 </div>
                 
-                {/* Main result */}
-                <div className="text-2xl font-bold text-amber-900 mb-4 text-center">{currentResult.total}</div>
+                {/* Check if this is a secret roll for players */}
+                {currentResult.isSecretRoll && sessionData?.role !== 'dm' ? (
+                  <div className="text-center py-8">
+                    <ScrollText className="w-12 h-12 mx-auto mb-4 text-purple-600" />
+                    <div className="text-lg font-bold text-purple-800 italic">
+                      Alea iacta est - Das Schicksal ist entschieden
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    {/* Main result */}
+                    <div className="text-2xl font-bold text-amber-900 mb-4 text-center">{currentResult.total}</div>
                 
                 {/* Quality level styled like dice headers */}
                 <div className="mb-3">
