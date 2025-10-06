@@ -458,10 +458,21 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               <div className="space-y-3">
                 {history.map((result, idx) => (
                   <div key={`history-${idx}`} className="p-3 bg-amber-50 rounded-lg border border-amber-300">
-                    <div className="flex justify-between items-center mb-2">
-                      <span className="text-amber-800 font-semibold">{result.rolledBy}</span>
-                      <span className="text-2xl font-bold text-amber-900">{result.total}</span>
-                    </div>
+                    {/* Secret Roll check for history */}
+                    {result.isSecretRoll && sessionData?.role !== 'dm' ? (
+                      <div className="text-center py-4">
+                        <ScrollText className="w-8 h-8 mx-auto mb-2 text-purple-600" />
+                        <div className="text-sm font-bold text-purple-800 italic">
+                          Alea iacta est - Das Schicksal ist entschieden
+                        </div>
+                        <div className="text-xs text-amber-600 mt-2">{result.rolledBy}</div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex justify-between items-center mb-2">
+                          <span className="text-amber-800 font-semibold">{result.rolledBy}</span>
+                          <span className="text-2xl font-bold text-amber-900">{result.total}</span>
+                        </div>
                     
                     {/* Würfel-Darstellung in Historie */}
                     <div className="mb-2 space-y-2">
