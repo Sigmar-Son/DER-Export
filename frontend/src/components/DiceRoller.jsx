@@ -330,6 +330,15 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                   <Target className="w-4 h-4 text-gray-600" /> Erschöpft
                 </Label>
               </div>
+              {/* Verdecktes Würfeln - nur für DM */}
+              {sessionData?.role === 'dm' && (
+                <div className="flex items-center space-x-2">
+                  <input type="checkbox" id="secretRoll" checked={isSecretRoll} onChange={(e) => setIsSecretRoll(e.target.checked)} className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500" />
+                  <Label htmlFor="secretRoll" className="text-amber-800 flex items-center gap-2">
+                    <ScrollText className="w-4 h-4 text-purple-600" /> Verdeckt würfeln
+                  </Label>
+                </div>
+              )}
             </div>
             <Button onClick={rollDice} disabled={isRolling} className="w-full bg-red-700 hover:bg-red-800 text-white font-bold py-3 text-lg">{isRolling ? 'Würfelt...' : 'Würfeln'}</Button>
           </CardContent>
