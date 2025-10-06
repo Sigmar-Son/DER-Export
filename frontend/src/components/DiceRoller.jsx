@@ -405,8 +405,6 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                     })}
                   </div>
                 </div>
-                
-                <div className="text-xs text-amber-600">{currentResult.rolledBy}</div>
               </div>
             </CardContent>
           </Card>
