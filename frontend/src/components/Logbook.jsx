@@ -97,14 +97,24 @@ const Logbook = ({ sessionData, onTabSave }) => {
 
     setIsCreating(true);
     try {
-      // Lokale Zeit des Users verwenden
+      // Echte lokale Zeit des Clients verwenden (nicht UTC!)
       const now = new Date();
+      
+      // Lokale Zeit des Clients mit Zeitzone-Offset berechnen
+      const localTime = new Date(now.getTime() - (now.getTimezoneOffset() * 60000));
+      const clientTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      
+      // Debug: Aktuelle Client-Zeit ausgeben
+      console.log('Client local time:', now.toLocaleString());
+      console.log('Client timezone:', clientTimezone);
+      console.log('Sending timestamp:', localTime.toISOString());
+      
       const entryData = {
         content: newEntry,
         authorName: sessionData?.role === 'dm' ? 'Dungeonmaster' : sessionData?.playerName || 'Unbekannt',
         authorRole: sessionData?.role || 'player',
-        clientTimestamp: now.toISOString(), // Lokale Zeit als ISO-String
-        clientTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone // Timezone-Info
+        clientTimestamp: localTime.toISOString(), // Echte lokale Zeit als ISO-String
+        clientTimezone: clientTimezone // Timezone-Info
       };
 
       const createdEntry = await LogbookService.createLogbookEntry(sessionData.sessionId, entryData);
