@@ -3679,6 +3679,12 @@ class DiceTestSuite:
         # Run Character Sheet PDF Management tests
         self.run_character_pdf_tests()
         
+        # Run Session Export/Import tests (as requested in review)
+        self.run_session_export_import_tests()
+        
+        # Run Logbook Update Fix tests (as requested in review)
+        self.run_logbook_update_tests()
+        
         # Print summary
         print("\n" + "=" * 60)
         print("TEST SUMMARY")
