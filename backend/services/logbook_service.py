@@ -15,8 +15,17 @@ class LogbookService:
             # Client-Timestamp verwenden falls verfügbar, sonst Server-Zeit
             if entry_data.clientTimestamp:
                 try:
-                    client_time = datetime.fromisoformat(entry_data.clientTimestamp.replace('Z', '+00:00'))
-                except:
+                    # Client-Zeit direkt verwenden (ohne Zeitzone-Konvertierung)
+                    if 'T' in entry_data.clientTimestamp and 'Z' not in entry_data.clientTimestamp:
+                        # Lokale Client-Zeit ohne Zeitzone-Suffix
+                        client_time = datetime.fromisoformat(entry_data.clientTimestamp)
+                    else:
+                        # Fallback für ISO-Strings mit Z
+                        client_time = datetime.fromisoformat(entry_data.clientTimestamp.replace('Z', '+00:00'))
+                    
+                    print(f"Using client timestamp: {entry_data.clientTimestamp} -> {client_time}")
+                except Exception as e:
+                    print(f"Error parsing client timestamp: {e}")
                     # Fallback auf Server-Zeit bei ungültigem Client-Timestamp
                     client_time = datetime.now(timezone.utc)
             else:
