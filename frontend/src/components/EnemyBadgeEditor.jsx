@@ -5,7 +5,7 @@ const DiamondStat = ({ label, value, onChange, editable = true }) => {
   return (
     <div className="flex flex-col items-center text-[11px] gap-1">
       <div className="text-red-700 font-semibold uppercase tracking-wide">{label}</div>
-      <div className="relative" style={{ width: 44, height: 44 }}>
+      <div className="relative" style={{ width: 38, height: 38 }}>
         {/* Visual diamond shape */}
         <div className="absolute inset-0 rotate-45 border-2 border-red-500 bg-white/90 rounded-sm pointer-events-none" />
         {/* Unrotated overlay input centered */}
@@ -15,10 +15,10 @@ const DiamondStat = ({ label, value, onChange, editable = true }) => {
               type="text"
               value={value}
               onChange={(e) => onChange && onChange(e.target.value)}
-              className="w-12 text-center bg-transparent outline-none text-red-800 font-extrabold text-[16px] leading-none"
+              className="w-10 text-center bg-transparent outline-none text-red-800 font-extrabold text-[15px] leading-none"
             />
           ) : (
-            <div className="text-red-800 font-extrabold text-[16px] leading-none">{value}</div>
+            <div className="text-red-800 font-extrabold text-[15px] leading-none">{value}</div>
           )}
         </div>
       </div>
