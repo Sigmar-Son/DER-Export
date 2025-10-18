@@ -1,12 +1,14 @@
 import React from 'react';
-import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
-import { Dice6, Sword, Swords } from 'lucide-react';
+import { Dice6 } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
+import { LogbookService } from '../services/logbookService';
+
 const EVENT_TYPES = [
   { id: 'combat', label: 'Kampf' },
 ];
+
 const DMEventCreator = ({ sessionData, onCreated }) => {
   const [open, setOpen] = React.useState(false);
   const [selected, setSelected] = React.useState(EVENT_TYPES[0].id);
@@ -17,7 +19,6 @@ const DMEventCreator = ({ sessionData, onCreated }) => {
     if (!isDM) return;
     try {
       if (selected === 'combat') {
-        // For now, simply post a formatted logbook entry to announce combat
         const content = `Neues Ereignis: Kampf beginnt!`;
         await LogbookService.createLogbookEntry(sessionData.sessionId, {
           content,
@@ -62,16 +63,8 @@ const DMEventCreator = ({ sessionData, onCreated }) => {
   );
 };
 
-
-import { LogbookService } from '../services/logbookService';
-
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { Dice6, Swords, Target } from 'lucide-react';
-
 // Simple public tab visible to all users
-// Placeholder for future arena features (PvE/PvP, Challenges, etc.)
 const Arena = ({ sessionData, onTabSave }) => {
-  // No autosave content yet, but keep API consistent
   React.useEffect(() => {
     if (onTabSave) onTabSave(null);
     return () => { if (onTabSave) onTabSave(null); };
@@ -81,10 +74,13 @@ const Arena = ({ sessionData, onTabSave }) => {
     <div className="w-full h-full">
       <Card className="bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-200 shadow-lg">
         <CardHeader>
-          <CardTitle className="text-amber-900 text-lg flex items-center gap-2">
-            <Dice6 className="w-5 h-5" />
-            Die Arena
-          </CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-amber-900 text-lg flex items-center gap-2">
+              <Dice6 className="w-5 h-5" />
+              Die Arena
+            </CardTitle>
+            <DMEventCreator sessionData={sessionData} />
+          </div>
         </CardHeader>
         <CardContent>
           <div className="space-y-4 text-amber-800">
