@@ -94,35 +94,34 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
     >
       {/* Collapsed header */}
       <div className="flex items-start justify-between">
-        <div className="min-w-0">
-          {editing ? (
-            <>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center">
+            {editing ? (
               <input
                 type="text"
                 value={form.name}
                 onChange={(e) => setField('name', e.target.value)}
-                className="w-full text-sm font-extrabold text-amber-900 bg-transparent outline-none border-b border-amber-300"
+                className="flex-1 max-w-[60%] text-sm font-extrabold text-amber-900 bg-transparent outline-none border-b border-amber-300"
                 placeholder="Name"
               />
-              <input
-                type="text"
-                value={form.eigenschaften}
-                onChange={(e) => setField('eigenschaften', e.target.value)}
-                className="mt-0.5 w-full text-[11px] text-amber-700 bg-transparent outline-none border-b border-amber-200"
-                placeholder="Eigenschaften"
-              />
-            </>
+            ) : (
+              <div className="text-amber-900 font-extrabold leading-tight text-sm truncate max-w-[60%]">{form.name}</div>
+            )}
+            <AttribDiamond value={form.attributsstufe} editing={editing} onChange={(v) => setField('attributsstufe', v)} />
+          </div>
+          {editing ? (
+            <input
+              type="text"
+              value={form.eigenschaften}
+              onChange={(e) => setField('eigenschaften', e.target.value)}
+              className="mt-0.5 w-full text-[11px] text-amber-700 bg-transparent outline-none border-b border-amber-200"
+              placeholder="Eigenschaften"
+            />
           ) : (
-            <>
-              <div className="text-amber-900 font-extrabold leading-tight text-sm truncate">{form.name}</div>
-              <div className="text-amber-700 text-xs mt-0.5 truncate">{form.eigenschaften}</div>
-            </>
+            <div className="text-amber-700 text-xs mt-0.5 truncate">{form.eigenschaften}</div>
           )}
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
-          <AttribDiamond value={form.attributsstufe} editing={editing} onChange={(v) => setField('attributsstufe', v)} />
-          {isDM && !editing && (
-            <button
               onClick={(e) => { e.stopPropagation(); onEdit && onEdit(data); }}
               className="text-[11px] px-2 py-1 rounded border border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100"
               title="Bearbeiten"
