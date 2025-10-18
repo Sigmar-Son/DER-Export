@@ -181,7 +181,7 @@ const Arena = ({ sessionData, onTabSave }) => {
                     key={enemy.id}
                     data={enemy}
                     onSelect={() => toast({ title: 'Ausgewählt', description: enemy.name })}
-                    onEdit={(en) => { setCreating(true); setTimeout(() => { /* prefill editor */ }, 0); }}
+                    onEdit={(en) => { setEditInitial(en); setCreating(true); }}
                   />
                 ))}
               </div>
