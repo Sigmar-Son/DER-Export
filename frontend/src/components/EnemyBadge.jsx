@@ -130,30 +130,21 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
           )}
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
-          {isDM && !editing && (
+          {isDM && (
             <button
-              onClick={(e) => { e.stopPropagation(); onEdit && onEdit(data); }}
-              className="text-[11px] px-2 py-1 rounded border border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100 flex items-center gap-1"
-              title="Bearbeiten"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (editing) {
+                  onSaveEdit && onSaveEdit({ ...form });
+                } else {
+                  onEdit && onEdit(data);
+                }
+              }}
+              className={`${editing ? 'border-emerald-500 text-emerald-800 bg-emerald-50 hover:bg-emerald-100' : 'border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100'} text-[11px] px-2 py-1 rounded border flex items-center gap-1`}
+              title={editing ? 'Speichern' : 'Bearbeiten'}
             >
-              <Pencil className="w-3 h-3" /> Bearbeiten
+              {editing ? 'Speichern' : (<><Pencil className="w-3 h-3" /> Bearbeiten</>)}
             </button>
-          )}
-          {isDM && editing && (
-            <>
-              <button
-                onClick={(e) => { e.stopPropagation(); onSaveEdit && onSaveEdit({ ...form }); }}
-                className="text-[11px] px-2 py-1 rounded border border-emerald-500 text-emerald-800 bg-emerald-50 hover:bg-emerald-100"
-              >
-                Speichern
-              </button>
-              <button
-                onClick={(e) => { e.stopPropagation(); onCancelEdit && onCancelEdit(); }}
-                className="text-[11px] px-2 py-1 rounded border border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100"
-              >
-                Abbrechen
-              </button>
-            </>
           )}
         </div>
       </div>
