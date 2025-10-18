@@ -13,6 +13,7 @@ import Logbook from './Logbook';
 import CharacterSheet from './CharacterSheet';
 import Wiki from './Wiki';
 import Story from './Story';
+import Arena from './Arena';
 
 const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const [numD6, setNumD6] = useState(2);
@@ -213,25 +214,21 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               <Users className="w-4 h-4" />
               Charakterbogen {sessionData?.role === 'dm' && dmViewPlayer && `(${dmViewPlayer.ingameName})`}
             </button>
-            {/* Wiki tab temporarily hidden
             <button
               onClick={(e) => {
                 e.preventDefault();
-                console.log('Wiki button clicked!');
-                setActiveTab('wiki');
-                console.log('activeTab set to wiki');
+                handleTabSwitch('arena');
                 if (sessionData?.role === 'dm') setDmViewPlayer(null);
               }}
               className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
-                activeTab === 'wiki'
+                activeTab === 'arena'
                   ? 'text-amber-200 border-b-2 border-amber-400 bg-amber-900/30'
                   : 'text-amber-300 hover:text-amber-200 hover:bg-amber-900/20'
               }`}
             >
-              <BookOpen className="w-4 h-4" />
-              Wiki
+              <Dice6 className="w-4 h-4" />
+              Die Arena
             </button>
-            */}
             {sessionData?.role === 'dm' && (
               <button
                 onClick={(e) => {
@@ -280,11 +277,9 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               />
             )
           )}
-          {/* Wiki content temporarily hidden
-          {activeTab === 'wiki' && (
-            <Wiki sessionData={sessionData} />
+          {activeTab === 'arena' && (
+            <Arena sessionData={sessionData} onTabSave={handleTabSaveRegistration} />
           )}
-          */}
           {activeTab === 'story' && sessionData?.role === 'dm' && (
             <Story sessionData={sessionData} onTabSave={handleTabSaveRegistration} />
           )}
@@ -439,7 +434,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                     })}
                   </div>
                 </div>
-
+                
                     {/* Kritischer Treffer - unten links nach Fertigkeitswürfeln */}
                     {currentResult.isCritical && (
                       <div className="text-sm font-bold text-red-600 mt-2">
