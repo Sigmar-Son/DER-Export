@@ -4,6 +4,10 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Dice6, Sword, Swords } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
+const EVENT_TYPES = [
+  { id: 'combat', label: 'Kampf' },
+];
+
 import { LogbookService } from '../services/logbookService';
 
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
