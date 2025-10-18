@@ -92,8 +92,13 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
       className="group relative p-2 rounded-lg border-2 border-amber-400 bg-gradient-to-br from-amber-50/95 to-amber-100/90 shadow hover:shadow-lg transition-all"
       title="Gegner/NPC"
     >
-      {/* Collapsed header */}
-      <div className="flex items-start justify-between">
+      {/* Header: click to toggle, double-click to edit (DM) */}
+      <div
+        className="flex items-start justify-between cursor-pointer select-none"
+        onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }}
+        onDoubleClick={(e) => { e.stopPropagation(); if (isDM && !editing) onEdit && onEdit(data); }}
+        title={isDM ? 'Klick: Auf-/Zuklappen • Doppelklick: Bearbeiten' : 'Klick: Auf-/Zuklappen'}
+      >
         <div className="min-w-0 flex-1">
           <div className="flex items-center">
             {editing ? (
@@ -107,7 +112,9 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
             ) : (
               <div className="text-amber-900 font-extrabold leading-tight text-sm truncate max-w-[60%]">{form.name}</div>
             )}
-            <AttribDiamond value={form.attributsstufe} editing={editing} onChange={(v) => setField('attributsstufe', v)} />
+            <div className="transform translate-y-[4px]">
+              <AttribDiamond value={form.attributsstufe} editing={editing} onChange={(v) => setField('attributsstufe', v)} />
+            </div>
           </div>
           {editing ? (
             <input
@@ -122,16 +129,6 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
           )}
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
-          {isDM && !editing && (
-            <button
-              onClick={(e) => { e.stopPropagation(); onEdit && onEdit(data); }}
-              className="text-[11px] px-2 py-1 rounded border border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100"
-              title="Bearbeiten"
-            >
-              Bearbeiten
-            </button>
-          )}
-          )}
           {isDM && editing && (
             <>
               <button
@@ -148,12 +145,6 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
               </button>
             </>
           )}
-          <button
-            onClick={toggle}
-            className="text-[11px] px-2 py-1 rounded border border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100"
-          >
-            {open ? 'Einklappen' : 'Aufklappen'}
-          </button>
         </div>
       </div>
 
