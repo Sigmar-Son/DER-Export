@@ -122,12 +122,15 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
           )}
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
+          {isDM && !editing && (
+            <button
               onClick={(e) => { e.stopPropagation(); onEdit && onEdit(data); }}
               className="text-[11px] px-2 py-1 rounded border border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100"
               title="Bearbeiten"
             >
               Bearbeiten
             </button>
+          )}
           )}
           {isDM && editing && (
             <>
