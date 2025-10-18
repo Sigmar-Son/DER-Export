@@ -1,68 +1,14 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
-import { Dice6, Search } from 'lucide-react';
+import { Dice6, Search, Plus } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
 import { LogbookService } from '../services/logbookService';
 import EnemyBadge from './EnemyBadge';
+import EnemyBadgeEditor from './EnemyBadgeEditor';
 
 const EVENT_TYPES = [
   { id: 'combat', label: 'Kampf' },
-];
-
-const SAMPLE_ENEMIES = [
-  {
-    id: 'orc-raider',
-    name: 'Ork-Plünderer',
-    eigenschaften: 'Grausam, Grausig, Wild',
-    attributsstufe: '2',
-    ausdauer: '18',
-    macht: '1',
-    hassEntschlossenheit: '2',
-    parade: '+1',
-    ruestung: '2',
-    kampffaehigkeiten: 'Krummklinge (Schaden 3, Verletzung 16)\nKurzer Bogen (Schaden 2, Verletzung 14)',
-    grausameFaehigkeiten: 'Hass auf Sonnenlicht; Gefährliche Überzahl'
-  },
-  {
-    id: 'goblin-scout',
-    name: 'Goblin-Späher',
-    eigenschaften: 'Listig, Heimtückisch',
-    attributsstufe: '1',
-    ausdauer: '12',
-    macht: '0',
-    hassEntschlossenheit: '1',
-    parade: '+0',
-    ruestung: '1',
-    kampffaehigkeiten: 'Stichmesser (Schaden 2, Verletzung 14)\nKurzer Speer (Schaden 2, Verletzung 14)',
-    grausameFaehigkeiten: 'Giftige List; Hinterhalt'
-  },
-  {
-    id: 'warg-rider',
-    name: 'Warg-Reiter',
-    eigenschaften: 'Furchteinflößend, Brutal',
-    attributsstufe: '3',
-    ausdauer: '22',
-    macht: '2',
-    hassEntschlossenheit: '3',
-    parade: '+2',
-    ruestung: '3',
-    kampffaehigkeiten: 'Säbel (Schaden 3, Verletzung 16)\nWarg-Biss (Schaden 4, Verletzung 16)',
-    grausameFaehigkeiten: 'Anreiten; Packen und Niederreißen'
-  },
-  {
-    id: 'brigand',
-    name: 'Straßenräuber',
-    eigenschaften: 'Gierig, Skrupellos',
-    attributsstufe: '2',
-    ausdauer: '16',
-    macht: '0',
-    hassEntschlossenheit: '2',
-    parade: '+1',
-    ruestung: '2',
-    kampffaehigkeiten: 'Kurzschwert (Schaden 2, Verletzung 16)\nWurfmesser (Schaden 2, Verletzung 12)',
-    grausameFaehigkeiten: 'Dreckige Tricks; Einschüchterung'
-  }
 ];
 
 const DMEventCreator = ({ sessionData, onCreated }) => {
@@ -123,6 +69,8 @@ const DMEventCreator = ({ sessionData, onCreated }) => {
 const Arena = ({ sessionData, onTabSave }) => {
   const [showCombatLibrary, setShowCombatLibrary] = React.useState(false);
   const [filter, setFilter] = React.useState('');
+  const [enemies, setEnemies] = React.useState([]); // created in-session only
+  const [creating, setCreating] = React.useState(false);
 
   React.useEffect(() => {
     if (onTabSave) onTabSave(null);
@@ -135,21 +83,25 @@ const Arena = ({ sessionData, onTabSave }) => {
     }
   };
 
-  const list = SAMPLE_ENEMIES.filter((e) => {
+  const filtered = enemies.filter((e) => {
     if (!filter) return true;
     const f = filter.toLowerCase();
     return (
-      e.name.toLowerCase().includes(f) ||
+      (e.name || '').toLowerCase().includes(f) ||
       (e.eigenschaften || '').toLowerCase().includes(f) ||
       (e.kampffaehigkeiten || '').toLowerCase().includes(f) ||
       (e.grausameFaehigkeiten || '').toLowerCase().includes(f)
     );
   });
 
-  const handleSelectEnemy = (enemy) => {
-    toast({ title: 'Ausgewählt', description: `${enemy.name} wurde ausgewählt.` });
-    // Future: push to a combat tracker or right-side panel
+  const handleSaveNew = (enemy) => {
+    const withId = { id: crypto.randomUUID(), ...enemy };
+    setEnemies((prev) => [withId, ...prev]);
+    setCreating(false);
+    toast({ title: 'Gegner gespeichert', description: `${enemy.name || 'Unbenannt'}` });
   };
+
+  const handleCancelNew = () => setCreating(false);
 
   return (
     <div className="w-full h-full">
@@ -185,25 +137,40 @@ const Arena = ({ sessionData, onTabSave }) => {
           ) : (
             <div>
               {/* Combat Library for DM */}
-              <div className="flex items-center justify-between mb-4">
-                <div className="text-amber-900 font-bold">Gegner- & NPC-Bibliothek</div>
-                <div className="flex items-center gap-2">
-                  <div className="relative">
-                    <Search className="w-4 h-4 text-amber-700 absolute left-2 top-2.5" />
-                    <input
-                      type="text"
-                      placeholder="Suchen..."
-                      value={filter}
-                      onChange={(e) => setFilter(e.target.value)}
-                      className="pl-7 pr-3 py-2 text-sm bg-white border border-amber-300 rounded outline-none focus:border-amber-500"
-                    />
+              {sessionData?.role === 'dm' && (
+                <div className="flex items-center justify-between mb-4">
+                  <div className="text-amber-900 font-bold">Gegner- & NPC-Bibliothek</div>
+                  <div className="flex items-center gap-2">
+                    <div className="relative">
+                      <Search className="w-4 h-4 text-amber-700 absolute left-2 top-2.5" />
+                      <input
+                        type="text"
+                        placeholder="Suchen..."
+                        value={filter}
+                        onChange={(e) => setFilter(e.target.value)}
+                        className="pl-7 pr-3 py-2 text-sm bg-white border border-amber-300 rounded outline-none focus:border-amber-500"
+                      />
+                    </div>
+                    <Button onClick={() => setCreating(true)} className="bg-red-700 hover:bg-red-800 text-white text-sm flex items-center gap-2">
+                      <Plus className="w-4 h-4" /> Neuen Gegner erstellen
+                    </Button>
                   </div>
                 </div>
-              </div>
+              )}
 
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {list.map((enemy) => (
-                  <EnemyBadge key={enemy.id} data={enemy} onSelect={handleSelectEnemy} />
+              {creating && sessionData?.role === 'dm' && (
+                <div className="mb-6">
+                  <EnemyBadgeEditor onSave={handleSaveNew} onCancel={handleCancelNew} />
+                </div>
+              )}
+
+              {/* Vertical list of saved enemies */}
+              <div className="space-y-3">
+                {filtered.length === 0 && !creating && (
+                  <div className="text-amber-700 text-sm">Keine Gegner gespeichert. Erstellen Sie einen neuen Gegner.</div>
+                )}
+                {filtered.map((enemy) => (
+                  <EnemyBadge key={enemy.id} data={enemy} onSelect={() => toast({ title: 'Ausgewählt', description: enemy.name })} />
                 ))}
               </div>
             </div>
