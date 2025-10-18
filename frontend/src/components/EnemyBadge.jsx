@@ -52,28 +52,13 @@ export default function EnemyBadge({ data = {}, onSelect }) {
         </div>
       </div>
 
-      {/* Middle attributes row */}
-      <div className="grid grid-cols-5 gap-2 text-[11px] mb-2">
-        <div className="bg-white/70 border border-amber-300 rounded px-2 py-1">
-          <div className="text-amber-700 font-semibold">Ausdauer</div>
-          <div className="text-amber-900 font-bold text-sm">{ausdauer}</div>
-        </div>
-        <div className="bg-white/70 border border-amber-300 rounded px-2 py-1">
-          <div className="text-amber-700 font-semibold">Macht</div>
-          <div className="text-amber-900 font-bold text-sm">{macht}</div>
-        </div>
-        <div className="bg-white/70 border border-amber-300 rounded px-2 py-1">
-          <div className="text-amber-700 font-semibold">Hass/Entschlossenheit</div>
-          <div className="text-amber-900 font-bold text-sm">{hassEntschlossenheit}</div>
-        </div>
-        <div className="bg-white/70 border border-amber-300 rounded px-2 py-1">
-          <div className="text-amber-700 font-semibold">Parade</div>
-          <div className="text-amber-900 font-bold text-sm">{parade}</div>
-        </div>
-        <div className="bg-white/70 border border-amber-300 rounded px-2 py-1">
-          <div className="text-amber-700 font-semibold">Rüstung</div>
-          <div className="text-amber-900 font-bold text-sm">{ruestung}</div>
-        </div>
+      {/* Middle attributes row (diamonds) */}
+      <div className="flex items-end gap-4 mb-2 flex-wrap">
+        <StatView label="Ausdauer" value={ausdauer} />
+        <StatView label="Macht" value={macht} />
+        <StatView label="Entschlossen" value={hassEntschlossenheit} />
+        <StatView label="Parade" value={parade} />
+        <StatView label="Rüstung" value={ruestung} />
       </div>
 
       {/* Skills */}
