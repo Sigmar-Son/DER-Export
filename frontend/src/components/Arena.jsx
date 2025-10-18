@@ -170,7 +170,12 @@ const Arena = ({ sessionData, onTabSave }) => {
                   <div className="text-amber-700 text-sm">Keine Gegner gespeichert. Erstellen Sie einen neuen Gegner.</div>
                 )}
                 {filtered.map((enemy) => (
-                  <EnemyBadge key={enemy.id} data={enemy} onSelect={() => toast({ title: 'Ausgewählt', description: enemy.name })} />
+                  <EnemyBadge
+                    key={enemy.id}
+                    data={enemy}
+                    onSelect={() => toast({ title: 'Ausgewählt', description: enemy.name })}
+                    onEdit={(en) => { setCreating(true); setTimeout(() => { /* prefill editor */ }, 0); }}
+                  />
                 ))}
               </div>
             </div>
