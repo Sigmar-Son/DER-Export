@@ -70,7 +70,7 @@ export default function EnemyBadgeEditor({ initial = {}, onSave, onCancel }) {
       </div>
 
       {/* Middle stats row */}
-      <div className="flex items-end gap-4 mb-3 flex-wrap">
+      <div className="grid grid-cols-5 gap-4 mb-3 justify-items-center">
         <DiamondStat label="Ausdauer" value={form.ausdauer} onChange={(v) => setField('ausdauer', v)} />
         <DiamondStat label="Macht" value={form.macht} onChange={(v) => setField('macht', v)} />
         <DiamondStat label="Entschlossen" value={form.hassEntschlossenheit} onChange={(v) => setField('hassEntschlossenheit', v)} />
