@@ -72,7 +72,7 @@ const Arena = ({ sessionData, onTabSave }) => {
   const [enemies, setEnemies] = React.useState([]); // created in-session only
   const [creating, setCreating] = React.useState(false);
   const [editInitial, setEditInitial] = React.useState(null);
-
+  const [editingId, setEditingId] = React.useState(null);
 
   React.useEffect(() => {
     if (onTabSave) onTabSave(null);
@@ -110,6 +110,12 @@ const Arena = ({ sessionData, onTabSave }) => {
 
   const handleCancelNew = () => { setCreating(false); setEditInitial(null); };
 
+  const handleSaveInline = (enemy) => {
+    setEnemies((prev) => prev.map((e) => (e.id === enemy.id ? enemy : e)));
+    setEditingId(null);
+    toast({ title: 'Gegner aktualisiert', description: enemy.name || 'Unbenannt' });
+  };
+
   return (
     <div className="w-full h-full">
       <Card className="bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-200 shadow-lg">
@@ -120,7 +126,8 @@ const Arena = ({ sessionData, onTabSave }) => {
               Die Arena
             </CardTitle>
             <div className="flex items-center gap-3">
-              {sessionData?.role === 'dm' && (
+              {/* Show 'Neues Ereignis' only before entering the library */}
+              {sessionData?.role === 'dm' && !showCombatLibrary && (
                 <DMEventCreator sessionData={sessionData} onCreated={handleCreated} />
               )}
             </div>
@@ -145,7 +152,7 @@ const Arena = ({ sessionData, onTabSave }) => {
             <div>
               {/* Combat Library for DM */}
               {sessionData?.role === 'dm' && (
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center justify-between mb-3">
                   <div className="text-amber-900 font-bold">Gegner- & NPC-Bibliothek</div>
                   <div className="flex items-center gap-2">
                     <div className="relative">
@@ -166,22 +173,26 @@ const Arena = ({ sessionData, onTabSave }) => {
               )}
 
               {creating && sessionData?.role === 'dm' && (
-                <div className="mb-6">
+                <div className="mb-5">
                   <EnemyBadgeEditor initial={editInitial || {}} onSave={handleSaveNew} onCancel={handleCancelNew} />
                 </div>
               )}
 
               {/* Vertical list of saved enemies */}
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {filtered.length === 0 && !creating && (
                   <div className="text-amber-700 text-sm">Keine Gegner gespeichert. Erstellen Sie einen neuen Gegner.</div>
                 )}
                 {filtered.map((enemy) => (
                   <EnemyBadge
                     key={enemy.id}
-                    data={enemy}
+                    data={editingId === enemy.id ? { ...enemy } : enemy}
+                    isDM={sessionData?.role === 'dm'}
                     onSelect={() => toast({ title: 'Ausgewählt', description: enemy.name })}
-                    onEdit={(en) => { setEditInitial(en); setCreating(true); }}
+                    onEdit={(en) => setEditingId(en.id)}
+                    editing={editingId === enemy.id}
+                    onSaveEdit={(updated) => handleSaveInline({ ...updated, id: enemy.id })}
+                    onCancelEdit={() => setEditingId(null)}
                   />
                 ))}
               </div>

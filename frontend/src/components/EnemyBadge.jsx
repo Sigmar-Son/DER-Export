@@ -1,66 +1,154 @@
 import React from 'react';
 
-// Badge for enemy/NPC as specified
-// Layout:
-// - Top: Left block with Name (bold) and Eigenschaften (small). Right top: Attributsstufe badge
-// - Middle row: key attributes (Ausdauer, Macht, Hass/Entschlossenheit, Parade, Rüstung)
-// - Below: Kampffähigkeiten (multi-line)
-// - Divider
-// - Grausame Fähigkeiten (free text)
-export default function EnemyBadge({ data = {}, onSelect, onEdit, isDM = true }) {
+export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, onCancelEdit, isDM = true, editing = false }) {
   const {
     name = 'Unbekannt',
     eigenschaften = '-',
-    attributsstufe = '-',
-    ausdauer = '-',
-    macht = '-',
-    hassEntschlossenheit = '-',
-    parade = '-',
-    ruestung = '-',
+    attributsstufe = '',
+    ausdauer = '',
+    macht = '',
+    hassEntschlossenheit = '',
+    parade = '',
+    ruestung = '',
     kampffaehigkeiten = '',
     grausameFaehigkeiten = ''
   } = data;
 
+  const [open, setOpen] = React.useState(false);
+  React.useEffect(() => { if (editing) setOpen(true); }, [editing]);
+  const toggle = (e) => { e.stopPropagation?.(); setOpen((v) => !v); };
+
+  const [form, setForm] = React.useState({
+    name,
+    eigenschaften,
+    attributsstufe,
+    ausdauer,
+    macht,
+    hassEntschlossenheit,
+    parade,
+    ruestung,
+    kampffaehigkeiten,
+    grausameFaehigkeiten,
+  });
+  React.useEffect(() => {
+    setForm({ name, eigenschaften, attributsstufe, ausdauer, macht, hassEntschlossenheit, parade, ruestung, kampffaehigkeiten, grausameFaehigkeiten });
+  }, [name, eigenschaften, attributsstufe, ausdauer, macht, hassEntschlossenheit, parade, ruestung, kampffaehigkeiten, grausameFaehigkeiten]);
+
+  const setField = (k, v) => setForm((p) => ({ ...p, [k]: v }));
+
   const StatView = ({ label, value }) => (
-    <div className="flex flex-col items-center text-[11px] gap-1">
-      <div className="text-red-700 font-semibold uppercase tracking-wide">{label}</div>
-      <div className="relative" style={{ width: 38, height: 38 }}>
+    <div className="flex flex-col items-center text-[10px] gap-1">
+      <div className="text-amber-800 font-semibold uppercase tracking-wide">{label}</div>
+      <div className="relative" style={{ width: 36, height: 36 }}>
         <div className="absolute inset-0 rotate-45 border-2 border-amber-700 bg-amber-100 rounded-sm" />
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-          <div className="text-red-800 font-extrabold text-[15px] leading-none">{value}</div>
+          <div className="text-amber-900 font-extrabold text-[14px] leading-none">{value}</div>
         </div>
       </div>
     </div>
   );
 
-  const [open, setOpen] = React.useState(false);
-  const toggle = (e) => { e.stopPropagation?.(); setOpen((v) => !v); };
+  const StatInput = ({ label, value, onChange }) => (
+    <div className="flex flex-col items-center text-[10px] gap-1">
+      <div className="text-amber-800 font-semibold uppercase tracking-wide">{label}</div>
+      <div className="relative" style={{ width: 36, height: 36 }}>
+        <div className="absolute inset-0 rotate-45 border-2 border-amber-700 bg-amber-100 rounded-sm pointer-events-none" />
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+          <input
+            type="text"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className="w-10 text-center bg-transparent outline-none text-amber-900 font-extrabold text-[14px] leading-none"
+          />
+        </div>
+      </div>
+    </div>
+  );
+
+  const HeaderAttributsstufe = () => (
+    <div className="flex items-center gap-2 ml-3">
+      <div className="text-amber-800 font-bold text-[11px] uppercase">Attributsstufe</div>
+      <div className="relative" style={{ width: 32, height: 32 }}>
+        <div className="absolute inset-0 rotate-45 border-2 border-amber-700 bg-amber-100 rounded-sm" />
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+          {editing ? (
+            <input
+              type="text"
+              value={form.attributsstufe}
+              onChange={(e) => setField('attributsstufe', e.target.value)}
+              className="w-8 text-center bg-transparent outline-none text-amber-900 font-extrabold text-[12px] leading-none"
+            />
+          ) : (
+            <div className="text-amber-900 font-extrabold text-[12px] leading-none">{form.attributsstufe}</div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <div
       onClick={() => onSelect && onSelect(data)}
-      className="group relative p-3 rounded-lg border-2 border-amber-400 bg-gradient-to-br from-amber-50/95 to-amber-100/90 shadow hover:shadow-lg transition-all"
+      className="group relative p-2 rounded-lg border-2 border-amber-400 bg-gradient-to-br from-amber-50/95 to-amber-100/90 shadow hover:shadow-lg transition-all"
       title="Gegner/NPC"
     >
       {/* Collapsed header */}
       <div className="flex items-start justify-between">
-        <div>
-          <div className="text-amber-900 font-extrabold leading-tight text-base">{name}</div>
-          <div className="text-amber-700 text-xs mt-0.5">{eigenschaften}</div>
+        <div className="min-w-0">
+          {editing ? (
+            <>
+              <input
+                type="text"
+                value={form.name}
+                onChange={(e) => setField('name', e.target.value)}
+                className="w-full text-sm font-extrabold text-amber-900 bg-transparent outline-none border-b border-amber-300"
+                placeholder="Name"
+              />
+              <input
+                type="text"
+                value={form.eigenschaften}
+                onChange={(e) => setField('eigenschaften', e.target.value)}
+                className="mt-0.5 w-full text-[11px] text-amber-700 bg-transparent outline-none border-b border-amber-200"
+                placeholder="Eigenschaften"
+              />
+            </>
+          ) : (
+            <>
+              <div className="text-amber-900 font-extrabold leading-tight text-sm truncate">{form.name}</div>
+              <div className="text-amber-700 text-xs mt-0.5 truncate">{form.eigenschaften}</div>
+            </>
+          )}
         </div>
-        <div className="flex items-center gap-2">
-          {isDM && (
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <HeaderAttributsstufe />
+          {isDM && !editing && (
             <button
               onClick={(e) => { e.stopPropagation(); onEdit && onEdit(data); }}
-              className="text-xs px-2 py-1 rounded border border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100"
+              className="text-[11px] px-2 py-1 rounded border border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100"
               title="Bearbeiten"
             >
               Bearbeiten
             </button>
           )}
+          {isDM && editing && (
+            <>
+              <button
+                onClick={(e) => { e.stopPropagation(); onSaveEdit && onSaveEdit({ ...form }); }}
+                className="text-[11px] px-2 py-1 rounded border border-emerald-500 text-emerald-800 bg-emerald-50 hover:bg-emerald-100"
+              >
+                Speichern
+              </button>
+              <button
+                onClick={(e) => { e.stopPropagation(); onCancelEdit && onCancelEdit(); }}
+                className="text-[11px] px-2 py-1 rounded border border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100"
+              >
+                Abbrechen
+              </button>
+            </>
+          )}
           <button
             onClick={toggle}
-            className="text-xs px-2 py-1 rounded border border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100"
+            className="text-[11px] px-2 py-1 rounded border border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100"
           >
             {open ? 'Einklappen' : 'Aufklappen'}
           </button>
@@ -69,31 +157,42 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, isDM = true })
 
       {open && (
         <div className="mt-2">
-          {/* Row with Attributsstufe aligned above Rüstung (5th column) */}
-          <div className="grid grid-cols-5 mb-2 items-start">
-            <div className="col-span-4"></div>
-            <div className="flex justify-center">
-              <div className="px-2 py-1 rounded-md bg-amber-100 text-amber-900 text-xs font-bold border border-amber-500">
-                Attributsstufe: {attributsstufe}
-              </div>
-            </div>
-          </div>
-
           {/* Middle attributes row (diamonds) */}
-          <div className="grid grid-cols-5 gap-4 mb-2 justify-items-center">
-            <StatView label="Ausdauer" value={ausdauer} />
-            <StatView label="Macht" value={macht} />
-            <StatView label="Entschlossen" value={hassEntschlossenheit} />
-            <StatView label="Parade" value={parade} />
-            <StatView label="Rüstung" value={ruestung} />
+          <div className="grid grid-cols-5 gap-3 mb-2 justify-items-center">
+            {editing ? (
+              <>
+                <StatInput label="Ausdauer" value={form.ausdauer} onChange={(v) => setField('ausdauer', v)} />
+                <StatInput label="Macht" value={form.macht} onChange={(v) => setField('macht', v)} />
+                <StatInput label="Entschlossen" value={form.hassEntschlossenheit} onChange={(v) => setField('hassEntschlossenheit', v)} />
+                <StatInput label="Parade" value={form.parade} onChange={(v) => setField('parade', v)} />
+                <StatInput label="Rüstung" value={form.ruestung} onChange={(v) => setField('ruestung', v)} />
+              </>
+            ) : (
+              <>
+                <StatView label="Ausdauer" value={form.ausdauer} />
+                <StatView label="Macht" value={form.macht} />
+                <StatView label="Entschlossen" value={form.hassEntschlossenheit} />
+                <StatView label="Parade" value={form.parade} />
+                <StatView label="Rüstung" value={form.ruestung} />
+              </>
+            )}
           </div>
 
           {/* Skills */}
           <div className="mb-2">
             <div className="text-amber-800 font-semibold text-xs mb-1">Kampffähigkeiten</div>
-            <div className="text-amber-900 text-sm whitespace-pre-wrap leading-snug">
-              {kampffaehigkeiten || '—'}
-            </div>
+            {editing ? (
+              <textarea
+                value={form.kampffaehigkeiten}
+                onChange={(e) => setField('kampffaehigkeiten', e.target.value)}
+                className="w-full h-20 p-2 text-sm border border-amber-200 rounded bg-white"
+                placeholder="z. B. Kurzschwert 3 (3/16), Bogen 2 (3/14, Durchstoßen)"
+              />
+            ) : (
+              <div className="text-amber-900 text-sm whitespace-pre-wrap leading-snug">
+                {form.kampffaehigkeiten || '—'}
+              </div>
+            )}
           </div>
 
           <div className="h-px w-full bg-amber-300 my-2" />
@@ -101,9 +200,18 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, isDM = true })
           {/* Cruel abilities */}
           <div>
             <div className="text-amber-800 font-semibold text-xs mb-1">Grausame Fähigkeiten</div>
-            <div className="text-amber-900 text-sm whitespace-pre-wrap leading-snug min-h-[28px]">
-              {grausameFaehigkeiten || '—'}
-            </div>
+            {editing ? (
+              <textarea
+                value={form.grausameFaehigkeiten}
+                onChange={(e) => setField('grausameFaehigkeiten', e.target.value)}
+                className="w-full h-20 p-2 text-sm border border-amber-200 rounded bg-white"
+                placeholder="Freitext"
+              />
+            ) : (
+              <div className="text-amber-900 text-sm whitespace-pre-wrap leading-snug min-h-[24px]">
+                {form.grausameFaehigkeiten || '—'}
+              </div>
+            )}
           </div>
         </div>
       )}
