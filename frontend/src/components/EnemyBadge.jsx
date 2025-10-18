@@ -119,7 +119,7 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
           )}
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
-          <HeaderAttributsstufe />
+          <AttribDiamond value={form.attributsstufe} editing={editing} onChange={(v) => setField('attributsstufe', v)} />
           {isDM && !editing && (
             <button
               onClick={(e) => { e.stopPropagation(); onEdit && onEdit(data); }}
