@@ -67,18 +67,19 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
 
   const AttribDiamond = ({ value, editing, onChange }) => (
     <div className="ml-2" title="Attributsstufe">
-      <div className="relative" style={{ width: 28, height: 28 }}>
+      <div className="relative" style={{ width: 30, height: 30 }}>
         <div className="absolute inset-0 rotate-45 border-2 border-amber-700 bg-amber-100 rounded-sm" />
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center">
           {editing ? (
             <input
               type="text"
               value={value}
               onChange={(e) => onChange(e.target.value)}
-              className="w-7 text-center bg-transparent outline-none text-amber-900 font-extrabold text-[11px] leading-none"
+              className="w-8 text-center bg-transparent outline-none text-amber-900 font-extrabold text-[12px] leading-none"
+              style={{ textAlign: 'center' }}
             />
           ) : (
-            <div className="text-amber-900 font-extrabold text-[11px] leading-none">{value}</div>
+            <div className="text-amber-900 font-extrabold text-[12px] leading-none">{value}</div>
           )}
         </div>
       </div>
