@@ -65,21 +65,20 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
     </div>
   );
 
-  const HeaderAttributsstufe = () => (
-    <div className="flex items-center gap-2 ml-3">
-      <div className="text-amber-800 font-bold text-[11px] uppercase">Attributsstufe</div>
-      <div className="relative" style={{ width: 32, height: 32 }}>
+  const AttribDiamond = ({ value, editing, onChange }) => (
+    <div className="ml-2" title="Attributsstufe">
+      <div className="relative" style={{ width: 28, height: 28 }}>
         <div className="absolute inset-0 rotate-45 border-2 border-amber-700 bg-amber-100 rounded-sm" />
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
           {editing ? (
             <input
               type="text"
-              value={form.attributsstufe}
-              onChange={(e) => setField('attributsstufe', e.target.value)}
-              className="w-8 text-center bg-transparent outline-none text-amber-900 font-extrabold text-[12px] leading-none"
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+              className="w-7 text-center bg-transparent outline-none text-amber-900 font-extrabold text-[11px] leading-none"
             />
           ) : (
-            <div className="text-amber-900 font-extrabold text-[12px] leading-none">{form.attributsstufe}</div>
+            <div className="text-amber-900 font-extrabold text-[11px] leading-none">{value}</div>
           )}
         </div>
       </div>
