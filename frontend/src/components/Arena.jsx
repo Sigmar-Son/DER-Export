@@ -7,6 +7,61 @@ import { toast } from '../hooks/use-toast';
 const EVENT_TYPES = [
   { id: 'combat', label: 'Kampf' },
 ];
+const DMEventCreator = ({ sessionData, onCreated }) => {
+  const [open, setOpen] = React.useState(false);
+  const [selected, setSelected] = React.useState(EVENT_TYPES[0].id);
+
+  const isDM = sessionData?.role === 'dm';
+
+  const createEvent = async () => {
+    if (!isDM) return;
+    try {
+      if (selected === 'combat') {
+        // For now, simply post a formatted logbook entry to announce combat
+        const content = `Neues Ereignis: Kampf beginnt!`;
+        await LogbookService.createLogbookEntry(sessionData.sessionId, {
+          content,
+          authorName: sessionData?.dmName || 'Dungeonmaster',
+          authorRole: 'dm',
+          clientTimestamp: new Date().toISOString().replace('Z', ''),
+          clientTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+        });
+        toast({ title: 'Ereignis erstellt', description: 'Kampf wurde im Logbuch angekündigt.' });
+        onCreated && onCreated({ type: 'combat' });
+      }
+      setOpen(false);
+    } catch (e) {
+      toast({ title: 'Fehler', description: 'Ereignis konnte nicht erstellt werden.', variant: 'destructive' });
+    }
+  };
+
+  if (!isDM) return null;
+
+  return (
+    <div className="flex items-center gap-2">
+      <Button onClick={() => setOpen((v) => !v)} className="bg-red-700 hover:bg-red-800 text-white">
+        Neues Ereignis
+      </Button>
+      {open && (
+        <div className="flex items-center gap-2 bg-amber-50 border border-amber-300 rounded p-2">
+          <select
+            className="bg-white border border-amber-300 rounded px-2 py-1 text-sm"
+            value={selected}
+            onChange={(e) => setSelected(e.target.value)}
+          >
+            {EVENT_TYPES.map((t) => (
+              <option key={t.id} value={t.id}>{t.label}</option>
+            ))}
+          </select>
+          <Button onClick={createEvent} className="bg-emerald-700 hover:bg-emerald-800 text-white text-sm">
+            Erstellen
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+};
+
 
 import { LogbookService } from '../services/logbookService';
 
