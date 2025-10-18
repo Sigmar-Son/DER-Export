@@ -108,7 +108,7 @@ const Arena = ({ sessionData, onTabSave }) => {
     toast({ title: 'Gegner gespeichert', description: `${enemy.name || 'Unbenannt'}` });
   };
 
-  const handleCancelNew = () => setCreating(false);
+  const handleCancelNew = () => { setCreating(false); setEditInitial(null); };
 
   return (
     <div className="w-full h-full">
