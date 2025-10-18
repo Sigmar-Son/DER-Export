@@ -21,6 +21,18 @@ export default function EnemyBadge({ data = {}, onSelect }) {
     grausameFaehigkeiten = ''
   } = data;
 
+  const StatView = ({ label, value }) => (
+    <div className="flex flex-col items-center text-[11px] gap-1">
+      <div className="text-red-700 font-semibold uppercase tracking-wide">{label}</div>
+      <div className="relative" style={{ width: 44, height: 44 }}>
+        <div className="absolute inset-0 rotate-45 border-2 border-red-500 bg-white/90 rounded-sm" />
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+          <div className="text-red-800 font-extrabold text-[16px] leading-none">{value}</div>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div
       onClick={() => onSelect && onSelect(data)}
