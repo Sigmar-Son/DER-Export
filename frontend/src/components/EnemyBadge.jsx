@@ -7,7 +7,7 @@ import React from 'react';
 // - Below: Kampffähigkeiten (multi-line)
 // - Divider
 // - Grausame Fähigkeiten (free text)
-export default function EnemyBadge({ data = {}, onSelect }) {
+export default function EnemyBadge({ data = {}, onSelect, onEdit, isDM = true }) {
   const {
     name = 'Unbekannt',
     eigenschaften = '-',
