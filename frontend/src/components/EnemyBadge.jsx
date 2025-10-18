@@ -69,10 +69,11 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, isDM = true })
 
       {open && (
         <div className="mt-2">
-          <div className="flex items-start justify-between mb-2">
-            <div />
-            <div className="ml-3 flex-shrink-0">
-              <div className="px-2 py-1 rounded-md bg-amber-200 text-amber-900 text-xs font-bold border border-amber-500">
+          {/* Row with Attributsstufe aligned above Rüstung (5th column) */}
+          <div className="grid grid-cols-5 mb-2 items-start">
+            <div className="col-span-4"></div>
+            <div className="flex justify-center">
+              <div className="px-2 py-1 rounded-md bg-amber-100 text-amber-900 text-xs font-bold border border-amber-500">
                 Attributsstufe: {attributsstufe}
               </div>
             </div>
