@@ -71,6 +71,8 @@ const Arena = ({ sessionData, onTabSave }) => {
   const [filter, setFilter] = React.useState('');
   const [enemies, setEnemies] = React.useState([]); // created in-session only
   const [creating, setCreating] = React.useState(false);
+  const [editInitial, setEditInitial] = React.useState(null);
+
 
   React.useEffect(() => {
     if (onTabSave) onTabSave(null);
