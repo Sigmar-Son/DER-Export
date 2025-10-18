@@ -97,8 +97,13 @@ const Arena = ({ sessionData, onTabSave }) => {
   });
 
   const handleSaveNew = (enemy) => {
-    const withId = { id: crypto.randomUUID(), ...enemy };
-    setEnemies((prev) => [withId, ...prev]);
+    if (editInitial && editInitial.id) {
+      setEnemies((prev) => prev.map((e) => (e.id === editInitial.id ? { ...editInitial, ...enemy } : e)));
+      setEditInitial(null);
+    } else {
+      const withId = { id: crypto.randomUUID(), ...enemy };
+      setEnemies((prev) => [withId, ...prev]);
+    }
     setCreating(false);
     toast({ title: 'Gegner gespeichert', description: `${enemy.name || 'Unbenannt'}` });
   };
