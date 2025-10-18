@@ -33,51 +33,68 @@ export default function EnemyBadge({ data = {}, onSelect }) {
     </div>
   );
 
+  const [open, setOpen] = React.useState(false);
+  const toggle = (e) => { e.stopPropagation?.(); setOpen((v) => !v); };
+
   return (
     <div
       onClick={() => onSelect && onSelect(data)}
-      className="group relative p-3 rounded-lg border-2 border-amber-400 bg-gradient-to-br from-amber-50/95 to-amber-100/90 shadow hover:shadow-lg hover:scale-[1.01] transition-all cursor-pointer"
-      title="Gegner/NPC auswählen"
+      className="group relative p-3 rounded-lg border-2 border-amber-400 bg-gradient-to-br from-amber-50/95 to-amber-100/90 shadow hover:shadow-lg transition-all"
+      title="Gegner/NPC"
     >
-      {/* Top section */}
-      <div className="flex items-start justify-between mb-2">
+      {/* Collapsed header */}
+      <div className="flex items-start justify-between">
         <div>
           <div className="text-amber-900 font-extrabold leading-tight text-base">{name}</div>
           <div className="text-amber-700 text-xs mt-0.5">{eigenschaften}</div>
         </div>
-        <div className="ml-3 flex-shrink-0">
-          <div className="px-2 py-1 rounded-md bg-amber-200 text-amber-900 text-xs font-bold border border-amber-500">
-            Attributsstufe: {attributsstufe}
+        <button
+          onClick={toggle}
+          className="ml-3 text-xs px-2 py-1 rounded border border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100"
+        >
+          {open ? 'Einklappen' : 'Aufklappen'}
+        </button>
+      </div>
+
+      {open && (
+        <div className="mt-2">
+          <div className="flex items-start justify-between mb-2">
+            <div />
+            <div className="ml-3 flex-shrink-0">
+              <div className="px-2 py-1 rounded-md bg-amber-200 text-amber-900 text-xs font-bold border border-amber-500">
+                Attributsstufe: {attributsstufe}
+              </div>
+            </div>
+          </div>
+
+          {/* Middle attributes row (diamonds) */}
+          <div className="grid grid-cols-5 gap-4 mb-2 justify-items-center">
+            <StatView label="Ausdauer" value={ausdauer} />
+            <StatView label="Macht" value={macht} />
+            <StatView label="Entschlossen" value={hassEntschlossenheit} />
+            <StatView label="Parade" value={parade} />
+            <StatView label="Rüstung" value={ruestung} />
+          </div>
+
+          {/* Skills */}
+          <div className="mb-2">
+            <div className="text-amber-800 font-semibold text-xs mb-1">Kampffähigkeiten</div>
+            <div className="text-amber-900 text-sm whitespace-pre-wrap leading-snug">
+              {kampffaehigkeiten || '—'}
+            </div>
+          </div>
+
+          <div className="h-px w-full bg-amber-300 my-2" />
+
+          {/* Cruel abilities */}
+          <div>
+            <div className="text-amber-800 font-semibold text-xs mb-1">Grausame Fähigkeiten</div>
+            <div className="text-amber-900 text-sm whitespace-pre-wrap leading-snug min-h-[28px]">
+              {grausameFaehigkeiten || '—'}
+            </div>
           </div>
         </div>
-      </div>
-
-      {/* Middle attributes row (diamonds) */}
-      <div className="grid grid-cols-5 gap-4 mb-2 justify-items-center">
-        <StatView label="Ausdauer" value={ausdauer} />
-        <StatView label="Macht" value={macht} />
-        <StatView label="Entschlossen" value={hassEntschlossenheit} />
-        <StatView label="Parade" value={parade} />
-        <StatView label="Rüstung" value={ruestung} />
-      </div>
-
-      {/* Skills */}
-      <div className="mb-2">
-        <div className="text-amber-800 font-semibold text-xs mb-1">Kampffähigkeiten</div>
-        <div className="text-amber-900 text-sm whitespace-pre-wrap leading-snug">
-          {kampffaehigkeiten || '—'}
-        </div>
-      </div>
-
-      <div className="h-px w-full bg-amber-300 my-2" />
-
-      {/* Cruel abilities */}
-      <div>
-        <div className="text-amber-800 font-semibold text-xs mb-1">Grausame Fähigkeiten</div>
-        <div className="text-amber-900 text-sm whitespace-pre-wrap leading-snug min-h-[28px]">
-          {grausameFaehigkeiten || '—'}
-        </div>
-      </div>
+      )}
 
       {/* Hover indicator */}
       <div className="absolute inset-0 rounded-lg ring-0 group-hover:ring-2 ring-emerald-500/70 pointer-events-none transition" />
