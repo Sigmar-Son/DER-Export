@@ -53,7 +53,7 @@ export default function EnemyBadge({ data = {}, onSelect }) {
       </div>
 
       {/* Middle attributes row (diamonds) */}
-      <div className="flex items-end gap-4 mb-2 flex-wrap">
+      <div className="grid grid-cols-5 gap-4 mb-2 justify-items-center">
         <StatView label="Ausdauer" value={ausdauer} />
         <StatView label="Macht" value={macht} />
         <StatView label="Entschlossen" value={hassEntschlossenheit} />
