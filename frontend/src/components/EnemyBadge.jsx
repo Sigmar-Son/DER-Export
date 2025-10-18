@@ -51,7 +51,7 @@ export default function EnemyBadge({ data = {}, onSelect }) {
           <div className="text-amber-900 font-bold text-sm">{macht}</div>
         </div>
         <div className="bg-white/70 border border-amber-300 rounded px-2 py-1">
-          <div className="text-amber-700 font-semibold">Hass/Entschl.</div>
+          <div className="text-amber-700 font-semibold">Hass/Entschlossenheit</div>
           <div className="text-amber-900 font-bold text-sm">{hassEntschlossenheit}</div>
         </div>
         <div className="bg-white/70 border border-amber-300 rounded px-2 py-1">
