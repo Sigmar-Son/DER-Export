@@ -48,12 +48,23 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, isDM = true })
           <div className="text-amber-900 font-extrabold leading-tight text-base">{name}</div>
           <div className="text-amber-700 text-xs mt-0.5">{eigenschaften}</div>
         </div>
-        <button
-          onClick={toggle}
-          className="ml-3 text-xs px-2 py-1 rounded border border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100"
-        >
-          {open ? 'Einklappen' : 'Aufklappen'}
-        </button>
+        <div className="flex items-center gap-2">
+          {isDM && (
+            <button
+              onClick={(e) => { e.stopPropagation(); onEdit && onEdit(data); }}
+              className="text-xs px-2 py-1 rounded border border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100"
+              title="Bearbeiten"
+            >
+              Bearbeiten
+            </button>
+          )}
+          <button
+            onClick={toggle}
+            className="text-xs px-2 py-1 rounded border border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100"
+          >
+            {open ? 'Einklappen' : 'Aufklappen'}
+          </button>
+        </div>
       </div>
 
       {open && (
