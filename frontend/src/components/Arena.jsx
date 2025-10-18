@@ -158,7 +158,7 @@ const Arena = ({ sessionData, onTabSave }) => {
                         className="pl-7 pr-3 py-2 text-sm bg-white border border-amber-300 rounded outline-none focus:border-amber-500"
                       />
                     </div>
-                    <Button onClick={() => setCreating(true)} className="bg-red-700 hover:bg-red-800 text-white text-sm flex items-center gap-2">
+                    <Button onClick={() => { setEditInitial(null); setCreating(true); }} className="bg-red-700 hover:bg-red-800 text-white text-sm flex items-center gap-2">
                       <Plus className="w-4 h-4" /> Neuen Gegner erstellen
                     </Button>
                   </div>
