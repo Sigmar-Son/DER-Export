@@ -167,7 +167,7 @@ const Arena = ({ sessionData, onTabSave }) => {
 
               {creating && sessionData?.role === 'dm' && (
                 <div className="mb-6">
-                  <EnemyBadgeEditor onSave={handleSaveNew} onCancel={handleCancelNew} />
+                  <EnemyBadgeEditor initial={editInitial || {}} onSave={handleSaveNew} onCancel={handleCancelNew} />
                 </div>
               )}
 
