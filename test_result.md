@@ -948,6 +948,9 @@ frontend:
     implemented: true
     working: false
     file: "/app/frontend/src/components/CharacterSheet.jsx"
+- agent: "main"
+  message: "Starte gezielte Backend- und Frontend-Tests für Hänger in Story/Logbuch. Prüfe GET /api/story/{sessionId}, Story Pages CRUD, GET /api/logbook/{sessionId}/entries, sowie Frontend-Ladezustände und Fehlerbehandlung."
+
     stuck_count: 0
     priority: "high"
     needs_retesting: true
