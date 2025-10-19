@@ -3618,6 +3618,323 @@ class DiceTestSuite:
         
         self.test_logbook_update_client_timestamp()
 
+    def test_story_get_endpoint(self):
+        """Test GET /api/story/{sessionId} - should return 200 with StoryResponse (possibly empty with pages=[])"""
+        try:
+            test_session_id = "story-test-session"
+            
+            response = requests.get(f"{BACKEND_URL}/story/{test_session_id}", timeout=10)
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Validate response structure
+                required_fields = ["id", "session_id", "dm_name", "pages", "created_at", "updated_at"]
+                missing_fields = [field for field in required_fields if field not in data]
+                
+                if missing_fields:
+                    self.log_test("Story GET Endpoint", False, f"Missing fields: {missing_fields}")
+                    return
+                
+                # Validate session_id matches
+                if data["session_id"] != test_session_id:
+                    self.log_test("Story GET Endpoint", False, f"Session ID mismatch: expected {test_session_id}, got {data['session_id']}")
+                    return
+                
+                # Validate pages is a list (can be empty)
+                if not isinstance(data["pages"], list):
+                    self.log_test("Story GET Endpoint", False, f"Pages should be list, got {type(data['pages'])}")
+                    return
+                
+                self.log_test("Story GET Endpoint", True, f"Story retrieved: {len(data['pages'])} pages")
+                
+            else:
+                self.log_test("Story GET Endpoint", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Story GET Endpoint", False, f"Error: {str(e)}")
+    
+    def test_story_create_page_endpoint(self):
+        """Test POST /api/story/{sessionId}/pages - should return 200 with new page"""
+        try:
+            test_session_id = "story-test-session"
+            dm_name = "Gandalf der Graue"
+            
+            page_data = {
+                "title": "Die Reise beginnt",
+                "content": "Die Gefährten versammeln sich in Bruchtal und bereiten sich auf ihre gefährliche Reise vor."
+            }
+            
+            response = requests.post(
+                f"{BACKEND_URL}/story/{test_session_id}/pages",
+                json=page_data,
+                params={"dm_name": dm_name},
+                timeout=10
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Validate response structure
+                required_fields = ["id", "title", "content", "page_number", "created_at", "updated_at"]
+                missing_fields = [field for field in required_fields if field not in data]
+                
+                if missing_fields:
+                    self.log_test("Story Create Page", False, f"Missing fields: {missing_fields}")
+                    return
+                
+                # Validate page data
+                if data["title"] != page_data["title"]:
+                    self.log_test("Story Create Page", False, f"Title mismatch: expected {page_data['title']}, got {data['title']}")
+                    return
+                
+                if data["content"] != page_data["content"]:
+                    self.log_test("Story Create Page", False, f"Content mismatch: expected {page_data['content']}, got {data['content']}")
+                    return
+                
+                # Store page ID for update/delete tests
+                self.test_story_page_id = data["id"]
+                
+                self.log_test("Story Create Page", True, f"Page created: {data['title']} (ID: {data['id']}, Page: {data['page_number']})")
+                
+            else:
+                self.log_test("Story Create Page", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Story Create Page", False, f"Error: {str(e)}")
+    
+    def test_story_update_page_endpoint(self):
+        """Test PUT /api/story/{sessionId}/pages/{pageId} - should return 200 with updated page"""
+        try:
+            test_session_id = "story-test-session"
+            
+            # Use page created in previous test
+            if not hasattr(self, 'test_story_page_id'):
+                self.log_test("Story Update Page", False, "No test page available - run create page test first")
+                return
+            
+            update_data = {
+                "title": "Die Reise beginnt - Überarbeitet",
+                "content": "Die Gefährten versammeln sich in Bruchtal. Elrond gibt ihnen seinen Segen für die gefährliche Reise nach Mordor."
+            }
+            
+            response = requests.put(
+                f"{BACKEND_URL}/story/{test_session_id}/pages/{self.test_story_page_id}",
+                json=update_data,
+                timeout=10
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Validate response structure
+                required_fields = ["id", "title", "content", "page_number", "created_at", "updated_at"]
+                missing_fields = [field for field in required_fields if field not in data]
+                
+                if missing_fields:
+                    self.log_test("Story Update Page", False, f"Missing fields: {missing_fields}")
+                    return
+                
+                # Validate updated data
+                if data["title"] != update_data["title"]:
+                    self.log_test("Story Update Page", False, f"Title not updated: expected {update_data['title']}, got {data['title']}")
+                    return
+                
+                if data["content"] != update_data["content"]:
+                    self.log_test("Story Update Page", False, f"Content not updated: expected {update_data['content']}, got {data['content']}")
+                    return
+                
+                # Validate ID remains the same
+                if data["id"] != self.test_story_page_id:
+                    self.log_test("Story Update Page", False, f"Page ID changed: expected {self.test_story_page_id}, got {data['id']}")
+                    return
+                
+                self.log_test("Story Update Page", True, f"Page updated: {data['title']} (ID: {data['id']})")
+                
+            else:
+                self.log_test("Story Update Page", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Story Update Page", False, f"Error: {str(e)}")
+    
+    def test_story_delete_page_endpoint(self):
+        """Test DELETE /api/story/{sessionId}/pages/{pageId} - should return 200"""
+        try:
+            test_session_id = "story-test-session"
+            
+            # Use page created in previous test
+            if not hasattr(self, 'test_story_page_id'):
+                self.log_test("Story Delete Page", False, "No test page available - run create page test first")
+                return
+            
+            response = requests.delete(
+                f"{BACKEND_URL}/story/{test_session_id}/pages/{self.test_story_page_id}",
+                timeout=10
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Validate response structure
+                if "message" not in data or "page_id" not in data:
+                    self.log_test("Story Delete Page", False, f"Missing fields in response: {data}")
+                    return
+                
+                # Validate page_id matches
+                if data["page_id"] != self.test_story_page_id:
+                    self.log_test("Story Delete Page", False, f"Page ID mismatch: expected {self.test_story_page_id}, got {data['page_id']}")
+                    return
+                
+                self.log_test("Story Delete Page", True, f"Page deleted: {data['page_id']}")
+                
+            else:
+                self.log_test("Story Delete Page", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Story Delete Page", False, f"Error: {str(e)}")
+    
+    def test_logbook_get_entries_endpoint(self):
+        """Test GET /api/logbook/{sessionId}/entries - should return 200 with Array"""
+        try:
+            test_session_id = "logbook-test-session"
+            
+            response = requests.get(f"{BACKEND_URL}/logbook/{test_session_id}/entries", timeout=10)
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Should return a list (can be empty)
+                if not isinstance(data, list):
+                    self.log_test("Logbook GET Entries", False, f"Expected list, got {type(data)}")
+                    return
+                
+                # If entries exist, validate structure
+                for entry in data:
+                    required_fields = ["id", "sessionId", "content", "authorName", "authorRole", "createdAt", "updatedAt"]
+                    missing_fields = [field for field in required_fields if field not in entry]
+                    
+                    if missing_fields:
+                        self.log_test("Logbook GET Entries", False, f"Entry missing fields: {missing_fields}")
+                        return
+                
+                self.log_test("Logbook GET Entries", True, f"Entries retrieved: {len(data)} entries")
+                
+            else:
+                self.log_test("Logbook GET Entries", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Logbook GET Entries", False, f"Error: {str(e)}")
+    
+    def test_logbook_create_entry_endpoint(self):
+        """Test POST /api/logbook/{sessionId}/entries - should return 200 with new entry"""
+        try:
+            test_session_id = "logbook-test-session"
+            
+            entry_data = {
+                "content": "Die Gefährten haben Bruchtal verlassen und sind auf dem Weg zum Nebelgebirge.",
+                "authorName": "Gandalf",
+                "authorRole": "dm",
+                "clientTimestamp": "2024-01-15T10:30:00Z"
+            }
+            
+            response = requests.post(
+                f"{BACKEND_URL}/logbook/{test_session_id}/entries",
+                json=entry_data,
+                timeout=10
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Validate response structure
+                required_fields = ["id", "sessionId", "content", "authorName", "authorRole", "createdAt", "updatedAt"]
+                missing_fields = [field for field in required_fields if field not in data]
+                
+                if missing_fields:
+                    self.log_test("Logbook Create Entry", False, f"Missing fields: {missing_fields}")
+                    return
+                
+                # Validate entry data
+                if data["content"] != entry_data["content"]:
+                    self.log_test("Logbook Create Entry", False, f"Content mismatch: expected {entry_data['content']}, got {data['content']}")
+                    return
+                
+                if data["authorName"] != entry_data["authorName"]:
+                    self.log_test("Logbook Create Entry", False, f"Author name mismatch: expected {entry_data['authorName']}, got {data['authorName']}")
+                    return
+                
+                if data["authorRole"] != entry_data["authorRole"]:
+                    self.log_test("Logbook Create Entry", False, f"Author role mismatch: expected {entry_data['authorRole']}, got {data['authorRole']}")
+                    return
+                
+                if data["sessionId"] != test_session_id:
+                    self.log_test("Logbook Create Entry", False, f"Session ID mismatch: expected {test_session_id}, got {data['sessionId']}")
+                    return
+                
+                # Store entry ID for update test
+                self.test_logbook_entry_id = data["id"]
+                
+                self.log_test("Logbook Create Entry", True, f"Entry created: {data['authorName']} - {data['content'][:50]}... (ID: {data['id']})")
+                
+            else:
+                self.log_test("Logbook Create Entry", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Logbook Create Entry", False, f"Error: {str(e)}")
+    
+    def test_logbook_update_entry_endpoint(self):
+        """Test PUT /api/logbook/entries/{entryId} - should return 200 with updatedAt set"""
+        try:
+            # Use entry created in previous test
+            if not hasattr(self, 'test_logbook_entry_id'):
+                self.log_test("Logbook Update Entry", False, "No test entry available - run create entry test first")
+                return
+            
+            update_data = {
+                "content": "Die Gefährten haben Bruchtal verlassen und sind auf dem Weg zum Nebelgebirge. Der Weg ist beschwerlich, aber sie sind entschlossen.",
+                "clientTimestamp": "2024-01-15T11:00:00Z"
+            }
+            
+            response = requests.put(
+                f"{BACKEND_URL}/logbook/entries/{self.test_logbook_entry_id}",
+                json=update_data,
+                timeout=10
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                # Validate response structure
+                required_fields = ["id", "sessionId", "content", "authorName", "authorRole", "createdAt", "updatedAt"]
+                missing_fields = [field for field in required_fields if field not in data]
+                
+                if missing_fields:
+                    self.log_test("Logbook Update Entry", False, f"Missing fields: {missing_fields}")
+                    return
+                
+                # Validate updated content
+                if data["content"] != update_data["content"]:
+                    self.log_test("Logbook Update Entry", False, f"Content not updated: expected {update_data['content']}, got {data['content']}")
+                    return
+                
+                # Validate ID remains the same
+                if data["id"] != self.test_logbook_entry_id:
+                    self.log_test("Logbook Update Entry", False, f"Entry ID changed: expected {self.test_logbook_entry_id}, got {data['id']}")
+                    return
+                
+                # Validate updatedAt is set (should be different from createdAt or recent)
+                if "updatedAt" not in data or not data["updatedAt"]:
+                    self.log_test("Logbook Update Entry", False, "updatedAt field is missing or empty")
+                    return
+                
+                self.log_test("Logbook Update Entry", True, f"Entry updated: {data['content'][:50]}... (updatedAt: {data['updatedAt']})")
+                
+            else:
+                self.log_test("Logbook Update Entry", False, f"HTTP {response.status_code}: {response.text}")
+                
+        except Exception as e:
+            self.log_test("Logbook Update Entry", False, f"Error: {str(e)}")
+
     def run_all_tests(self):
         """Run all test suites"""
         print("=" * 60)
