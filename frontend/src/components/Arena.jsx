@@ -81,10 +81,15 @@ const Arena = ({ sessionData, onTabSave }) => {
 
   const handleCancelNew = () => { setCreating(false); setEditInitial(null); };
 
-  const handleSaveInline = (enemy) => {
-    setEnemies((prev) => prev.map((e) => (e.id === enemy.id ? enemy : e)));
-    setEditingId(null);
-    toast({ title: 'Gegner aktualisiert', description: enemy.name || 'Unbenannt' });
+  const handleSaveInline = async (enemy) => {
+    try {
+      const updated = await ArenaService.updateEnemy(sessionData.sessionId, enemy.id, enemy);
+      setEnemies((prev) => prev.map((e) => (e.id === enemy.id ? updated : e)));
+      setEditingId(null);
+      toast({ title: 'Gegner aktualisiert', description: enemy.name || 'Unbenannt' });
+    } catch (e) {
+      toast({ title: 'Fehler', description: e.message || 'Aktualisierung fehlgeschlagen', variant: 'destructive' });
+    }
   };
 
   return (
