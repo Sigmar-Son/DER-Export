@@ -51,9 +51,11 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
     </div>
   );
 
-  const StatInput = ({ label, value, onChange }) => (
+  const StatInput = ({ label, value, onChange, onLabelClick }) => (
     <div className="flex flex-col items-center text-[10px] gap-1">
-      <div className="text-amber-800 font-semibold uppercase tracking-wide">{label}</div>
+      <button type="button" onClick={onLabelClick} className="text-amber-800 font-semibold uppercase tracking-wide hover:underline">
+        {label}
+      </button>
       <div className="relative" style={{ width: 36, height: 36 }}>
         <div className="absolute inset-0 rotate-45 border-2 border-amber-700 bg-amber-100 rounded-sm pointer-events-none" />
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
