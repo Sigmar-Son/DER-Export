@@ -182,11 +182,15 @@ const Arena = ({ sessionData, onTabSave }) => {
                     onCancelEdit={() => setEditingId(null)}
                     onDelete={async (en) => {
                       if (!window.confirm(`"${en.name}" wirklich löschen?`)) return;
+                      const prevList = enemies;
+                      // Optimistisch aus UI entfernen
+                      setEnemies((cur) => cur.filter((e) => e.id !== en.id));
                       try {
                         await ArenaService.deleteEnemy(sessionData.sessionId, en.id);
-                        setEnemies((prev) => prev.filter((e) => e.id !== en.id));
                         toast({ title: 'Gelöscht', description: `${en.name}` });
                       } catch (e) {
+                        // rollback bei Fehler
+                        setEnemies(prevList);
                         toast({ title: 'Fehler', description: e.message || 'Löschen fehlgeschlagen', variant: 'destructive' });
                       }
                     }}
