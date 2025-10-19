@@ -32,6 +32,23 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
     kampffaehigkeiten,
     grausameFaehigkeiten,
   });
+  // ensure local state stays in sync when parent updates
+  React.useEffect(() => {
+    setForm({
+      name: data.name || '',
+      eigenschaften: data.eigenschaften || '',
+      attributsstufe: data.attributsstufe || '',
+      ausdauer: data.ausdauer || '',
+      macht: data.macht || '',
+      hassEntschlossenheit: data.hassEntschlossenheit || '',
+      hassEntschlossenheitType: data.hassEntschlossenheitType || 'Entschlossenheit',
+      parade: data.parade || '',
+      ruestung: data.ruestung || '',
+      kampffaehigkeiten: data.kampffaehigkeiten || '',
+      grausameFaehigkeiten: data.grausameFaehigkeiten || '',
+    });
+  }, [data]);
+
   React.useEffect(() => {
     setForm({ name, eigenschaften, attributsstufe, ausdauer, macht, hassEntschlossenheit, parade, ruestung, kampffaehigkeiten, grausameFaehigkeiten });
   }, [name, eigenschaften, attributsstufe, ausdauer, macht, hassEntschlossenheit, parade, ruestung, kampffaehigkeiten, grausameFaehigkeiten]);
