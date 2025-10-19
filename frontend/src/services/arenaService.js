@@ -27,4 +27,13 @@ export class ArenaService {
       throw new Error(extractErrorMessage(e, 'Gegner konnte nicht aktualisiert werden.'));
     }
   }
+
+  static async deleteEnemy(sessionId, enemyId) {
+    try {
+      const res = await http.delete(`/sessions/${sessionId}/arena/enemies/${enemyId}`);
+      return res.data;
+    } catch (e) {
+      throw new Error(extractErrorMessage(e, 'Gegner konnte nicht gelöscht werden.'));
+    }
+  }
 }
