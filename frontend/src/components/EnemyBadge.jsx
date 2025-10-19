@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pencil } from 'lucide-react';
 
-export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, onCancelEdit, isDM = true, editing = false }) {
+export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, onCancelEdit, isDM = true, editing = false, onDelete }) {
   const {
     name = 'Unbekannt',
     eigenschaften = '-',
