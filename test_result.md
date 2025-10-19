@@ -943,6 +943,30 @@ backend:
           agent: "testing"
           comment: "✅ Character Sheet E2E New Blanco COMPLETE: All 6 backend steps passed successfully. (1) Set new Blanco base PDF from i3tu2i58_Charakterbogen.pdf via POST /api/character/base/by-url - Base PDF set successfully, (2) Re-imported mapping from 7hffjr8m fillable PDF via POST /api/character/mapping/import - Imported 219 field mappings, (3) Verified mapping storage via GET /api/character/mapping - 219 fields stored correctly, (4) Found existing Testsession (49207105-eb01-4680-9682-83b57a906ebb) and existing Aragorn player profile (aeb518ef-576a-4bd5-a809-e37d5f1ec273), (5) Verified character sheet metadata via GET /api/character/sheets/{session_id}/{player_id} - Returns valid fileEndpoint, (6) Verified PDF streaming via GET /api/character/sheets/{session_id}/{player_id}/file - Successfully streams 1650.39KB PDF with correct content-type application/pdf. Backend E2E workflow is production-ready."
 
+  - task: "Story API Endpoints"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/story_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Story API Endpoints fully tested and working. All 4 story endpoints tested successfully: (1) GET /api/story/{sessionId} returns 200 with StoryResponse structure (id, session_id, dm_name, pages array, created_at, updated_at), creates empty story if none exists, (2) POST /api/story/{sessionId}/pages with {title, content} and dm_name query parameter returns 200 with new page including id and page_number, (3) PUT /api/story/{sessionId}/pages/{pageId} with {title?, content?} returns 200 with updated page, (4) DELETE /api/story/{sessionId}/pages/{pageId} returns 200 with success message. Error handling verified: 404 for invalid page IDs, 422 for missing required fields. Endpoints respond stably without hanging."
+
+  - task: "Logbook API Endpoints"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/logbook_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Logbook API Endpoints fully tested and working. All 3 logbook endpoints tested successfully: (1) GET /api/logbook/{sessionId}/entries returns 200 with Array (empty array when no entries), (2) POST /api/logbook/{sessionId}/entries with {content, authorName, authorRole, clientTimestamp} returns 200 with new entry including id, sessionId, and timestamps, (3) PUT /api/logbook/entries/{entryId} with {content, clientTimestamp?} returns 200 with updated entry and updatedAt field properly set. Error handling verified: 404 for invalid entry IDs, 422 for missing required fields. Endpoints respond stably without hanging. Empty content is accepted (returns 200)."
+
 frontend:
   - task: "Overlay editor render + save (player) and read-only (DM)"
     implemented: true
