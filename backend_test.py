@@ -3685,6 +3685,18 @@ class DiceTestSuite:
         # Run Logbook Update Fix tests (as requested in review)
         self.run_logbook_update_tests()
         
+        # Run Story and Logbook Endpoint tests (as requested in German review)
+        print("\n" + "=" * 60)
+        print("STORY AND LOGBOOK ENDPOINT TESTS")
+        print("=" * 60)
+        self.test_story_get_endpoint()
+        self.test_story_create_page_endpoint()
+        self.test_story_update_page_endpoint()
+        self.test_story_delete_page_endpoint()
+        self.test_logbook_get_entries_endpoint()
+        self.test_logbook_create_entry_endpoint()
+        self.test_logbook_update_entry_endpoint()
+        
         # Print summary
         print("\n" + "=" * 60)
         print("TEST SUMMARY")
