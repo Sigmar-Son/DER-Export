@@ -34,7 +34,7 @@ const DMEventCreator = ({ sessionData, onCreated }) => {
 const Arena = ({ sessionData, onTabSave }) => {
   const [showCombatLibrary, setShowCombatLibrary] = React.useState(false);
   const [filter, setFilter] = React.useState('');
-  const [enemies, setEnemies] = React.useState([]); // created in-session only
+  const [enemies, setEnemies] = React.useState([]);
   const [creating, setCreating] = React.useState(false);
   const [editInitial, setEditInitial] = React.useState(null);
   const [editingId, setEditingId] = React.useState(null);
