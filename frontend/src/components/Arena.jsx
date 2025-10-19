@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Dice6, Search, Plus } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
-import { LogbookService } from '../services/logbookService';
+import { ArenaService } from '../services/arenaService';
 import EnemyBadge from './EnemyBadge';
 import EnemyBadgeEditor from './EnemyBadgeEditor';
 
