@@ -168,7 +168,7 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
               <>
                 <StatInput label="Ausdauer" value={form.ausdauer} onChange={(v) => setField('ausdauer', v)} />
                 <StatInput label="Macht" value={form.macht} onChange={(v) => setField('macht', v)} />
-                <StatInput label="Entschlossen" value={form.hassEntschlossenheit} onChange={(v) => setField('hassEntschlossenheit', v)} />
+                <StatInput label={form.hassEntschlossenheitType === 'Hass' ? 'Hass' : 'Entschlossenheit'} value={form.hassEntschlossenheit} onChange={(v) => setField('hassEntschlossenheit', v)} onLabelClick={toggleHassEntschlossenheit} />
                 <StatInput label="Parade" value={form.parade} onChange={(v) => setField('parade', v)} />
                 <StatInput label="Rüstung" value={form.ruestung} onChange={(v) => setField('ruestung', v)} />
               </>
@@ -176,7 +176,7 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
               <>
                 <StatView label="Ausdauer" value={form.ausdauer} />
                 <StatView label="Macht" value={form.macht} />
-                <StatView label="Entschlossen" value={form.hassEntschlossenheit} />
+                <StatView label={form.hassEntschlossenheitType === 'Hass' ? 'Hass' : 'Entschlossenheit'} value={form.hassEntschlossenheit} onLabelClick={editing ? toggleHassEntschlossenheit : undefined} />
                 <StatView label="Parade" value={form.parade} />
                 <StatView label="Rüstung" value={form.ruestung} />
               </>
