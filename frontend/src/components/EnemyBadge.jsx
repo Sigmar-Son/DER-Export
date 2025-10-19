@@ -54,10 +54,10 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
   }, [name, eigenschaften, attributsstufe, ausdauer, macht, hassEntschlossenheit, parade, ruestung, kampffaehigkeiten, grausameFaehigkeiten]);
 
   const toggleHassEntschlossenheit = () => {
-    setForm((p) => ({
-      ...p,
-      hassEntschlossenheitType: p.hassEntschlossenheitType === 'Hass' ? 'Entschlossenheit' : 'Hass'
-    }));
+    setForm((p) => {
+      const nextType = p.hassEntschlossenheitType === 'Hass' ? 'Entschlossenheit' : 'Hass';
+      return { ...p, hassEntschlossenheitType: nextType };
+    });
   };
 
   const setField = (k, v) => setForm((p) => ({ ...p, [k]: v }));
