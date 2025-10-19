@@ -205,7 +205,7 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
               <>
                 <StatView label="Ausdauer" value={form.ausdauer} />
                 <StatView label="Macht" value={form.macht} />
-                <StatView label={form.hassEntschlossenheitType === 'Hass' ? 'Hass' : 'Entschlossenheit'} value={form.hassEntschlossenheit} onLabelClick={editing ? toggleHassEntschlossenheit : undefined} />
+                <StatView label={form.hassEntschlossenheitType === 'Hass' ? 'Hass' : 'Entschlossenheit'} value={form.hassEntschlossenheit} onLabelClick={toggleHassEntschlossenheit} />
                 <StatView label="Parade" value={form.parade} />
                 <StatView label="Rüstung" value={form.ruestung} />
               </>
