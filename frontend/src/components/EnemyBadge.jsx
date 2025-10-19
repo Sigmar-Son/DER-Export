@@ -142,20 +142,31 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           {isDM && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                if (editing) {
-                  onSaveEdit && onSaveEdit({ ...form });
-                } else {
-                  onEdit && onEdit(data);
-                }
-              }}
-              className={`${editing ? 'border-emerald-500 text-emerald-800 bg-emerald-50 hover:bg-emerald-100' : 'border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100'} text-[11px] px-2 py-1 rounded border flex items-center gap-1`}
-              title={editing ? 'Speichern' : 'Bearbeiten'}
-            >
-              {editing ? 'Speichern' : (<><Pencil className="w-3 h-3" /> Bearbeiten</>)}
-            </button>
+            <>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (editing) {
+                    onSaveEdit && onSaveEdit({ ...form });
+                  } else {
+                    onEdit && onEdit(data);
+                  }
+                }}
+                className={`${editing ? 'border-emerald-500 text-emerald-800 bg-emerald-50 hover:bg-emerald-100' : 'border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100'} text-[11px] px-2 py-1 rounded border flex items-center gap-1`}
+                title={editing ? 'Speichern' : 'Bearbeiten'}
+              >
+                {editing ? 'Speichern' : (<><Pencil className="w-3 h-3" /> Bearbeiten</>)}
+              </button>
+              {onDelete && !editing && (
+                <button
+                  onClick={(e) => { e.stopPropagation(); onDelete(data); }}
+                  className="text-[11px] px-2 py-1 rounded border border-red-400 text-red-800 bg-red-50 hover:bg-red-100"
+                  title="Löschen"
+                >
+                  Löschen
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
