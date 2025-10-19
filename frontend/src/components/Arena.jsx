@@ -44,9 +44,10 @@ const Arena = ({ sessionData, onTabSave }) => {
     return () => { if (onTabSave) onTabSave(null); };
   }, [onTabSave]);
 
-  const handleCreated = (evt) => {
-    if (evt?.type === 'combat' && sessionData?.role === 'dm') {
+  const handleCreated = async (evt) => {
+    if (evt?.type === 'combat') {
       setShowCombatLibrary(true);
+      await loadEnemies();
     }
   };
 
