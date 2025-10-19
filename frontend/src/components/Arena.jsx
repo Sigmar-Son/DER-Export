@@ -62,16 +62,21 @@ const Arena = ({ sessionData, onTabSave }) => {
     );
   });
 
-  const handleSaveNew = (enemy) => {
-    if (editInitial && editInitial.id) {
-      setEnemies((prev) => prev.map((e) => (e.id === editInitial.id ? { ...editInitial, ...enemy } : e)));
-      setEditInitial(null);
-    } else {
-      const withId = { id: crypto.randomUUID(), ...enemy };
-      setEnemies((prev) => [withId, ...prev]);
+  const handleSaveNew = async (enemy) => {
+    try {
+      if (editInitial && editInitial.id) {
+        const updated = await ArenaService.updateEnemy(sessionData.sessionId, editInitial.id, enemy);
+        setEnemies((prev) => prev.map((e) => (e.id === editInitial.id ? updated : e)));
+        setEditInitial(null);
+      } else {
+        const created = await ArenaService.createEnemy(sessionData.sessionId, enemy);
+        setEnemies((prev) => [created, ...prev]);
+      }
+      setCreating(false);
+      toast({ title: 'Gegner gespeichert', description: `${enemy.name || 'Unbenannt'}` });
+    } catch (e) {
+      toast({ title: 'Fehler', description: e.message || 'Speichern fehlgeschlagen', variant: 'destructive' });
     }
-    setCreating(false);
-    toast({ title: 'Gegner gespeichert', description: `${enemy.name || 'Unbenannt'}` });
   };
 
   const handleCancelNew = () => { setCreating(false); setEditInitial(null); };
