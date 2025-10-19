@@ -23,25 +23,9 @@ const DMEventCreator = ({ sessionData, onCreated }) => {
 
   return (
     <div className="flex items-center gap-2">
-      <Button onClick={() => setOpen((v) => !v)} className="bg-red-700 hover:bg-red-800 text-white">
+      <Button onClick={openLibrary} className="bg-red-700 hover:bg-red-800 text-white">
         Neues Ereignis
       </Button>
-      {open && (
-        <div className="flex items-center gap-2 bg-amber-50 border border-amber-300 rounded p-2">
-          <select
-            className="bg-white border border-amber-300 rounded px-2 py-1 text-sm"
-            value={selected}
-            onChange={(e) => setSelected(e.target.value)}
-          >
-            {EVENT_TYPES.map((t) => (
-              <option key={t.id} value={t.id}>{t.label}</option>
-            ))}
-          </select>
-          <Button onClick={createEvent} className="bg-emerald-700 hover:bg-emerald-800 text-white text-sm">
-            Erstellen
-          </Button>
-        </div>
-      )}
     </div>
   );
 };
