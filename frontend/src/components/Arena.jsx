@@ -12,31 +12,12 @@ const EVENT_TYPES = [
 ];
 
 const DMEventCreator = ({ sessionData, onCreated }) => {
-  const [open, setOpen] = React.useState(false);
-  const [selected, setSelected] = React.useState(EVENT_TYPES[0].id);
-
   const isDM = sessionData?.role === 'dm';
-
-  const createEvent = async () => {
+  const openLibrary = () => {
     if (!isDM) return;
-    try {
-      if (selected === 'combat') {
-        const content = `Neues Ereignis: Kampf beginnt!`;
-        await LogbookService.createLogbookEntry(sessionData.sessionId, {
-          content,
-          authorName: sessionData?.dmName || 'Dungeonmaster',
-          authorRole: 'dm',
-          clientTimestamp: new Date().toISOString().replace('Z', ''),
-          clientTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone
-        });
-        toast({ title: 'Ereignis erstellt', description: 'Kampf wurde im Logbuch angekündigt.' });
-        onCreated && onCreated({ type: 'combat' });
-      }
-      setOpen(false);
-    } catch (e) {
-      toast({ title: 'Fehler', description: 'Ereignis konnte nicht erstellt werden.', variant: 'destructive' });
-    }
+    onCreated && onCreated({ type: 'combat' });
   };
+
 
   if (!isDM) return null;
 
