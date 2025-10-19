@@ -26,6 +26,7 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
     ausdauer,
     macht,
     hassEntschlossenheit,
+    hassEntschlossenheitType: data.hassEntschlossenheitType || 'Entschlossenheit',
     parade,
     ruestung,
     kampffaehigkeiten,
