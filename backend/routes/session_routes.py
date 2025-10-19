@@ -474,3 +474,10 @@ async def update_arena_enemy(session_id: str, enemy_id: str, payload: Dict[str, 
         raise HTTPException(status_code=404, detail='Gegner nicht gefunden')
     doc.pop('_id', None)
     return doc
+
+@router.delete("/{session_id}/arena/enemies/{enemy_id}")
+async def delete_arena_enemy(session_id: str, enemy_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    res = await db.arena_enemies.delete_one({'sessionId': session_id, 'id': enemy_id})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail='Gegner nicht gefunden')
+    return {"message": "Gegner gelöscht", "id": enemy_id}
