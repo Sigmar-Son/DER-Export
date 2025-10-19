@@ -86,6 +86,16 @@ const Arena = ({ sessionData, onTabSave }) => {
       <Card className="bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-200 shadow-lg">
         <CardHeader>
           <div className="flex items-center justify-between gap-3 flex-wrap">
+  const loadEnemies = async () => {
+    if (!sessionData?.sessionId) return;
+    try {
+      const list = await ArenaService.listEnemies(sessionData.sessionId);
+      setEnemies(list);
+    } catch (e) {
+      // ignore for now
+    }
+  };
+
             <CardTitle className="text-amber-900 text-lg flex items-center gap-2">
               <Dice6 className="w-5 h-5" />
               Die Arena
