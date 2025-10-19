@@ -180,6 +180,16 @@ const Arena = ({ sessionData, onTabSave }) => {
                     editing={editingId === enemy.id}
                     onSaveEdit={(updated) => handleSaveInline({ ...updated, id: enemy.id })}
                     onCancelEdit={() => setEditingId(null)}
+                    onDelete={async (en) => {
+                      if (!window.confirm(`"${en.name}" wirklich löschen?`)) return;
+                      try {
+                        await ArenaService.deleteEnemy(sessionData.sessionId, en.id);
+                        setEnemies((prev) => prev.filter((e) => e.id !== en.id));
+                        toast({ title: 'Gelöscht', description: `${en.name}` });
+                      } catch (e) {
+                        toast({ title: 'Fehler', description: e.message || 'Löschen fehlgeschlagen', variant: 'destructive' });
+                      }
+                    }}
                   />
                 ))}
               </div>
