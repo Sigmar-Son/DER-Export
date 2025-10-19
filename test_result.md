@@ -985,9 +985,10 @@ frontend:
 
 test_plan:
   current_focus:
+    - "Story and Logbook API Endpoints - COMPLETED AND TESTED"
     - "Session Export/Import Endpoints - COMPLETED AND TESTED"
     - "Logbook Update Client Timestamp Fix - COMPLETED AND TESTED"
-    - "All new backend functionality working correctly"
+    - "All backend functionality working correctly"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
