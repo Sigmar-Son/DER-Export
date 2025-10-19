@@ -45,10 +45,12 @@ const Arena = ({ sessionData, onTabSave }) => {
   }, [onTabSave]);
 
 
+  const sid = sessionData?.sessionId || sessionData?.id;
+
   const loadEnemies = async () => {
-    if (!sessionData?.sessionId) return;
+    if (!sid) return;
     try {
-      const list = await ArenaService.listEnemies(sessionData.sessionId);
+      const list = await ArenaService.listEnemies(sid);
       setEnemies(list);
     } catch (e) {
       // ignore for now
