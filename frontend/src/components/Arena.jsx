@@ -44,6 +44,17 @@ const Arena = ({ sessionData, onTabSave }) => {
     return () => { if (onTabSave) onTabSave(null); };
   }, [onTabSave]);
 
+
+  const loadEnemies = async () => {
+    if (!sessionData?.sessionId) return;
+    try {
+      const list = await ArenaService.listEnemies(sessionData.sessionId);
+      setEnemies(list);
+    } catch (e) {
+      // ignore for now
+    }
+  };
+
   const handleCreated = async (evt) => {
     if (evt?.type === 'combat') {
       setShowCombatLibrary(true);
