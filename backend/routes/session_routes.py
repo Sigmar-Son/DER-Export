@@ -8,6 +8,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 import logging
 from datetime import datetime, timezone
 import uuid
+import json
 
 logger = logging.getLogger(__name__)
 
@@ -22,36 +23,29 @@ router = APIRouter(prefix="/sessions", tags=["sessions"])
 
 @router.post("/", response_model=SessionDetail)
 async def create_session(session_data: SessionCreate, db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Erstellt eine neue Session mit DM-Profil"""
     try:
         session = await SessionService.create_session(session_data, db)
         return SessionDetail.from_session(session)
-        
     except Exception as e:
         logger.error(f"Error creating session: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/", response_model=List[SessionResponse])
 async def get_all_sessions(db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Lädt alle Sessions (für DM Session Manager)"""
     try:
         sessions = await SessionService.get_all_sessions(db)
         return [SessionResponse.from_session(session) for session in sessions]
-        
     except Exception as e:
         logger.error(f"Error loading sessions: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Fehler beim Laden der Sessions: {str(e)}")
 
 @router.get("/{session_id}", response_model=SessionDetail)
 async def get_session(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Lädt eine spezifische Session mit allen Profilen"""
     try:
         session = await SessionService.get_session(session_id, db)
         if not session:
             raise HTTPException(status_code=404, detail="Session nicht gefunden")
-        
         return SessionDetail.from_session(session)
-        
     except HTTPException:
         raise
     except Exception as e:
@@ -60,19 +54,14 @@ async def get_session(session_id: str, db: AsyncIOMotorDatabase = Depends(get_da
 
 @router.post("/{session_id}/profiles", response_model=UserProfile)
 async def add_profile_to_session(session_id: str, profile_data: UserProfileCreate, db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Fügt ein neues Profil zu einer Session hinzu"""
     try:
         session = await SessionService.add_profile_to_session(session_id, profile_data, db)
         if not session:
             raise HTTPException(status_code=404, detail="Session nicht gefunden")
-        
-        # Finde das neu hinzugefügte Profil
         for profile in session.profiles:
             if profile.ingameName == profile_data.ingameName and profile.role == profile_data.role:
                 return profile
-        
         raise HTTPException(status_code=500, detail="Profil konnte nicht gefunden werden")
-        
     except HTTPException:
         raise
     except Exception as e:
@@ -81,14 +70,11 @@ async def add_profile_to_session(session_id: str, profile_data: UserProfileCreat
 
 @router.get("/{session_id}/profiles", response_model=List[UserProfile])
 async def get_session_profiles(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Lädt alle Profile einer Session"""
     try:
         session = await SessionService.get_session(session_id, db)
         if not session:
             raise HTTPException(status_code=404, detail="Session nicht gefunden")
-        
         return session.profiles
-        
     except HTTPException:
         raise
     except Exception as e:
@@ -97,29 +83,23 @@ async def get_session_profiles(session_id: str, db: AsyncIOMotorDatabase = Depen
 
 @router.post("/{session_id}/verify-password")
 async def verify_session_password(session_id: str, password_data: dict, db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Verifiziert das Session-Passwort"""
     try:
         password = password_data.get("password", "")
         is_valid = await SessionService.verify_session_password(session_id, password, db)
-        
         return {"valid": is_valid}
-        
     except Exception as e:
         logger.error(f"Error verifying password for session {session_id}: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Fehler bei der Passwort-Verifizierung: {str(e)}")
 
 @router.delete("/{session_id}")
 async def delete_session(session_id: str, password_data: dict, db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Löscht eine Session mit Passwort-Verifizierung"""
     try:
         password = password_data.get("password", "")
         success = await SessionService.delete_session(session_id, password, db)
-        
         if success:
             return {"message": "Session erfolgreich gelöscht"}
         else:
             raise HTTPException(status_code=500, detail="Session konnte nicht gelöscht werden")
-        
     except HTTPException:
         raise
     except Exception as e:
@@ -127,12 +107,11 @@ async def delete_session(session_id: str, password_data: dict, db: AsyncIOMotorD
         raise HTTPException(status_code=500, detail=str(e))
 
 # =============================
-# Session Export/Import (Backup/Restore)
+# Helpers for export/import
 # =============================
 
 def _to_iso(value):
     if isinstance(value, datetime):
-        # ensure timezone-aware ISO
         if value.tzinfo is None:
             value = value.replace(tzinfo=timezone.utc)
         return value.isoformat()
@@ -151,22 +130,21 @@ async def _serialize_doc(doc: Dict[str, Any]) -> Dict[str, Any]:
             out[k] = _to_iso(v)
     return out
 
+# =============================
+# Export/Import/Undo
+# =============================
+
 @router.get("/{session_id}/export")
 async def export_session(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Exportiert alle Sitzungsdaten (ohne Würfelhistorie) als JSON-Download"""
-    # Load session
     session_doc = await db.sessions.find_one({"id": session_id})
     if not session_doc:
         raise HTTPException(status_code=404, detail="Session nicht gefunden")
 
-    # overlays
     overlays = await db.character_overlay.find({"sessionId": session_id}).to_list(length=None)
-    # notes
     notes = await db.character_notes.find({"sessionId": session_id}).to_list(length=None)
-    # logbook
     logbook = await db.logbook_entries.find({"sessionId": session_id}).to_list(length=None)
-    # story
     story = await db.stories.find_one({"session_id": session_id})
+    arena_enemies = await db.arena_enemies.find({"sessionId": session_id}).to_list(length=None)
 
     payload: Dict[str, Any] = {
         "meta": {
@@ -179,30 +157,18 @@ async def export_session(session_id: str, db: AsyncIOMotorDatabase = Depends(get
         "notes": [await _serialize_doc(x) for x in notes],
         "logbookEntries": [await _serialize_doc(x) for x in logbook],
         "story": await _serialize_doc(story) if story else None,
+        "arenaEnemies": [await _serialize_doc(x) for x in arena_enemies],
     }
 
-    # Build response with download headers
     filename = f"session-{session_id}-backup-{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}.json"
     return Response(
-        content=json_dumps(payload),
+        content=json.dumps(payload, ensure_ascii=False, default=str),
         media_type="application/json",
         headers={
             "Content-Disposition": f"attachment; filename={filename}",
             "Cache-Control": "no-cache",
         },
     )
-
-# Lightweight JSON dumps without extra deps
-import json
-
-def json_dumps(data: Any) -> str:
-    def default(o):
-        if isinstance(o, datetime):
-            if o.tzinfo is None:
-                o = o.replace(tzinfo=timezone.utc)
-            return o.isoformat()
-        return str(o)
-    return json.dumps(data, default=default, ensure_ascii=False)
 
 
 def _parse_datetime(val: Any) -> Any:
@@ -216,30 +182,27 @@ def _parse_datetime(val: Any) -> Any:
     return val
 
 async def _archive_current_data(session_id: str, db: AsyncIOMotorDatabase, batch_id: str) -> Dict[str, int]:
-    """Archive current data by moving them out of active session scope. Returns counts."""
     now = datetime.now(timezone.utc).isoformat()
     archived_session_id = f"{session_id}::archived::{batch_id}"
-    counts = {"overlays": 0, "notes": 0, "logbookEntries": 0, "story": 0, "session": 0}
+    counts = {"overlays": 0, "notes": 0, "logbookEntries": 0, "story": 0, "session": 0, "arenaEnemies": 0}
 
-    # overlays
     res = await db.character_overlay.update_many({"sessionId": session_id}, {"$set": {"sessionId": archived_session_id, "archived": True, "archivedBatchId": batch_id, "archivedAt": now}})
     counts["overlays"] = res.modified_count
 
-    # notes
     res = await db.character_notes.update_many({"sessionId": session_id}, {"$set": {"sessionId": archived_session_id, "archived": True, "archivedBatchId": batch_id, "archivedAt": now}})
     counts["notes"] = res.modified_count
 
-    # logbook
     res = await db.logbook_entries.update_many({"sessionId": session_id}, {"$set": {"sessionId": archived_session_id, "archived": True, "archivedBatchId": batch_id, "archivedAt": now}})
     counts["logbookEntries"] = res.modified_count
 
-    # story (single doc)
     story_doc = await db.stories.find_one({"session_id": session_id})
     if story_doc:
         await db.stories.update_one({"session_id": session_id}, {"$set": {"session_id": archived_session_id, "archived": True, "archivedBatchId": batch_id, "archivedAt": now}})
         counts["story"] = 1
 
-    # session archive copy
+    res = await db.arena_enemies.update_many({"sessionId": session_id}, {"$set": {"sessionId": archived_session_id, "archived": True, "archivedBatchId": batch_id, "archivedAt": now}})
+    counts["arenaEnemies"] = res.modified_count
+
     sess = await db.sessions.find_one({"id": session_id})
     if sess:
         sess_copy = dict(sess)
@@ -252,9 +215,8 @@ async def _archive_current_data(session_id: str, db: AsyncIOMotorDatabase, batch
     return counts
 
 async def _restore_archived(session_id: str, db: AsyncIOMotorDatabase, batch_id: str) -> Dict[str, int]:
-    """Restore archived docs back to active session scope for given batch."""
     archived_session_id = f"{session_id}::archived::{batch_id}"
-    counts = {"overlays": 0, "notes": 0, "logbookEntries": 0, "story": 0, "session": 0}
+    counts = {"overlays": 0, "notes": 0, "logbookEntries": 0, "story": 0, "session": 0, "arenaEnemies": 0}
 
     res = await db.character_overlay.update_many({"sessionId": archived_session_id, "archivedBatchId": batch_id}, {"$set": {"sessionId": session_id}, "$unset": {"archived": "", "archivedBatchId": "", "archivedAt": ""}})
     counts["overlays"] = res.modified_count
@@ -270,11 +232,12 @@ async def _restore_archived(session_id: str, db: AsyncIOMotorDatabase, batch_id:
         await db.stories.update_one({"session_id": archived_session_id, "archivedBatchId": batch_id}, {"$set": {"session_id": session_id}, "$unset": {"archived": "", "archivedBatchId": "", "archivedAt": ""}})
         counts["story"] = 1
 
-    # restore session from archive copy
+    res = await db.arena_enemies.update_many({"sessionId": archived_session_id, "archivedBatchId": batch_id}, {"$set": {"sessionId": session_id}, "$unset": {"archived": "", "archivedBatchId": "", "archivedAt": ""}})
+    counts["arenaEnemies"] = res.modified_count
+
     arch = await db.session_archives.find_one({"id": session_id, "archivedBatchId": batch_id})
     if arch:
         arch.pop('_id', None)
-        # Do not overwrite id; ensure it matches
         await db.sessions.update_one({"id": session_id}, {"$set": {
             "partyName": arch.get("partyName"),
             "dmName": arch.get("dmName"),
@@ -286,7 +249,7 @@ async def _restore_archived(session_id: str, db: AsyncIOMotorDatabase, batch_id:
     return counts
 
 async def _delete_imported(db: AsyncIOMotorDatabase, batch_id: str) -> Dict[str, int]:
-    counts = {"overlays": 0, "notes": 0, "logbookEntries": 0, "story": 0}
+    counts = {"overlays": 0, "notes": 0, "logbookEntries": 0, "story": 0, "arenaEnemies": 0}
     res = await db.character_overlay.delete_many({"importBatchId": batch_id})
     counts["overlays"] = res.deleted_count
     res = await db.character_notes.delete_many({"importBatchId": batch_id})
@@ -295,11 +258,12 @@ async def _delete_imported(db: AsyncIOMotorDatabase, batch_id: str) -> Dict[str,
     counts["logbookEntries"] = res.deleted_count
     res = await db.stories.delete_many({"importBatchId": batch_id})
     counts["story"] = res.deleted_count
+    res = await db.arena_enemies.delete_many({"importBatchId": batch_id})
+    counts["arenaEnemies"] = res.deleted_count
     return counts
 
 @router.post("/{session_id}/import")
 async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "replace", db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Importiert Sitzungsdaten in eine Ziel-Session. Standard: Replace mit Sicherungs-Archivierung und Rollback."""
     if mode not in ("replace", "merge"):
         raise HTTPException(status_code=400, detail="Ungültiger Modus. Erlaubt: replace, merge")
 
@@ -311,7 +275,6 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
     batch_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc)
 
-    # record import
     await db.session_imports.insert_one({
         "id": str(uuid.uuid4()),
         "sessionId": session_id,
@@ -324,11 +287,8 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
     try:
         if mode == "replace":
             await _archive_current_data(session_id, db, batch_id)
-        # else: merge does not archive
 
-        # Update session meta (partyName, dmName, password, profiles)
         session_data = payload.get("session") or {}
-        # ensure session exists
         existing = await db.sessions.find_one({"id": session_id})
         if not existing:
             raise HTTPException(status_code=404, detail="Ziel-Session nicht gefunden")
@@ -342,7 +302,6 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
         if to_set:
             await db.sessions.update_one({"id": session_id}, {"$set": to_set})
 
-        # overlays
         overlays = payload.get("overlays", [])
         for ov in overlays:
             doc = {
@@ -355,7 +314,6 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
             }
             await db.character_overlay.insert_one(doc)
 
-        # notes
         notes = payload.get("notes", [])
         for nt in notes:
             doc = {
@@ -369,7 +327,6 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
             }
             await db.character_notes.insert_one(doc)
 
-        # logbook entries
         entries = payload.get("logbookEntries", [])
         for en in entries:
             doc = {
@@ -384,7 +341,6 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
             }
             await db.logbook_entries.insert_one(doc)
 
-        # story (single doc)
         story = payload.get("story")
         if story:
             doc = dict(story)
@@ -395,7 +351,28 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
             doc['importBatchId'] = batch_id
             await db.stories.insert_one(doc)
 
-        # success
+        arena = payload.get("arenaEnemies", [])
+        for ar in arena:
+            doc = {
+                'id': ar.get('id') or str(uuid.uuid4()),
+                'sessionId': session_id,
+                'name': ar.get('name', ''),
+                'eigenschaften': ar.get('eigenschaften', ''),
+                'attributsstufe': ar.get('attributsstufe', ''),
+                'ausdauer': ar.get('ausdauer', ''),
+                'macht': ar.get('macht', ''),
+                'hassEntschlossenheit': ar.get('hassEntschlossenheit', ''),
+                'hassEntschlossenheitType': ar.get('hassEntschlossenheitType', 'Entschlossenheit'),
+                'parade': ar.get('parade', ''),
+                'ruestung': ar.get('ruestung', ''),
+                'kampffaehigkeiten': ar.get('kampffaehigkeiten', ''),
+                'grausameFaehigkeiten': ar.get('grausameFaehigkeiten', ''),
+                'createdAt': _parse_datetime(ar.get('createdAt')) or now,
+                'updatedAt': _parse_datetime(ar.get('updatedAt')) or now,
+                'importBatchId': batch_id,
+            }
+            await db.arena_enemies.insert_one(doc)
+
         await db.session_imports.update_one({"sessionId": session_id, "batchId": batch_id}, {"$set": {"status": "completed", "finishedAt": datetime.now(timezone.utc)}})
 
         return {
@@ -406,12 +383,12 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
                 "notes": len(notes),
                 "logbookEntries": len(entries),
                 "story": 1 if story else 0,
+                "arenaEnemies": len(arena),
             }
         }
 
     except Exception as e:
         logger.error(f"Import failed for session {session_id}: {e}")
-        # rollback
         await _delete_imported(db, batch_id)
         await _restore_archived(session_id, db, batch_id)
         await db.session_imports.update_one({"sessionId": session_id, "batchId": batch_id}, {"$set": {"status": "failed", "failedAt": datetime.now(timezone.utc), "error": str(e)}})
@@ -419,14 +396,12 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
 
 @router.post("/{session_id}/import/undo")
 async def undo_last_import(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Macht den letzten erfolgreichen Import rückgängig (löscht neue und stellt archivierte Daten wieder her)."""
     last = await db.session_imports.find({"sessionId": session_id, "status": "completed"}).sort("finishedAt", -1).to_list(length=1)
     if not last:
         raise HTTPException(status_code=404, detail="Kein abgeschlossener Import gefunden")
     imp = last[0]
     batch_id = imp["batchId"]
 
-    # delete imported docs and restore archived
     del_counts = await _delete_imported(db, batch_id)
     res_counts = await _restore_archived(session_id, db, batch_id)
 
@@ -438,3 +413,64 @@ async def undo_last_import(session_id: str, db: AsyncIOMotorDatabase = Depends(g
         "deleted": del_counts,
         "restored": res_counts,
     }
+
+# =============================
+# Arena Enemies CRUD (persist)
+# =============================
+
+@router.get("/{session_id}/arena/enemies")
+async def list_arena_enemies(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    docs = await db.arena_enemies.find({"sessionId": session_id, "archived": {"$ne": True}}).sort("updatedAt", -1).to_list(length=None)
+    out = []
+    for d in docs:
+        d.pop('_id', None)
+        out.append(d)
+    return out
+
+@router.post("/{session_id}/arena/enemies")
+async def create_arena_enemy(session_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    now = datetime.now(timezone.utc)
+    doc = {
+        'id': payload.get('id') or str(uuid.uuid4()),
+        'sessionId': session_id,
+        'name': payload.get('name', ''),
+        'eigenschaften': payload.get('eigenschaften', ''),
+        'attributsstufe': payload.get('attributsstufe', ''),
+        'ausdauer': payload.get('ausdauer', ''),
+        'macht': payload.get('macht', ''),
+        'hassEntschlossenheit': payload.get('hassEntschlossenheit', ''),
+        'hassEntschlossenheitType': payload.get('hassEntschlossenheitType', 'Entschlossenheit'),
+        'parade': payload.get('parade', ''),
+        'ruestung': payload.get('ruestung', ''),
+        'kampffaehigkeiten': payload.get('kampffaehigkeiten', ''),
+        'grausameFaehigkeiten': payload.get('grausameFaehigkeiten', ''),
+        'createdAt': now,
+        'updatedAt': now,
+    }
+    await db.arena_enemies.insert_one(doc)
+    doc.pop('_id', None)
+    return doc
+
+@router.put("/{session_id}/arena/enemies/{enemy_id}")
+async def update_arena_enemy(session_id: str, enemy_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    now = datetime.now(timezone.utc)
+    update = {
+        'name': payload.get('name', ''),
+        'eigenschaften': payload.get('eigenschaften', ''),
+        'attributsstufe': payload.get('attributsstufe', ''),
+        'ausdauer': payload.get('ausdauer', ''),
+        'macht': payload.get('macht', ''),
+        'hassEntschlossenheit': payload.get('hassEntschlossenheit', ''),
+        'hassEntschlossenheitType': payload.get('hassEntschlossenheitType', 'Entschlossenheit'),
+        'parade': payload.get('parade', ''),
+        'ruestung': payload.get('ruestung', ''),
+        'kampffaehigkeiten': payload.get('kampffaehigkeiten', ''),
+        'grausameFaehigkeiten': payload.get('grausameFaehigkeiten', ''),
+        'updatedAt': now,
+    }
+    await db.arena_enemies.update_one({'sessionId': session_id, 'id': enemy_id}, {'$set': update})
+    doc = await db.arena_enemies.find_one({'sessionId': session_id, 'id': enemy_id})
+    if not doc:
+        raise HTTPException(status_code=404, detail='Gegner nicht gefunden')
+    doc.pop('_id', None)
+    return doc
