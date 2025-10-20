@@ -299,7 +299,7 @@ const Arena = ({ sessionData, onTabSave }) => {
                     {arenaEnemies.length > 0 ? (
                       <>
                         {/* Zeige aktive Arena-Gegner mit neuer Card */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
                           {arenaEnemies.map((enemy) => (
                             <ArenaEnemyCard
                               key={enemy.id}
