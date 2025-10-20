@@ -195,14 +195,12 @@ const Arena = ({ sessionData, onTabSave }) => {
                         toast({ title: 'Fehler', description: 'Keine Session-ID verfügbar', variant: 'destructive' });
                         return;
                       }
-                      setEditingId(null);
-                      const prevList = enemies;
-                      setEnemies((cur) => cur.filter((e) => e.id !== en.id));
                       try {
                         await ArenaService.deleteEnemy(sid, en.id);
-                        toast({ title: 'Gelöscht', description: `${en.name}` });
+                        setEditingId(null);
+                        await loadEnemies();
+                        toast({ title: 'Gelöscht', description: `${en.name || 'Gegner'}` });
                       } catch (e) {
-                        setEnemies(prevList);
                         toast({ title: 'Fehler', description: e.message || 'Löschen fehlgeschlagen', variant: 'destructive' });
                       }
                     }}
