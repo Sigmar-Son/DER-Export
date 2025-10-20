@@ -116,23 +116,31 @@ const Arena = ({ sessionData, onTabSave }) => {
   };
 
   const toggleDeleteMode = async () => {
+    console.log('🔴 toggleDeleteMode aufgerufen', { deleteMode, selectedCount: selectedForDeletion.size });
+    
     if (deleteMode && selectedForDeletion.size > 0) {
       // Lösche ausgewählte Badges
+      console.log('🔴 Versuche zu löschen:', Array.from(selectedForDeletion));
       if (!window.confirm(`${selectedForDeletion.size} Badge(s) wirklich löschen?`)) {
+        console.log('🔴 Benutzer hat abgebrochen');
         return;
       }
       
       const idsToDelete = Array.from(selectedForDeletion);
       try {
+        console.log('🔴 Lösche:', idsToDelete);
         // Lösche alle ausgewählten
         await Promise.all(idsToDelete.map(id => ArenaService.deleteEnemy(sid, id)));
         await loadEnemies();
         toast({ title: 'Gelöscht', description: `${idsToDelete.length} Badge(s) entfernt` });
         setSelectedForDeletion(new Set());
+        console.log('🔴 Erfolgreich gelöscht');
       } catch (e) {
+        console.error('🔴 Fehler beim Löschen:', e);
         toast({ title: 'Fehler', description: e.message || 'Löschen fehlgeschlagen', variant: 'destructive' });
       }
     }
+    console.log('🔴 Wechsle deleteMode zu:', !deleteMode);
     setDeleteMode(!deleteMode);
   };
 
