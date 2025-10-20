@@ -118,11 +118,23 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
 
   return (
     <div
-      className="group relative p-2 rounded-lg border-2 border-amber-400 bg-gradient-to-br from-amber-50/95 to-amber-100/90 shadow hover:shadow-lg transition-all"
+      className={`group relative p-2 rounded-lg border-2 ${isSelected ? 'border-red-500 bg-red-50' : 'border-amber-400 bg-gradient-to-br from-amber-50/95 to-amber-100/90'} shadow hover:shadow-lg transition-all`}
       title="Gegner/NPC"
     >
+      {/* Checkbox für Delete-Mode */}
+      {deleteMode && isDM && (
+        <div className="absolute top-2 left-2 z-10">
+          <input
+            type="checkbox"
+            checked={isSelected}
+            onChange={onToggleSelection}
+            className="w-5 h-5 cursor-pointer"
+          />
+        </div>
+      )}
+      
       {/* Header */}
-      <div className="flex items-start justify-between mb-2">
+      <div className={`flex items-start justify-between mb-2 ${deleteMode ? 'ml-8' : ''}`}>
         <div className="min-w-0 flex-1">
           <div className="flex items-center">
             {editing ? (
