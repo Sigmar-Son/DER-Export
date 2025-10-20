@@ -6,6 +6,7 @@ import { toast } from '../hooks/use-toast';
 import { ArenaService } from '../services/arenaService';
 import EnemyBadge from './EnemyBadge';
 import EnemyBadgeEditor from './EnemyBadgeEditor';
+import ArenaEnemyCard from './ArenaEnemyCard';
 
 const EVENT_TYPES = [
   { id: 'combat', label: 'Kampf' },
