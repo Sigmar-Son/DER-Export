@@ -539,7 +539,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Character Sheet Notes API Endpoints - COMPLETED"
+    - "Arena Enemy Delete Functionality - COMPLETED"
     - "Character Sheet Edit Mode - Bearbeiten button not visible"
   stuck_tasks:
     - "Character Sheet Frontend Component - missing edit functionality (notes endpoints now available)"
