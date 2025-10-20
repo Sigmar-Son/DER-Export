@@ -27,54 +27,54 @@ export default function ArenaEnemyCard({ enemy, isDM, onUpdate, onRemove }) {
   };
 
   return (
-    <div className="relative p-3 rounded-lg border-2 border-amber-400 bg-gradient-to-br from-amber-50/95 to-amber-100/90 shadow hover:shadow-lg transition-all">
+    <div className="relative p-2 rounded-lg border-2 border-amber-400 bg-gradient-to-br from-amber-50/95 to-amber-100/90 shadow hover:shadow-lg transition-all">
       {/* Header mit Anzeigename und Kreuz-Icon */}
-      <div className="flex items-start justify-between gap-2 mb-2">
+      <div className="flex items-start justify-between gap-1 mb-1">
         <div className="flex-1 min-w-0">
           {isDM ? (
             <input
               type="text"
               value={displayName}
               onChange={(e) => handleFieldChange('displayName', e.target.value)}
-              className="text-base font-extrabold text-amber-900 bg-transparent border-b border-amber-300 focus:border-amber-500 outline-none w-full"
+              className="text-sm font-extrabold text-amber-900 bg-transparent border-b border-amber-300 focus:border-amber-500 outline-none w-full"
               placeholder="Anzeigename"
             />
           ) : (
-            <h3 className="text-base font-extrabold text-amber-900 truncate">{displayName || enemy.name}</h3>
+            <h3 className="text-sm font-extrabold text-amber-900 truncate">{displayName || enemy.name}</h3>
           )}
         </div>
         {isDM && onRemove && (
           <button
             onClick={() => onRemove(enemy.id)}
-            className="flex-shrink-0 p-1 hover:bg-amber-200 rounded transition-colors"
+            className="flex-shrink-0 p-0.5 hover:bg-amber-200 rounded transition-colors"
             title="Aus Arena entfernen"
           >
-            <X className="w-4 h-4 text-amber-600 hover:text-amber-900" />
+            <X className="w-3 h-3 text-amber-600 hover:text-amber-900" />
           </button>
         )}
       </div>
 
       {/* Name und Eigenschaften nebeneinander ohne Labels */}
-      <div className="flex gap-2 mb-3 text-xs text-amber-700">
+      <div className="flex gap-1 mb-2 text-[10px] text-amber-700">
         <div className="font-medium truncate">{enemy.name}</div>
         <div className="italic truncate">{enemy.eigenschaften}</div>
       </div>
 
       {/* Attribute in kompakter Zeile */}
-      <div className="flex gap-3 mb-3">
+      <div className="flex gap-2 mb-2">
         {/* Ausdauer */}
         <div className="flex-1">
-          <div className="text-[10px] text-amber-600 font-semibold mb-1">Ausdauer</div>
+          <div className="text-[8px] text-amber-600 font-semibold mb-0.5">Ausdauer</div>
           {isDM ? (
             <input
               type="text"
               value={ausdauer}
               onChange={(e) => handleFieldChange('ausdauer', e.target.value)}
-              className="w-full text-center text-lg font-bold text-amber-900 bg-white/50 border border-amber-300 focus:border-amber-500 rounded outline-none px-2 py-1"
+              className="w-full text-center text-sm font-bold text-amber-900 bg-white/50 border border-amber-300 focus:border-amber-500 rounded outline-none px-1 py-0.5"
               placeholder="0"
             />
           ) : (
-            <div className="text-center text-lg font-bold text-amber-900 bg-white/50 border border-amber-300 rounded px-2 py-1">
+            <div className="text-center text-sm font-bold text-amber-900 bg-white/50 border border-amber-300 rounded px-1 py-0.5">
               {ausdauer || enemy.ausdauer || '0'}
             </div>
           )}
@@ -82,7 +82,7 @@ export default function ArenaEnemyCard({ enemy, isDM, onUpdate, onRemove }) {
 
         {/* Hass/Entschlossenheit */}
         <div className="flex-1">
-          <div className="text-[10px] text-amber-600 font-semibold mb-1 truncate">
+          <div className="text-[8px] text-amber-600 font-semibold mb-0.5 truncate">
             {enemy.hassEntschlossenheitType === 'Hass' ? 'Hass' : 'Entschlossenheit'}
           </div>
           {isDM ? (
@@ -90,11 +90,11 @@ export default function ArenaEnemyCard({ enemy, isDM, onUpdate, onRemove }) {
               type="text"
               value={hassEntschlossenheit}
               onChange={(e) => handleFieldChange('hassEntschlossenheit', e.target.value)}
-              className="w-full text-center text-lg font-bold text-amber-900 bg-white/50 border border-amber-300 focus:border-amber-500 rounded outline-none px-2 py-1"
+              className="w-full text-center text-sm font-bold text-amber-900 bg-white/50 border border-amber-300 focus:border-amber-500 rounded outline-none px-1 py-0.5"
               placeholder="0"
             />
           ) : (
-            <div className="text-center text-lg font-bold text-amber-900 bg-white/50 border border-amber-300 rounded px-2 py-1">
+            <div className="text-center text-sm font-bold text-amber-900 bg-white/50 border border-amber-300 rounded px-1 py-0.5">
               {hassEntschlossenheit || enemy.hassEntschlossenheit || '0'}
             </div>
           )}
@@ -103,17 +103,17 @@ export default function ArenaEnemyCard({ enemy, isDM, onUpdate, onRemove }) {
 
       {/* Kampffähigkeiten */}
       <div>
-        <div className="text-[10px] text-amber-600 font-semibold mb-1">Kampffähigkeiten</div>
+        <div className="text-[8px] text-amber-600 font-semibold mb-0.5">Kampffähigkeiten</div>
         {isDM ? (
           <textarea
             value={enemy.kampffaehigkeiten || ''}
             onChange={(e) => handleFieldChange('kampffaehigkeiten', e.target.value)}
-            className="w-full text-xs text-amber-900 bg-white/50 border border-amber-300 focus:border-amber-500 outline-none rounded p-2 resize-none"
+            className="w-full text-[10px] text-amber-900 bg-white/50 border border-amber-300 focus:border-amber-500 outline-none rounded p-1 resize-none"
             placeholder="Kampffähigkeiten..."
             rows={2}
           />
         ) : (
-          <div className="text-xs text-amber-900 bg-white/50 border border-amber-300 rounded p-2 min-h-[3rem]">
+          <div className="text-[10px] text-amber-900 bg-white/50 border border-amber-300 rounded p-1 min-h-[2rem]">
             {enemy.kampffaehigkeiten || 'Keine'}
           </div>
         )}
