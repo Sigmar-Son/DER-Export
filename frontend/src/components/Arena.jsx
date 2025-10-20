@@ -38,6 +38,8 @@ const Arena = ({ sessionData, onTabSave }) => {
   const [creating, setCreating] = React.useState(false);
   const [editInitial, setEditInitial] = React.useState(null);
   const [editingId, setEditingId] = React.useState(null);
+  const [deleteMode, setDeleteMode] = React.useState(false);
+  const [selectedForDeletion, setSelectedForDeletion] = React.useState(new Set());
 
   React.useEffect(() => {
     if (onTabSave) onTabSave(null);
