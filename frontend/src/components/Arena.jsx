@@ -190,6 +190,22 @@ const Arena = ({ sessionData, onTabSave }) => {
                     editing={editingId === enemy.id}
                     onSaveEdit={(updated) => handleSaveInline({ ...updated, id: enemy.id })}
                     onCancelEdit={() => setEditingId(null)}
+                    onDelete={async (en) => {
+                      if (!sid) {
+                        toast({ title: 'Fehler', description: 'Keine Session-ID verfügbar', variant: 'destructive' });
+                        return;
+                      }
+                      setEditingId(null);
+                      const prevList = enemies;
+                      setEnemies((cur) => cur.filter((e) => e.id !== en.id));
+                      try {
+                        await ArenaService.deleteEnemy(sid, en.id);
+                        toast({ title: 'Gelöscht', description: `${en.name}` });
+                      } catch (e) {
+                        setEnemies(prevList);
+                        toast({ title: 'Fehler', description: e.message || 'Löschen fehlgeschlagen', variant: 'destructive' });
+                      }
+                    }}
                   />
                 ))}
               </div>
