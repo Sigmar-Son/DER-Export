@@ -231,6 +231,9 @@ const Arena = ({ sessionData, onTabSave }) => {
                     editing={editingId === enemy.id}
                     onSaveEdit={(updated) => handleSaveInline({ ...updated, id: enemy.id })}
                     onCancelEdit={() => setEditingId(null)}
+                    deleteMode={deleteMode}
+                    isSelected={selectedForDeletion.has(enemy.id)}
+                    onToggleSelection={() => toggleSelection(enemy.id)}
                   />
                 ))}
               </div>
