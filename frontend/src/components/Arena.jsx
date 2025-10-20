@@ -215,15 +215,7 @@ const Arena = ({ sessionData, onTabSave }) => {
     // Speichere in localStorage
     localStorage.setItem(`arena_enemies_${sid}`, JSON.stringify(newArenaEnemies));
     
-    // Aktiviere automatisch den Kampf, wenn erster Gegner hinzugefügt wird
-    if (!combatActive) {
-      setCombatActive(true);
-      const timestamp = new Date().getTime();
-      localStorage.setItem(`arena_combat_${sid}`, timestamp.toString());
-      toast({ title: 'Arena aktiviert', description: `${enemy.name} zur Arena hinzugefügt - Kampf ist jetzt aktiv!` });
-    } else {
-      toast({ title: 'Zur Arena hinzugefügt', description: `${enemy.name} wurde zur Arena hinzugefügt` });
-    }
+    toast({ title: 'Zur Arena hinzugefügt', description: `${enemy.name} wurde zur Arena hinzugefügt` });
   };
 
   const removeFromArena = (enemyId) => {
