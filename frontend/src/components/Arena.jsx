@@ -44,6 +44,7 @@ const Arena = ({ sessionData, onTabSave }) => {
   const [view, setView] = React.useState('arena'); // 'arena' oder 'library'
   const [combatActive, setCombatActive] = React.useState(false); // Kampf aktiv?
   const [arenaEnemies, setArenaEnemies] = React.useState([]); // Gegner in der Arena
+  const [viewingOriginal, setViewingOriginal] = React.useState(null); // Welches Badge wird im Detail angezeigt
 
   React.useEffect(() => {
     if (onTabSave) onTabSave(null);
