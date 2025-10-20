@@ -289,28 +289,7 @@ const Arena = ({ sessionData, onTabSave }) => {
           </div>
         </CardHeader>
         <CardContent>
-          {viewingOriginal ? (
-            // Detail-Ansicht: Original-Badge anzeigen
-            <div className="space-y-4">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-bold text-amber-900">Original-Badge aus Bibliothek</h3>
-                <Button onClick={() => setViewingOriginal(null)} className="bg-gray-600 hover:bg-gray-700 text-white text-sm">
-                  Zurück zur Arena
-                </Button>
-              </div>
-              <div className="max-w-md mx-auto">
-                <EnemyBadge
-                  data={viewingOriginal}
-                  isDM={false}
-                  editing={false}
-                  forceOpen={true}
-                />
-                <div className="mt-4 text-xs text-gray-600 italic text-center">
-                  Änderungen in der Arena werden nicht in die Bibliothek übernommen
-                </div>
-              </div>
-            </div>
-          ) : view === 'arena' ? (
+          {view === 'arena' ? (
             // Arena-Ansicht (für alle sichtbar)
             <div className="space-y-4 text-amber-800">
               <div className="text-center py-12">
