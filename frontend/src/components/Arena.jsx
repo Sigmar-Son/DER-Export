@@ -321,20 +321,15 @@ const Arena = ({ sessionData, onTabSave }) => {
                   <>
                     <p className="text-lg mb-6">
                       {sessionData?.role === 'dm' 
-                        ? 'Hier können Sie Kämpfe und Begegnungen für Ihre Spieler vorbereiten.' 
+                        ? 'Fügen Sie Gegner aus der Bibliothek zur Arena hinzu, um einen Kampf zu starten.' 
                         : 'Der Dungeonmaster bereitet gerade eine Begegnung vor...'}
                     </p>
                     <div className="max-w-2xl mx-auto bg-white/50 p-6 rounded-lg border-2 border-amber-300">
-                      <p className="text-sm text-amber-700 italic mb-4">
+                      <p className="text-sm text-amber-700 italic">
                         {sessionData?.role === 'dm'
-                          ? 'Wechseln Sie zur Bibliothek, um Gegner und NPCs zu verwalten.'
+                          ? 'Wechseln Sie zur Bibliothek und klicken Sie auf den grünen Pfeil neben einem Gegner, um ihn zur Arena hinzuzufügen.'
                           : 'Warten Sie, bis der DM eine Begegnung startet.'}
                       </p>
-                      {sessionData?.role === 'dm' && (
-                        <Button onClick={startCombat} className="bg-red-700 hover:bg-red-800 text-white">
-                          Kampf starten
-                        </Button>
-                      )}
                     </div>
                   </>
                 )}
