@@ -127,40 +127,6 @@ export default function ArenaEnemyCard({ enemy, isDM, onUpdate, onRemove, onView
           </div>
         </>
       )}
-
-      {/* Modal für Original-Badge */}
-      {showOriginal && (
-        <div 
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
-          onClick={() => setShowOriginal(false)}
-        >
-          <div 
-            className="bg-white p-6 rounded-lg shadow-xl max-w-md w-full mx-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-bold text-amber-900">Original-Badge aus Bibliothek</h3>
-              <button
-                onClick={() => setShowOriginal(false)}
-                className="p-1 hover:bg-gray-200 rounded"
-              >
-                <X className="w-5 h-5 text-gray-600" />
-              </button>
-            </div>
-            <div className="max-h-[70vh] overflow-y-auto">
-              <EnemyBadge
-                data={enemy}
-                isDM={false}
-                editing={false}
-                forceOpen={true}
-              />
-            </div>
-            <div className="mt-4 text-xs text-gray-600 italic text-center">
-              Änderungen in der Arena werden nicht in die Bibliothek übernommen
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
