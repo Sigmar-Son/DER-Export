@@ -115,6 +115,39 @@ const Arena = ({ sessionData, onTabSave }) => {
     }
   };
 
+  const toggleDeleteMode = async () => {
+    if (deleteMode && selectedForDeletion.size > 0) {
+      // Lösche ausgewählte Badges
+      if (!window.confirm(`${selectedForDeletion.size} Badge(s) wirklich löschen?`)) {
+        return;
+      }
+      
+      const idsToDelete = Array.from(selectedForDeletion);
+      try {
+        // Lösche alle ausgewählten
+        await Promise.all(idsToDelete.map(id => ArenaService.deleteEnemy(sid, id)));
+        await loadEnemies();
+        toast({ title: 'Gelöscht', description: `${idsToDelete.length} Badge(s) entfernt` });
+        setSelectedForDeletion(new Set());
+      } catch (e) {
+        toast({ title: 'Fehler', description: e.message || 'Löschen fehlgeschlagen', variant: 'destructive' });
+      }
+    }
+    setDeleteMode(!deleteMode);
+  };
+
+  const toggleSelection = (id) => {
+    setSelectedForDeletion(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(id)) {
+        newSet.delete(id);
+      } else {
+        newSet.add(id);
+      }
+      return newSet;
+    });
+  };
+
   return (
     <div className="w-full h-full">
       <Card className="bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-200 shadow-lg">
