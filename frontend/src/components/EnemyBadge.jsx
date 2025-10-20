@@ -177,20 +177,10 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
                   </button>
                   <button
                     onClick={(e) => {
-                      console.log('🔴 LÖSCHEN BUTTON GEKLICKT');
                       e.stopPropagation();
-                      console.log('🔴 Stop Propagation done');
-                      console.log('🔴 Form name:', form.name);
-                      console.log('🔴 Calling window.confirm...');
-                      const confirmResult = window.confirm(`"${form.name}" wirklich löschen?`);
-                      console.log('🔴 Confirm result:', confirmResult);
-                      if (confirmResult) {
-                        console.log('🔴 User confirmed, calling onDelete...');
-                        console.log('🔴 onDelete exists?', !!onDelete);
-                        console.log('🔴 data:', data);
+                      const nameToShow = form.name || data.name || 'Diesen Gegner';
+                      if (window.confirm(`"${nameToShow}" wirklich löschen?`)) {
                         onDelete && onDelete(data);
-                      } else {
-                        console.log('🔴 User cancelled');
                       }
                     }}
                     className="border-red-500 text-red-800 bg-red-50 hover:bg-red-100 text-[11px] px-2 py-1 rounded border"
