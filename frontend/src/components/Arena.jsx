@@ -40,6 +40,7 @@ const Arena = ({ sessionData, onTabSave }) => {
   const [editingId, setEditingId] = React.useState(null);
   const [deleteMode, setDeleteMode] = React.useState(false);
   const [selectedForDeletion, setSelectedForDeletion] = React.useState(new Set());
+  const [view, setView] = React.useState('arena'); // 'arena' oder 'library'
 
   React.useEffect(() => {
     if (onTabSave) onTabSave(null);
