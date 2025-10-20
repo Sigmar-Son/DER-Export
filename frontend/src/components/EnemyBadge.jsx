@@ -191,15 +191,6 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
           </button>
         </div>
       )}
-          <button
-            type="button"
-            onClick={() => onCancelEdit && onCancelEdit()}
-            className="border-gray-400 text-gray-700 bg-gray-50 hover:bg-gray-100 text-[11px] px-2 py-1 rounded border"
-          >
-            Abbrechen
-          </button>
-        </div>
-      )}
 
       {open && (
         <div className="mt-2">
