@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
+import EnemyBadge from './EnemyBadge';
 
 export default function ArenaEnemyCard({ enemy, isDM, onUpdate, onRemove }) {
   const [displayName, setDisplayName] = useState(enemy.displayName || enemy.name || '');
