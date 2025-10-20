@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pencil } from 'lucide-react';
 
-export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, onCancelEdit, isDM = true, editing = false, deleteMode = false, isSelected = false, onToggleSelection }) {
+export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, onCancelEdit, isDM = true, editing = false, deleteMode = false, isSelected = false, onToggleSelection, forceOpen = false }) {
   const {
     name = 'Unbekannt',
     eigenschaften = '-',
@@ -15,9 +15,10 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
     grausameFaehigkeiten = ''
   } = data;
 
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = React.useState(forceOpen);
   React.useEffect(() => { if (editing) setOpen(true); }, [editing]);
-  const toggle = (e) => { e.stopPropagation?.(); setOpen((v) => !v); };
+  React.useEffect(() => { if (forceOpen) setOpen(true); }, [forceOpen]);
+  const toggle = (e) => { e.stopPropagation?.(); if (!forceOpen) setOpen((v) => !v); };
 
   const [form, setForm] = React.useState({
     name,
