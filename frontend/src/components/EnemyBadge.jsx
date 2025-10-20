@@ -185,8 +185,12 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
           <button
             type="button"
             onClick={() => {
+              alert('LÖSCHEN BUTTON GEKLICKT!');
               if (confirm(`"${form.name || 'Diesen Gegner'}" wirklich löschen?`)) {
+                alert('BESTÄTIGT - Rufe onDelete auf');
                 onDelete && onDelete(data);
+              } else {
+                alert('ABGEBROCHEN');
               }
             }}
             className="border-red-500 text-red-800 bg-red-50 hover:bg-red-100 text-[11px] px-2 py-1 rounded border"
