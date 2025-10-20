@@ -10,7 +10,7 @@ import time
 from datetime import datetime
 
 # Use the external URL from frontend/.env
-BACKEND_URL = "https://der-eine-ring.preview.emergentagent.com/api"
+BACKEND_URL = "https://dnd-arena.preview.emergentagent.com/api"
 
 def test_story_endpoints():
     """Test Story endpoints as requested"""
