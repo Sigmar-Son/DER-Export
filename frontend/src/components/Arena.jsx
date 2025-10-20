@@ -169,9 +169,14 @@ const Arena = ({ sessionData, onTabSave }) => {
   };
 
   const endCombat = () => {
+    const sid = sessionData?.sessionId || sessionData?.id;
+    if (!sid) return;
+    
     setCombatActive(false);
-    localStorage.removeItem(`arena_combat_${sessionData.sessionId || sessionData.id}`);
-    toast({ title: 'Kampf beendet', description: 'Die Arena wurde geschlossen.' });
+    setArenaEnemies([]);
+    localStorage.removeItem(`arena_combat_${sid}`);
+    localStorage.removeItem(`arena_enemies_${sid}`);
+    toast({ title: 'Kampf beendet', description: 'Die Arena wurde geschlossen und alle Gegner entfernt.' });
   };
 
   // Prüfe beim Laden, ob ein Kampf aktiv ist
