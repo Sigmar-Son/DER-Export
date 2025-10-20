@@ -175,7 +175,6 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
       {/* Edit mode action buttons */}
       {isDM && editing && (
         <div className="flex gap-2 mb-2 justify-end">
-          {console.log('🟢 RENDERING DELETE BUTTON - isDM:', isDM, 'editing:', editing)}
           <button
             type="button"
             onClick={() => onSaveEdit && onSaveEdit({ ...form })}
@@ -185,27 +184,13 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
           </button>
           <button
             type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              alert('MOUSEDOWN AUF LÖSCHEN!');
-            }}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              alert('LÖSCHEN BUTTON GEKLICKT!');
-              if (confirm(`"${form.name || 'Diesen Gegner'}" wirklich löschen?`)) {
-                alert('BESTÄTIGT - Rufe onDelete auf');
-                onDelete && onDelete(data);
-              } else {
-                alert('ABGEBROCHEN');
-              }
-            }}
-            style={{ position: 'relative', zIndex: 9999, pointerEvents: 'auto' }}
-            className="border-red-500 text-red-800 bg-red-50 hover:bg-red-100 text-[11px] px-2 py-1 rounded border"
+            onClick={() => onCancelEdit && onCancelEdit()}
+            className="border-gray-400 text-gray-700 bg-gray-50 hover:bg-gray-100 text-[11px] px-2 py-1 rounded border"
           >
-            Löschen
+            Abbrechen
           </button>
+        </div>
+      )}
           <button
             type="button"
             onClick={() => onCancelEdit && onCancelEdit()}
