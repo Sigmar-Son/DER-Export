@@ -247,7 +247,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                 handleTabSwitch('arena');
                 if (sessionData?.role === 'dm') setDmViewPlayer(null);
               }}
-              className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
+              className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all relative ${
                 activeTab === 'arena'
                   ? 'text-amber-200 border-b-2 border-amber-400 bg-amber-900/30'
                   : 'text-amber-300 hover:text-amber-200 hover:bg-amber-900/20'
@@ -255,6 +255,12 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
             >
               <Dice6 className="w-4 h-4" />
               Die Arena
+              {showArenaNotification && sessionData?.role !== 'dm' && (
+                <span className="absolute -top-1 -right-1 flex h-3 w-3">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                </span>
+              )}
             </button>
             {sessionData?.role === 'dm' && (
               <button
