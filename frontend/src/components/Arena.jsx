@@ -41,6 +41,7 @@ const Arena = ({ sessionData, onTabSave }) => {
   const [deleteMode, setDeleteMode] = React.useState(false);
   const [selectedForDeletion, setSelectedForDeletion] = React.useState(new Set());
   const [view, setView] = React.useState('arena'); // 'arena' oder 'library'
+  const [combatActive, setCombatActive] = React.useState(false); // Kampf aktiv?
 
   React.useEffect(() => {
     if (onTabSave) onTabSave(null);
