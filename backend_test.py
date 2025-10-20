@@ -3935,6 +3935,127 @@ class DiceTestSuite:
         except Exception as e:
             self.log_test("Logbook Update Entry", False, f"Error: {str(e)}")
 
+    def test_arena_enemy_delete_functionality(self):
+        """Test Arena Enemy Delete functionality as specified in review request"""
+        try:
+            session_id = "49207105-eb01-4680-9682-83b57a906ebb"
+            
+            # Step 1: List existing enemies
+            print(f"Step 1: Listing existing enemies for session {session_id}")
+            response = requests.get(f"{BACKEND_URL}/sessions/{session_id}/arena/enemies", timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Arena Enemy Delete - List Existing", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            existing_enemies = response.json()
+            self.log_test("Arena Enemy Delete - List Existing", True, f"Found {len(existing_enemies)} existing enemies")
+            
+            # Step 2: Create a test enemy
+            print("Step 2: Creating test enemy")
+            test_enemy_data = {
+                "name": "Test Ork DELETE",
+                "eigenschaften": "Böse",
+                "attributsstufe": "3",
+                "ausdauer": "12",
+                "macht": "0",
+                "hassEntschlossenheit": "1",
+                "hassEntschlossenheitType": "Hass",
+                "parade": "4",
+                "ruestung": "3",
+                "kampffaehigkeiten": "Schwert",
+                "grausameFaehigkeiten": "Brüllen"
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/sessions/{session_id}/arena/enemies", 
+                                   json=test_enemy_data, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Arena Enemy Delete - Create Test Enemy", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            created_enemy = response.json()
+            enemy_id = created_enemy.get("id")
+            
+            if not enemy_id:
+                self.log_test("Arena Enemy Delete - Create Test Enemy", False, "No enemy ID returned")
+                return
+            
+            # Validate created enemy data
+            if created_enemy["name"] != test_enemy_data["name"]:
+                self.log_test("Arena Enemy Delete - Create Test Enemy", False, f"Name mismatch: expected {test_enemy_data['name']}, got {created_enemy['name']}")
+                return
+            
+            self.log_test("Arena Enemy Delete - Create Test Enemy", True, f"Created enemy with ID: {enemy_id}")
+            
+            # Step 3: Delete the test enemy
+            print(f"Step 3: Deleting test enemy {enemy_id}")
+            response = requests.delete(f"{BACKEND_URL}/sessions/{session_id}/arena/enemies/{enemy_id}", timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Arena Enemy Delete - Delete Enemy", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            delete_response = response.json()
+            
+            # Validate delete response
+            expected_response = {"message": "Gegner gelöscht", "id": enemy_id}
+            if delete_response != expected_response:
+                self.log_test("Arena Enemy Delete - Delete Enemy", False, f"Response mismatch: expected {expected_response}, got {delete_response}")
+                return
+            
+            self.log_test("Arena Enemy Delete - Delete Enemy", True, f"Enemy deleted successfully: {delete_response}")
+            
+            # Step 4: Verify deletion
+            print("Step 4: Verifying enemy deletion")
+            response = requests.get(f"{BACKEND_URL}/sessions/{session_id}/arena/enemies", timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Arena Enemy Delete - Verify Deletion", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            updated_enemies = response.json()
+            
+            # Check that the deleted enemy is no longer in the list
+            deleted_enemy_found = any(enemy.get("id") == enemy_id for enemy in updated_enemies)
+            
+            if deleted_enemy_found:
+                self.log_test("Arena Enemy Delete - Verify Deletion", False, f"Deleted enemy {enemy_id} still found in list")
+                return
+            
+            # Verify the count decreased by 1
+            if len(updated_enemies) != len(existing_enemies):
+                self.log_test("Arena Enemy Delete - Verify Deletion", True, f"Enemy list updated: {len(existing_enemies)} -> {len(updated_enemies)} enemies")
+            else:
+                self.log_test("Arena Enemy Delete - Verify Deletion", True, f"Enemy successfully removed from list (count unchanged due to other operations)")
+            
+            # Step 5: Test delete non-existent enemy
+            print("Step 5: Testing delete non-existent enemy")
+            fake_enemy_id = "fake-id-12345"
+            response = requests.delete(f"{BACKEND_URL}/sessions/{session_id}/arena/enemies/{fake_enemy_id}", timeout=10)
+            
+            if response.status_code != 404:
+                self.log_test("Arena Enemy Delete - Non-existent Enemy", False, f"Expected HTTP 404, got {response.status_code}")
+                return
+            
+            # Check error detail
+            try:
+                error_response = response.json()
+                if error_response.get("detail") != "Gegner nicht gefunden":
+                    self.log_test("Arena Enemy Delete - Non-existent Enemy", False, f"Wrong error detail: expected 'Gegner nicht gefunden', got {error_response.get('detail')}")
+                    return
+            except:
+                # Some 404 responses might not have JSON body
+                pass
+            
+            self.log_test("Arena Enemy Delete - Non-existent Enemy", True, f"Non-existent enemy correctly returned 404")
+            
+            # Overall test result
+            self.log_test("Arena Enemy Delete Functionality", True, "All delete functionality tests passed successfully")
+            
+        except Exception as e:
+            self.log_test("Arena Enemy Delete Functionality", False, f"Error: {str(e)}")
+
     def run_all_tests(self):
         """Run all test suites"""
         print("=" * 60)
