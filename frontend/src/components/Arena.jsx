@@ -162,10 +162,10 @@ const Arena = ({ sessionData, onTabSave }) => {
 
   const startCombat = () => {
     setCombatActive(true);
-    // Speichere im localStorage, dass ein Kampf gestartet wurde
     const timestamp = new Date().getTime();
-    localStorage.setItem(`arena_combat_${sessionData.sessionId || sessionData.id}`, timestamp.toString());
-    toast({ title: 'Kampf gestartet', description: 'Die Arena ist jetzt für alle Spieler sichtbar!' });
+    const sid = sessionData?.sessionId || sessionData?.id;
+    localStorage.setItem(`arena_combat_${sid}`, timestamp.toString());
+    toast({ title: 'Kampf eröffnet', description: 'Die Arena ist jetzt für alle Spieler sichtbar!' });
   };
 
   const endCombat = () => {
@@ -173,10 +173,9 @@ const Arena = ({ sessionData, onTabSave }) => {
     if (!sid) return;
     
     setCombatActive(false);
-    setArenaEnemies([]);
+    // Entferne nur den Kampf-Status, nicht die Gegner
     localStorage.removeItem(`arena_combat_${sid}`);
-    localStorage.removeItem(`arena_enemies_${sid}`);
-    toast({ title: 'Kampf beendet', description: 'Die Arena wurde geschlossen und alle Gegner entfernt.' });
+    toast({ title: 'Kampf beendet', description: 'Die Arena wurde für Spieler geschlossen.' });
   };
 
   // Prüfe beim Laden, ob ein Kampf aktiv ist
