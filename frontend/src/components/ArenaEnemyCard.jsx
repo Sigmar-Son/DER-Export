@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
+import EnemyBadge from './EnemyBadge';
 
 export default function ArenaEnemyCard({ enemy, isDM, onUpdate, onRemove }) {
   const [displayName, setDisplayName] = useState(enemy.displayName || enemy.name || '');
   const [ausdauer, setAusdauer] = useState(enemy.ausdauer || '');
   const [hassEntschlossenheit, setHassEntschlossenheit] = useState(enemy.hassEntschlossenheit || '');
+  const [showOriginal, setShowOriginal] = useState(false);
 
   // Aktualisiere displayName wenn enemy.name sich ändert und displayName noch nicht gesetzt wurde
   useEffect(() => {
