@@ -271,6 +271,31 @@ const Arena = ({ sessionData, onTabSave }) => {
                         Ein Kampf ist im Gange. Bereitet euch vor!
                       </p>
                     </div>
+                    
+                    {/* Zeige aktive Arena-Gegner */}
+                    {arenaEnemies.length > 0 && (
+                      <div className="mb-6 space-y-3">
+                        <h3 className="text-lg font-bold text-amber-900">Gegner in der Arena:</h3>
+                        {arenaEnemies.map((enemy) => (
+                          <div key={enemy.id} className="flex items-center gap-2">
+                            <EnemyBadge
+                              data={enemy}
+                              isDM={false}
+                              editing={false}
+                            />
+                            {sessionData?.role === 'dm' && (
+                              <button
+                                onClick={() => removeFromArena(enemy.id)}
+                                className="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded text-sm"
+                              >
+                                Entfernen
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    
                     {sessionData?.role === 'dm' && (
                       <Button onClick={endCombat} className="bg-red-700 hover:bg-red-800 text-white">
                         Kampf beenden
