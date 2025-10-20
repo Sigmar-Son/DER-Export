@@ -117,8 +117,10 @@ const Arena = ({ sessionData, onTabSave }) => {
 
   const toggleDeleteMode = async () => {
     console.log('🔴 toggleDeleteMode aufgerufen', { deleteMode, selectedCount: selectedForDeletion.size });
+    alert(`deleteMode: ${deleteMode}, selected: ${selectedForDeletion.size}`);
     
     if (deleteMode && selectedForDeletion.size > 0) {
+      alert('IN DELETE BLOCK!');
       // Lösche ausgewählte Badges
       console.log('🔴 Versuche zu löschen:', Array.from(selectedForDeletion));
       if (!window.confirm(`${selectedForDeletion.size} Badge(s) wirklich löschen?`)) {
@@ -139,6 +141,8 @@ const Arena = ({ sessionData, onTabSave }) => {
         console.error('🔴 Fehler beim Löschen:', e);
         toast({ title: 'Fehler', description: e.message || 'Löschen fehlgeschlagen', variant: 'destructive' });
       }
+    } else {
+      alert('NICHT IN DELETE BLOCK - deleteMode: ' + deleteMode + ', selected: ' + selectedForDeletion.size);
     }
     console.log('🔴 Wechsle deleteMode zu:', !deleteMode);
     setDeleteMode(!deleteMode);
