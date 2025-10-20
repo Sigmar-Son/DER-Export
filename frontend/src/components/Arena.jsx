@@ -283,40 +283,42 @@ const Arena = ({ sessionData, onTabSave }) => {
               <div className="text-center py-12">
                 <h2 className="text-2xl font-bold text-amber-900 mb-4">Die Arena</h2>
                 
-                {combatActive ? (
+                {combatActive || arenaEnemies.length > 0 ? (
                   <div className="max-w-2xl mx-auto">
-                    <div className="bg-red-100 border-2 border-red-500 p-6 rounded-lg mb-6">
-                      <p className="text-xl font-bold text-red-900 mb-2">⚔️ Kampf aktiv!</p>
-                      <p className="text-red-800">
-                        Ein Kampf ist im Gange. Bereitet euch vor!
-                      </p>
-                    </div>
-                    
-                    {/* Zeige aktive Arena-Gegner */}
                     {arenaEnemies.length > 0 && (
-                      <div className="mb-6 space-y-3">
-                        <h3 className="text-lg font-bold text-amber-900">Gegner in der Arena:</h3>
-                        {arenaEnemies.map((enemy) => (
-                          <div key={enemy.id} className="flex items-center gap-2">
-                            <EnemyBadge
-                              data={enemy}
-                              isDM={false}
-                              editing={false}
-                            />
-                            {sessionData?.role === 'dm' && (
-                              <button
-                                onClick={() => removeFromArena(enemy.id)}
-                                className="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded text-sm"
-                              >
-                                Entfernen
-                              </button>
-                            )}
-                          </div>
-                        ))}
-                      </div>
+                      <>
+                        <div className="bg-red-100 border-2 border-red-500 p-6 rounded-lg mb-6">
+                          <p className="text-xl font-bold text-red-900 mb-2">⚔️ Kampf aktiv!</p>
+                          <p className="text-red-800">
+                            Ein Kampf ist im Gange. Bereitet euch vor!
+                          </p>
+                        </div>
+                        
+                        {/* Zeige aktive Arena-Gegner */}
+                        <div className="mb-6 space-y-3">
+                          <h3 className="text-lg font-bold text-amber-900">Gegner in der Arena:</h3>
+                          {arenaEnemies.map((enemy) => (
+                            <div key={enemy.id} className="flex items-center gap-2">
+                              <EnemyBadge
+                                data={enemy}
+                                isDM={false}
+                                editing={false}
+                              />
+                              {sessionData?.role === 'dm' && (
+                                <button
+                                  onClick={() => removeFromArena(enemy.id)}
+                                  className="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded text-sm"
+                                >
+                                  Entfernen
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </>
                     )}
                     
-                    {sessionData?.role === 'dm' && (
+                    {sessionData?.role === 'dm' && arenaEnemies.length > 0 && (
                       <Button onClick={endCombat} className="bg-red-700 hover:bg-red-800 text-white">
                         Kampf beenden
                       </Button>
@@ -324,18 +326,34 @@ const Arena = ({ sessionData, onTabSave }) => {
                   </div>
                 ) : (
                   <>
-                    <p className="text-lg mb-6">
-                      {sessionData?.role === 'dm' 
-                        ? 'Fügen Sie Gegner aus der Bibliothek zur Arena hinzu, um einen Kampf zu starten.' 
-                        : 'Der Dungeonmaster bereitet gerade eine Begegnung vor...'}
-                    </p>
-                    <div className="max-w-2xl mx-auto bg-white/50 p-6 rounded-lg border-2 border-amber-300">
-                      <p className="text-sm text-amber-700 italic">
-                        {sessionData?.role === 'dm'
-                          ? 'Wechseln Sie zur Bibliothek und klicken Sie auf den grünen Pfeil neben einem Gegner, um ihn zur Arena hinzuzufügen.'
-                          : 'Warten Sie, bis der DM eine Begegnung startet.'}
-                      </p>
-                    </div>
+                    {sessionData?.role === 'dm' ? (
+                      // DM sieht leere Arena
+                      <div className="max-w-2xl mx-auto">
+                        <div className="bg-amber-100 border-2 border-amber-400 p-6 rounded-lg mb-6">
+                          <p className="text-lg font-bold text-amber-900 mb-2">Arena ist leer</p>
+                          <p className="text-amber-800">
+                            Fügen Sie Gegner aus der Bibliothek hinzu, um einen Kampf zu starten.
+                          </p>
+                        </div>
+                        <div className="bg-white/50 p-6 rounded-lg border-2 border-amber-300">
+                          <p className="text-sm text-amber-700 italic">
+                            Wechseln Sie zur Bibliothek und klicken Sie auf den grünen Pfeil neben einem Gegner, um ihn zur Arena hinzuzufügen.
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      // Spieler sehen Wartebotschaft
+                      <>
+                        <p className="text-lg mb-6">
+                          Der Dungeonmaster bereitet gerade eine Begegnung vor...
+                        </p>
+                        <div className="max-w-2xl mx-auto bg-white/50 p-6 rounded-lg border-2 border-amber-300">
+                          <p className="text-sm text-amber-700 italic">
+                            Warten Sie, bis der DM eine Begegnung startet.
+                          </p>
+                        </div>
+                      </>
+                    )}
                   </>
                 )}
               </div>
