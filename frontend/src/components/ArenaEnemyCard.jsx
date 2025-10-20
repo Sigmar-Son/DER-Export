@@ -162,65 +162,6 @@ export default function ArenaEnemyCard({ enemy, isDM, onUpdate, onRemove }) {
           </div>
         </div>
       )}
-
-      {/* Attribute in kompakter Zeile */}
-      <div className="flex gap-2 mb-2">
-        {/* Ausdauer */}
-        <div className="flex-1">
-          <div className="text-[8px] text-amber-600 font-semibold mb-0.5">Ausdauer</div>
-          {isDM ? (
-            <input
-              type="text"
-              value={ausdauer}
-              onChange={(e) => handleFieldChange('ausdauer', e.target.value)}
-              className="w-full text-center text-sm font-bold text-amber-900 bg-white/50 border border-amber-300 focus:border-amber-500 rounded outline-none px-1 py-0.5"
-              placeholder="0"
-            />
-          ) : (
-            <div className="text-center text-sm font-bold text-amber-900 bg-white/50 border border-amber-300 rounded px-1 py-0.5">
-              {ausdauer || enemy.ausdauer || '0'}
-            </div>
-          )}
-        </div>
-
-        {/* Hass/Entschlossenheit */}
-        <div className="flex-1">
-          <div className="text-[8px] text-amber-600 font-semibold mb-0.5 truncate">
-            {enemy.hassEntschlossenheitType === 'Hass' ? 'Hass' : 'Entschlossenheit'}
-          </div>
-          {isDM ? (
-            <input
-              type="text"
-              value={hassEntschlossenheit}
-              onChange={(e) => handleFieldChange('hassEntschlossenheit', e.target.value)}
-              className="w-full text-center text-sm font-bold text-amber-900 bg-white/50 border border-amber-300 focus:border-amber-500 rounded outline-none px-1 py-0.5"
-              placeholder="0"
-            />
-          ) : (
-            <div className="text-center text-sm font-bold text-amber-900 bg-white/50 border border-amber-300 rounded px-1 py-0.5">
-              {hassEntschlossenheit || enemy.hassEntschlossenheit || '0'}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Kampffähigkeiten */}
-      <div>
-        <div className="text-[8px] text-amber-600 font-semibold mb-0.5">Kampffähigkeiten</div>
-        {isDM ? (
-          <textarea
-            value={enemy.kampffaehigkeiten || ''}
-            onChange={(e) => handleFieldChange('kampffaehigkeiten', e.target.value)}
-            className="w-full text-[10px] text-amber-900 bg-white/50 border border-amber-300 focus:border-amber-500 outline-none rounded p-1 resize-none"
-            placeholder="Kampffähigkeiten..."
-            rows={2}
-          />
-        ) : (
-          <div className="text-[10px] text-amber-900 bg-white/50 border border-amber-300 rounded p-1 min-h-[2rem]">
-            {enemy.kampffaehigkeiten || 'Keine'}
-          </div>
-        )}
-      </div>
     </div>
   );
 }
