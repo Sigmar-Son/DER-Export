@@ -4135,6 +4135,12 @@ class DiceTestSuite:
         self.test_logbook_create_entry_endpoint()
         self.test_logbook_update_entry_endpoint()
         
+        # Run Arena Enemy Delete tests (as requested in review)
+        print("\n" + "=" * 60)
+        print("ARENA ENEMY DELETE FUNCTIONALITY TESTS")
+        print("=" * 60)
+        self.test_arena_enemy_delete_functionality()
+        
         # Print summary
         print("\n" + "=" * 60)
         print("TEST SUMMARY")
