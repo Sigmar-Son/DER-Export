@@ -391,7 +391,7 @@ const Arena = ({ sessionData, onTabSave }) => {
                         className="flex-shrink-0 p-2 hover:bg-emerald-100 rounded-full transition-colors"
                         title="Zur Arena hinzufügen"
                       >
-                        <ArrowRight className="w-5 h-5 text-emerald-600" />
+                        <ArrowLeft className="w-5 h-5 text-emerald-600" />
                       </button>
                     )}
                     
