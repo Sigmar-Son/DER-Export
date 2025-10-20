@@ -76,13 +76,17 @@ const Arena = ({ sessionData, onTabSave }) => {
   });
 
   const handleSaveNew = async (enemy) => {
+    if (!sid) {
+      toast({ title: 'Fehler', description: 'Keine Session-ID verfügbar', variant: 'destructive' });
+      return;
+    }
     try {
       if (editInitial && editInitial.id) {
-        const updated = await ArenaService.updateEnemy(sessionData.sessionId, editInitial.id, enemy);
+        const updated = await ArenaService.updateEnemy(sid, editInitial.id, enemy);
         setEnemies((prev) => prev.map((e) => (e.id === editInitial.id ? updated : e)));
         setEditInitial(null);
       } else {
-        const created = await ArenaService.createEnemy(sessionData.sessionId, enemy);
+        const created = await ArenaService.createEnemy(sid, enemy);
         setEnemies((prev) => [created, ...prev]);
       }
       setCreating(false);
@@ -95,8 +99,12 @@ const Arena = ({ sessionData, onTabSave }) => {
   const handleCancelNew = () => { setCreating(false); setEditInitial(null); };
 
   const handleSaveInline = async (enemy) => {
+    if (!sid) {
+      toast({ title: 'Fehler', description: 'Keine Session-ID verfügbar', variant: 'destructive' });
+      return;
+    }
     try {
-      const updated = await ArenaService.updateEnemy(sessionData.sessionId, enemy.id, enemy);
+      const updated = await ArenaService.updateEnemy(sid, enemy.id, enemy);
       setEnemies((prev) => prev.map((e) => (e.id === enemy.id ? updated : e)));
       setEditingId(null);
       toast({ title: 'Gegner aktualisiert', description: enemy.name || 'Unbenannt' });
