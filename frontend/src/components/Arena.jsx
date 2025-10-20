@@ -373,19 +373,31 @@ const Arena = ({ sessionData, onTabSave }) => {
                   <div className="text-amber-700 text-sm">Keine Gegner gespeichert. Erstellen Sie einen neuen Gegner.</div>
                 )}
                 {filtered.map((enemy) => (
-                  <EnemyBadge
-                    key={enemy.id}
-                    data={editingId === enemy.id ? { ...enemy } : enemy}
-                    isDM={sessionData?.role === 'dm'}
-                    onSelect={() => toast({ title: 'Ausgewählt', description: enemy.name })}
-                    onEdit={(en) => setEditingId(en.id)}
-                    editing={editingId === enemy.id}
-                    onSaveEdit={(updated) => handleSaveInline({ ...updated, id: enemy.id })}
-                    onCancelEdit={() => setEditingId(null)}
-                    deleteMode={deleteMode}
-                    isSelected={selectedForDeletion.has(enemy.id)}
-                    onToggleSelection={() => toggleSelection(enemy.id)}
-                  />
+                  <div key={enemy.id} className="flex items-center gap-2">
+                    {/* Pfeil zum Hinzufügen zur Arena */}
+                    {sessionData?.role === 'dm' && !deleteMode && (
+                      <button
+                        onClick={() => addToArena(enemy)}
+                        className="flex-shrink-0 p-2 hover:bg-emerald-100 rounded-full transition-colors"
+                        title="Zur Arena hinzufügen"
+                      >
+                        <ArrowRight className="w-5 h-5 text-emerald-600" />
+                      </button>
+                    )}
+                    
+                    <EnemyBadge
+                      data={editingId === enemy.id ? { ...enemy } : enemy}
+                      isDM={sessionData?.role === 'dm'}
+                      onSelect={() => toast({ title: 'Ausgewählt', description: enemy.name })}
+                      onEdit={(en) => setEditingId(en.id)}
+                      editing={editingId === enemy.id}
+                      onSaveEdit={(updated) => handleSaveInline({ ...updated, id: enemy.id })}
+                      onCancelEdit={() => setEditingId(null)}
+                      deleteMode={deleteMode}
+                      isSelected={selectedForDeletion.has(enemy.id)}
+                      onToggleSelection={() => toggleSelection(enemy.id)}
+                    />
+                  </div>
                 ))}
               </div>
             </div>
