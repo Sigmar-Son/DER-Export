@@ -1,7 +1,7 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
-import { Dice6, Search, Plus } from 'lucide-react';
+import { Dice6, Search, Plus, ArrowRight } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
 import { ArenaService } from '../services/arenaService';
 import EnemyBadge from './EnemyBadge';
