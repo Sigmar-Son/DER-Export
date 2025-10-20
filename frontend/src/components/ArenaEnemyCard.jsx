@@ -28,7 +28,7 @@ export default function ArenaEnemyCard({ enemy, isDM, onUpdate, onRemove }) {
 
   return (
     <div className="relative p-3 rounded-lg border-2 border-amber-400 bg-gradient-to-br from-amber-50/95 to-amber-100/90 shadow hover:shadow-lg transition-all">
-      {/* Header mit Anzeigename und Entfernen-Button */}
+      {/* Header mit Anzeigename und Kreuz-Icon */}
       <div className="flex items-start justify-between gap-2 mb-2">
         <div className="flex-1 min-w-0">
           {isDM ? (
@@ -46,9 +46,10 @@ export default function ArenaEnemyCard({ enemy, isDM, onUpdate, onRemove }) {
         {isDM && onRemove && (
           <button
             onClick={() => onRemove(enemy.id)}
-            className="flex-shrink-0 px-2 py-1 bg-red-600 hover:bg-red-700 text-white rounded text-xs font-semibold"
+            className="flex-shrink-0 p-1 hover:bg-amber-200 rounded transition-colors"
+            title="Aus Arena entfernen"
           >
-            Entfernen
+            <X className="w-4 h-4 text-amber-600 hover:text-amber-900" />
           </button>
         )}
       </div>
