@@ -420,6 +420,52 @@ const Arena = ({ sessionData, onTabSave }) => {
           )}
         </CardContent>
       </Card>
+      
+      {/* Verschiebbares Fenster für Original-Badge */}
+      {viewingOriginal && (
+        <div 
+          className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white p-6 rounded-lg shadow-2xl border-2 border-amber-400 max-w-md w-full mx-4 z-50"
+          style={{ cursor: 'move' }}
+          draggable="true"
+          onDragStart={(e) => {
+            const style = window.getComputedStyle(e.target);
+            const matrix = new DOMMatrix(style.transform);
+            e.dataTransfer.setData('offsetX', e.clientX - e.target.getBoundingClientRect().left);
+            e.dataTransfer.setData('offsetY', e.clientY - e.target.getBoundingClientRect().top);
+          }}
+          onDragEnd={(e) => {
+            const offsetX = e.dataTransfer.getData('offsetX');
+            const offsetY = e.dataTransfer.getData('offsetY');
+            const newX = e.clientX - offsetX;
+            const newY = e.clientY - offsetY;
+            e.target.style.position = 'fixed';
+            e.target.style.left = newX + 'px';
+            e.target.style.top = newY + 'px';
+            e.target.style.transform = 'none';
+          }}
+        >
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-lg font-bold text-amber-900">Original-Badge</h3>
+            <button
+              onClick={() => setViewingOriginal(null)}
+              className="p-1 hover:bg-gray-200 rounded"
+            >
+              <X className="w-5 h-5 text-gray-600" />
+            </button>
+          </div>
+          <div className="max-h-[70vh] overflow-y-auto">
+            <EnemyBadge
+              data={viewingOriginal}
+              isDM={false}
+              editing={false}
+              forceOpen={true}
+            />
+          </div>
+          <div className="mt-4 text-xs text-gray-600 italic text-center">
+            Änderungen in der Arena werden nicht in die Bibliothek übernommen
+          </div>
+        </div>
+      )}
     </div>
   );
 };
