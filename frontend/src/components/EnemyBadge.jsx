@@ -177,19 +177,6 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
               >
                 {editing ? 'Speichern' : (<><Pencil className="w-3 h-3" /> Bearbeiten</>)}
               </button>
-              {onDelete && !editing && (
-                <button
-                  onClick={(e) => { 
-                    console.log('🔴 LÖSCHEN BUTTON CLICKED', { data, onDelete: !!onDelete });
-                    e.stopPropagation(); 
-                    onDelete(data); 
-                  }}
-                  className="text-[11px] px-2 py-1 rounded border border-red-400 text-red-800 bg-red-50 hover:bg-red-100"
-                  title="Löschen"
-                >
-                  Löschen
-                </button>
-              )}
             </>
           )}
         </div>
