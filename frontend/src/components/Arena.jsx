@@ -263,9 +263,23 @@ const Arena = ({ sessionData, onTabSave }) => {
                       Zur Arena
                     </Button>
                   ) : (
-                    <Button onClick={() => { setView('library'); setShowCombatLibrary(true); }} className="bg-gray-600 hover:bg-gray-700 text-white text-sm">
-                      Zur Bibliothek
-                    </Button>
+                    <>
+                      <Button onClick={() => { setView('library'); setShowCombatLibrary(true); }} className="bg-gray-600 hover:bg-gray-700 text-white text-sm">
+                        Zur Bibliothek
+                      </Button>
+                      <Button 
+                        onClick={() => {
+                          if (combatActive) {
+                            endCombat();
+                          } else {
+                            startCombat();
+                          }
+                        }}
+                        className={`${combatActive ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'} text-white text-sm`}
+                      >
+                        {combatActive ? 'Kampf beenden' : 'Kampf eröffnen'}
+                      </Button>
+                    </>
                   )}
                 </>
               )}
