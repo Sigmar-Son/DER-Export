@@ -166,7 +166,9 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
               {editing ? (
                 <>
                   <button
+                    type="button"
                     onClick={(e) => {
+                      e.preventDefault();
                       e.stopPropagation();
                       onSaveEdit && onSaveEdit({ ...form });
                     }}
@@ -176,10 +178,12 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
                     Speichern
                   </button>
                   <button
+                    type="button"
                     onClick={(e) => {
+                      e.preventDefault();
                       e.stopPropagation();
-                      const nameToShow = form.name || data.name || 'Diesen Gegner';
-                      if (window.confirm(`"${nameToShow}" wirklich löschen?`)) {
+                      const confirmDelete = confirm(`"${form.name || data.name || 'Diesen Gegner'}" wirklich löschen?`);
+                      if (confirmDelete) {
                         onDelete && onDelete(data);
                       }
                     }}
@@ -189,7 +193,9 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
                     Löschen
                   </button>
                   <button
+                    type="button"
                     onClick={(e) => {
+                      e.preventDefault();
                       e.stopPropagation();
                       onCancelEdit && onCancelEdit();
                     }}
@@ -201,7 +207,9 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
                 </>
               ) : (
                 <button
+                  type="button"
                   onClick={(e) => {
+                    e.preventDefault();
                     e.stopPropagation();
                     onEdit && onEdit(data);
                   }}
