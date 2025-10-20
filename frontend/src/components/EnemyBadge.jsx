@@ -193,7 +193,14 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
           </button>
           <button
             type="button"
-            onClick={() => {
+            onMouseDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              alert('MOUSEDOWN AUF LÖSCHEN!');
+            }}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
               alert('LÖSCHEN BUTTON GEKLICKT!');
               if (confirm(`"${form.name || 'Diesen Gegner'}" wirklich löschen?`)) {
                 alert('BESTÄTIGT - Rufe onDelete auf');
@@ -202,6 +209,7 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
                 alert('ABGEBROCHEN');
               }
             }}
+            style={{ position: 'relative', zIndex: 9999, pointerEvents: 'auto' }}
             className="border-red-500 text-red-800 bg-red-50 hover:bg-red-100 text-[11px] px-2 py-1 rounded border"
           >
             Löschen
