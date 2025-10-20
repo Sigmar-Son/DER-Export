@@ -123,13 +123,13 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
       title="Gegner/NPC"
     >
       {/* Header: click to toggle, double-click to edit (DM) */}
-      <div
-        className="flex items-start justify-between cursor-pointer select-none"
-        onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }}
-        onDoubleClick={(e) => { e.stopPropagation(); if (isDM && !editing) onEdit && onEdit(data); }}
-        title={isDM ? 'Klick: Auf-/Zuklappen • Doppelklick: Bearbeiten' : 'Klick: Auf-/Zuklappen'}
-      >
-        <div className="min-w-0 flex-1">
+      <div className="flex items-start justify-between">
+        <div
+          className="min-w-0 flex-1 cursor-pointer select-none"
+          onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }}
+          onDoubleClick={(e) => { e.stopPropagation(); if (isDM && !editing) onEdit && onEdit(data); }}
+          title={isDM ? 'Klick: Auf-/Zuklappen • Doppelklick: Bearbeiten' : 'Klick: Auf-/Zuklappen'}
+        >
           <div className="flex items-center">
             {editing ? (
               <input
@@ -138,6 +138,7 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
                 onChange={(e) => setField('name', e.target.value)}
                 className="flex-1 max-w-[60%] text-sm font-extrabold text-amber-900 bg-transparent outline-none border-b border-amber-300"
                 placeholder="Name"
+                onClick={(e) => e.stopPropagation()}
               />
             ) : (
               <div className="text-amber-900 font-extrabold leading-tight text-sm truncate max-w-[60%]">{form.name}</div>
@@ -153,6 +154,7 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
               onChange={(e) => setField('eigenschaften', e.target.value)}
               className="mt-0.5 w-full text-[11px] text-amber-700 bg-transparent outline-none border-b border-amber-200"
               placeholder="Eigenschaften"
+              onClick={(e) => e.stopPropagation()}
             />
           ) : (
             <div className="text-amber-700 text-xs mt-0.5 truncate">{form.eigenschaften}</div>
