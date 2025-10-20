@@ -183,6 +183,7 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
       {/* Edit mode action buttons */}
       {isDM && editing && (
         <div className="flex gap-2 mb-2 justify-end">
+          {console.log('🟢 RENDERING DELETE BUTTON - isDM:', isDM, 'editing:', editing)}
           <button
             type="button"
             onClick={() => onSaveEdit && onSaveEdit({ ...form })}
