@@ -90,6 +90,32 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
     return () => { if (eventSource) eventSource.close(); };
   }, [sessionData?.sessionId]);
 
+  // Prüfe Arena-Notification für Spieler
+  useEffect(() => {
+    if (sessionData?.role !== 'dm') {
+      const sid = sessionData?.sessionId || sessionData?.id;
+      if (sid) {
+        const combatTimestamp = localStorage.getItem(`arena_combat_${sid}`);
+        const lastVisit = localStorage.getItem(`arena_visit_${sid}`);
+        
+        if (combatTimestamp && (!lastVisit || parseInt(lastVisit) < parseInt(combatTimestamp))) {
+          setShowArenaNotification(true);
+        }
+      }
+    }
+  }, [sessionData]);
+
+  // Entferne Notification wenn Arena-Tab geöffnet wird
+  useEffect(() => {
+    if (activeTab === 'arena' && showArenaNotification) {
+      const sid = sessionData?.sessionId || sessionData?.id;
+      if (sid) {
+        localStorage.setItem(`arena_visit_${sid}`, new Date().getTime().toString());
+        setShowArenaNotification(false);
+      }
+    }
+  }, [activeTab]);
+
   const handleSelectPlayerForDM = (player) => {
     if (sessionData?.role !== 'dm') return;
     setDmViewPlayer(player); // {id, ingameName}
