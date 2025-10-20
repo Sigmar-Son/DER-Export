@@ -295,28 +295,19 @@ const Arena = ({ sessionData, onTabSave }) => {
                 
                 {/* Zeige Arena für DM immer, für Spieler nur wenn Kampf aktiv */}
                 {(sessionData?.role === 'dm' || combatActive) ? (
-                  <div className="max-w-2xl mx-auto">
+                  <div className="max-w-4xl mx-auto">
                     {arenaEnemies.length > 0 ? (
                       <>
-                        {/* Zeige aktive Arena-Gegner */}
-                        <div className="mb-6 space-y-3">
-                          <h3 className="text-lg font-bold text-amber-900">Gegner in der Arena:</h3>
+                        {/* Zeige aktive Arena-Gegner mit neuer Card */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                           {arenaEnemies.map((enemy) => (
-                            <div key={enemy.id} className="flex items-center gap-2">
-                              <EnemyBadge
-                                data={enemy}
-                                isDM={false}
-                                editing={false}
-                              />
-                              {sessionData?.role === 'dm' && (
-                                <button
-                                  onClick={() => removeFromArena(enemy.id)}
-                                  className="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded text-sm"
-                                >
-                                  Entfernen
-                                </button>
-                              )}
-                            </div>
+                            <ArenaEnemyCard
+                              key={enemy.id}
+                              enemy={enemy}
+                              isDM={sessionData?.role === 'dm'}
+                              onUpdate={updateArenaEnemy}
+                              onRemove={removeFromArena}
+                            />
                           ))}
                         </div>
                       </>
