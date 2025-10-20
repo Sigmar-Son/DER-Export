@@ -182,8 +182,48 @@ const Arena = ({ sessionData, onTabSave }) => {
       if (combatTimestamp) {
         setCombatActive(true);
       }
+      
+      // Lade Arena-Gegner aus localStorage
+      const savedArenaEnemies = localStorage.getItem(`arena_enemies_${sid}`);
+      if (savedArenaEnemies) {
+        try {
+          setArenaEnemies(JSON.parse(savedArenaEnemies));
+        } catch (e) {
+          console.error('Fehler beim Laden der Arena-Gegner:', e);
+        }
+      }
     }
   }, [sessionData]);
+
+  const addToArena = (enemy) => {
+    const sid = sessionData?.sessionId || sessionData?.id;
+    if (!sid) return;
+    
+    // Prüfe ob Gegner bereits in Arena ist
+    if (arenaEnemies.some(e => e.id === enemy.id)) {
+      toast({ title: 'Bereits in Arena', description: `${enemy.name} ist bereits in der Arena`, variant: 'destructive' });
+      return;
+    }
+    
+    const newArenaEnemies = [...arenaEnemies, enemy];
+    setArenaEnemies(newArenaEnemies);
+    
+    // Speichere in localStorage
+    localStorage.setItem(`arena_enemies_${sid}`, JSON.stringify(newArenaEnemies));
+    
+    toast({ title: 'Zur Arena hinzugefügt', description: `${enemy.name} wurde zur Arena hinzugefügt` });
+  };
+
+  const removeFromArena = (enemyId) => {
+    const sid = sessionData?.sessionId || sessionData?.id;
+    if (!sid) return;
+    
+    const newArenaEnemies = arenaEnemies.filter(e => e.id !== enemyId);
+    setArenaEnemies(newArenaEnemies);
+    localStorage.setItem(`arena_enemies_${sid}`, JSON.stringify(newArenaEnemies));
+    
+    toast({ title: 'Entfernt', description: 'Gegner aus Arena entfernt' });
+  };
 
   return (
     <div className="w-full h-full">
