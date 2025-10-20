@@ -330,6 +330,7 @@ const Arena = ({ sessionData, onTabSave }) => {
                               isDM={sessionData?.role === 'dm'}
                               onUpdate={updateArenaEnemy}
                               onRemove={removeFromArena}
+                              onViewOriginal={setViewingOriginal}
                             />
                           ))}
                         </div>
