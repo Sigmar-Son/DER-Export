@@ -58,9 +58,48 @@ export default function ArenaEnemyCard({ enemy, isDM, onUpdate, onRemove }) {
 
       {/* Name und Eigenschaften nebeneinander ohne Labels */}
       <div className="flex gap-1 mb-2 text-[10px] text-amber-700">
-        <div className="font-medium truncate">{enemy.name}</div>
+        <div 
+          className="font-medium truncate cursor-pointer hover:text-amber-900 hover:underline" 
+          onClick={() => setShowOriginal(true)}
+          title="Original-Badge anzeigen"
+        >
+          {enemy.name}
+        </div>
         <div className="italic truncate">{enemy.eigenschaften}</div>
       </div>
+
+      {/* Modal für Original-Badge */}
+      {showOriginal && (
+        <div 
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+          onClick={() => setShowOriginal(false)}
+        >
+          <div 
+            className="bg-white p-6 rounded-lg shadow-xl max-w-md w-full mx-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-bold text-amber-900">Original-Badge aus Bibliothek</h3>
+              <button
+                onClick={() => setShowOriginal(false)}
+                className="p-1 hover:bg-gray-200 rounded"
+              >
+                <X className="w-5 h-5 text-gray-600" />
+              </button>
+            </div>
+            <div className="max-h-[70vh] overflow-y-auto">
+              <EnemyBadge
+                data={enemy}
+                isDM={false}
+                editing={false}
+              />
+            </div>
+            <div className="mt-4 text-xs text-gray-600 italic text-center">
+              Änderungen in der Arena werden nicht in die Bibliothek übernommen
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Attribute in kompakter Zeile */}
       <div className="flex gap-2 mb-2">
