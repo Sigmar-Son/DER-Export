@@ -29,6 +29,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const [activeTab, setActiveTab] = useState('logbook');
   const [forceUpdate, setForceUpdate] = useState(0);
   const [dmViewPlayer, setDmViewPlayer] = useState(null); // {id, ingameName}
+  const [showArenaNotification, setShowArenaNotification] = useState(false); // Ausrufezeichen für Arena
   
   // Auto-save system for tab switching
   const [currentTabSaveFunc, setCurrentTabSaveFunc] = useState(null);
