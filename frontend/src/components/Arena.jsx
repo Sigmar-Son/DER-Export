@@ -204,13 +204,14 @@ const Arena = ({ sessionData, onTabSave }) => {
     const sid = sessionData?.sessionId || sessionData?.id;
     if (!sid) return;
     
-    // Prüfe ob Gegner bereits in Arena ist
-    if (arenaEnemies.some(e => e.id === enemy.id)) {
-      toast({ title: 'Bereits in Arena', description: `${enemy.name} ist bereits in der Arena`, variant: 'destructive' });
-      return;
-    }
+    // Erstelle eine Kopie mit neuer eindeutiger ID
+    const enemyCopy = {
+      ...enemy,
+      id: `${enemy.id}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`, // Eindeutige ID für Kopie
+      originalId: enemy.id // Behalte Original-ID für Referenz
+    };
     
-    const newArenaEnemies = [...arenaEnemies, enemy];
+    const newArenaEnemies = [...arenaEnemies, enemyCopy];
     setArenaEnemies(newArenaEnemies);
     
     // Speichere in localStorage
