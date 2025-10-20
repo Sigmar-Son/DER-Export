@@ -230,6 +230,17 @@ const Arena = ({ sessionData, onTabSave }) => {
     toast({ title: 'Entfernt', description: 'Gegner aus Arena entfernt' });
   };
 
+  const updateArenaEnemy = (updatedEnemy) => {
+    const sid = sessionData?.sessionId || sessionData?.id;
+    if (!sid) return;
+    
+    const newArenaEnemies = arenaEnemies.map(e => 
+      e.id === updatedEnemy.id ? updatedEnemy : e
+    );
+    setArenaEnemies(newArenaEnemies);
+    localStorage.setItem(`arena_enemies_${sid}`, JSON.stringify(newArenaEnemies));
+  };
+
   return (
     <div className="w-full h-full">
       <Card className="bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-200 shadow-lg">
