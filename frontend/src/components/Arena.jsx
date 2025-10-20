@@ -190,35 +190,6 @@ const Arena = ({ sessionData, onTabSave }) => {
                     editing={editingId === enemy.id}
                     onSaveEdit={(updated) => handleSaveInline({ ...updated, id: enemy.id })}
                     onCancelEdit={() => setEditingId(null)}
-                    onDelete={async (en) => {
-                      console.log('🗑️ DELETE CLICKED:', { en, sid, sessionData });
-                      if (!sid) {
-                        console.error('❌ No session ID available');
-                        toast({ title: 'Fehler', description: 'Keine Session-ID verfügbar', variant: 'destructive' });
-                        return;
-                      }
-                      console.log('✅ Session ID OK:', sid);
-                      const confirmResult = window.confirm(`"${en.name}" wirklich löschen?`);
-                      console.log('🤔 Confirm dialog result:', confirmResult);
-                      if (!confirmResult) return;
-                      
-                      const prevList = enemies;
-                      console.log('📋 Previous enemy list:', prevList.length, 'enemies');
-                      // Optimistisch aus UI entfernen
-                      setEnemies((cur) => cur.filter((e) => e.id !== en.id));
-                      console.log('🔄 Optimistically removed from UI');
-                      try {
-                        console.log('🌐 Calling API: deleteEnemy', { sid, enemyId: en.id });
-                        await ArenaService.deleteEnemy(sid, en.id);
-                        console.log('✅ DELETE SUCCESS');
-                        toast({ title: 'Gelöscht', description: `${en.name}` });
-                      } catch (e) {
-                        console.error('❌ DELETE FAILED:', e);
-                        // rollback bei Fehler
-                        setEnemies(prevList);
-                        toast({ title: 'Fehler', description: e.message || 'Löschen fehlgeschlagen', variant: 'destructive' });
-                      }
-                    }}
                   />
                 ))}
               </div>
