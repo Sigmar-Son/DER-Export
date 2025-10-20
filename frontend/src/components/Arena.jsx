@@ -226,14 +226,7 @@ const Arena = ({ sessionData, onTabSave }) => {
     setArenaEnemies(newArenaEnemies);
     localStorage.setItem(`arena_enemies_${sid}`, JSON.stringify(newArenaEnemies));
     
-    // Wenn keine Gegner mehr in Arena, beende automatisch den Kampf
-    if (newArenaEnemies.length === 0) {
-      setCombatActive(false);
-      localStorage.removeItem(`arena_combat_${sid}`);
-      toast({ title: 'Arena geschlossen', description: 'Alle Gegner entfernt - Arena ist nicht mehr aktiv' });
-    } else {
-      toast({ title: 'Entfernt', description: 'Gegner aus Arena entfernt' });
-    }
+    toast({ title: 'Entfernt', description: 'Gegner aus Arena entfernt' });
   };
 
   return (
