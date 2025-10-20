@@ -58,7 +58,7 @@ export default function ArenaEnemyCard({ enemy, isDM, onUpdate, onRemove, onView
           <div className="flex gap-1 mb-2 text-[10px] text-amber-700">
             <div 
               className="font-medium truncate cursor-pointer hover:text-amber-900 hover:underline" 
-              onClick={() => setShowOriginal(true)}
+              onClick={() => onViewOriginal && onViewOriginal(enemy)}
               title="Original-Badge anzeigen"
             >
               {enemy.name}
