@@ -163,32 +163,52 @@ const Arena = ({ sessionData, onTabSave }) => {
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <CardTitle className="text-amber-900 text-lg flex items-center gap-2">
               <Dice6 className="w-5 h-5" />
-              Die Arena
+              {view === 'library' ? 'Die Arena - Bibliothek' : 'Die Arena'}
             </CardTitle>
             <div className="flex items-center gap-3">
-              {/* Show 'Neues Ereignis' only before entering the library */}
-              {sessionData?.role === 'dm' && !showCombatLibrary && (
-                <DMEventCreator sessionData={sessionData} onCreated={handleCreated} />
+              {/* DM Navigation */}
+              {sessionData?.role === 'dm' && (
+                <>
+                  {view === 'library' ? (
+                    <Button onClick={() => setView('arena')} className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm">
+                      Zur Arena
+                    </Button>
+                  ) : (
+                    <Button onClick={() => { setView('library'); setShowCombatLibrary(true); }} className="bg-gray-600 hover:bg-gray-700 text-white text-sm">
+                      Zur Bibliothek
+                    </Button>
+                  )}
+                </>
+              )}
+              {/* Show 'Neues Ereignis' only in Arena view and before entering library */}
+              {sessionData?.role === 'dm' && view === 'arena' && !showCombatLibrary && (
+                <DMEventCreator sessionData={sessionData} onCreated={(evt) => { handleCreated(evt); setView('library'); }} />
               )}
             </div>
           </div>
         </CardHeader>
         <CardContent>
-          {!showCombatLibrary ? (
+          {view === 'arena' ? (
+            // Arena-Ansicht (für alle sichtbar)
             <div className="space-y-4 text-amber-800">
-              <p>
-                Willkommen in der Arena! Dieser Bereich ist für alle sichtbar und wird in Kürze um spannende Inhalte erweitert.
-              </p>
-              <ul className="list-disc pl-6 space-y-1 text-sm opacity-90">
-                <li>Gemeinsame Herausforderungen und Wettkämpfe</li>
-                <li>Besondere Begegnungen und Szenarien</li>
-                <li>Optionale Regeln und Mini-Spiele</li>
-              </ul>
-              <div className="text-xs text-amber-600 italic">
-                Sitzung: {sessionData?.partyName || sessionData?.sessionId}
+              <div className="text-center py-12">
+                <h2 className="text-2xl font-bold text-amber-900 mb-4">Die Arena</h2>
+                <p className="text-lg mb-6">
+                  {sessionData?.role === 'dm' 
+                    ? 'Hier können Sie Kämpfe und Begegnungen für Ihre Spieler vorbereiten.' 
+                    : 'Der Dungeonmaster bereitet gerade eine Begegnung vor...'}
+                </p>
+                <div className="max-w-2xl mx-auto bg-white/50 p-6 rounded-lg border-2 border-amber-300">
+                  <p className="text-sm text-amber-700 italic">
+                    {sessionData?.role === 'dm'
+                      ? 'Wechseln Sie zur Bibliothek, um Gegner und NPCs zu verwalten.'
+                      : 'Warten Sie, bis der DM eine Begegnung startet.'}
+                  </p>
+                </div>
               </div>
             </div>
           ) : (
+            // Bibliothek-Ansicht (nur für DM)
             <div>
               {/* Combat Library for DM */}
               {sessionData?.role === 'dm' && (
