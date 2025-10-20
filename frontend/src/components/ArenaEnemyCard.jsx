@@ -52,13 +52,11 @@ export default function ArenaEnemyCard({ enemy, isDM, onUpdate, onRemove }) {
         )}
       </div>
 
-      {/* Original Name */}
-      <div className="text-[10px] text-amber-600 mb-1">Name (laut Badge)</div>
-      <div className="text-xs text-amber-800 font-medium mb-2">{enemy.name}</div>
-
-      {/* Eigenschaften */}
-      <div className="text-[10px] text-amber-600 mb-1">Eigenschaften</div>
-      <div className="text-xs text-amber-700 italic mb-3">{enemy.eigenschaften}</div>
+      {/* Name und Eigenschaften nebeneinander ohne Labels */}
+      <div className="flex gap-2 mb-3 text-xs text-amber-700">
+        <div className="font-medium truncate">{enemy.name}</div>
+        <div className="italic truncate">{enemy.eigenschaften}</div>
+      </div>
 
       {/* Attribute in kompakter Zeile */}
       <div className="flex gap-3 mb-3">
