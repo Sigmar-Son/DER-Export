@@ -209,7 +209,12 @@ const Arena = ({ sessionData, onTabSave }) => {
                       <Plus className="w-4 h-4" /> Neuen Gegner erstellen
                     </Button>
                     <Button 
-                      onClick={toggleDeleteMode} 
+                      onClick={(e) => {
+                        console.log('🔴 NPC ENTFERNEN BUTTON GEKLICKT');
+                        e.preventDefault();
+                        e.stopPropagation();
+                        toggleDeleteMode();
+                      }}
                       className={`${deleteMode ? 'bg-red-700 hover:bg-red-800' : 'bg-gray-600 hover:bg-gray-700'} text-white text-sm flex items-center gap-2`}
                     >
                       {deleteMode && selectedForDeletion.size > 0 ? `${selectedForDeletion.size} NPC entfernen` : 'NPC entfernen'}
