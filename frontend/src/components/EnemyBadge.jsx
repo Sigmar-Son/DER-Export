@@ -118,18 +118,12 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
 
   return (
     <div
-      onClick={() => onSelect && onSelect(data)}
       className="group relative p-2 rounded-lg border-2 border-amber-400 bg-gradient-to-br from-amber-50/95 to-amber-100/90 shadow hover:shadow-lg transition-all"
       title="Gegner/NPC"
     >
-      {/* Header: click to toggle, double-click to edit (DM) */}
-      <div className="flex items-start justify-between">
-        <div
-          className="min-w-0 flex-1 cursor-pointer select-none"
-          onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }}
-          onDoubleClick={(e) => { e.stopPropagation(); if (isDM && !editing) onEdit && onEdit(data); }}
-          title={isDM ? 'Klick: Auf-/Zuklappen • Doppelklick: Bearbeiten' : 'Klick: Auf-/Zuklappen'}
-        >
+      {/* Header */}
+      <div className="flex items-start justify-between mb-2">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center">
             {editing ? (
               <input
@@ -138,10 +132,14 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
                 onChange={(e) => setField('name', e.target.value)}
                 className="flex-1 max-w-[60%] text-sm font-extrabold text-amber-900 bg-transparent outline-none border-b border-amber-300"
                 placeholder="Name"
-                onClick={(e) => e.stopPropagation()}
               />
             ) : (
-              <div className="text-amber-900 font-extrabold leading-tight text-sm truncate max-w-[60%]">{form.name}</div>
+              <div 
+                className="text-amber-900 font-extrabold leading-tight text-sm truncate max-w-[60%] cursor-pointer"
+                onClick={toggle}
+              >
+                {form.name}
+              </div>
             )}
             <div className="transform translate-y-[4px]">
               <AttribDiamond value={form.attributsstufe} editing={editing} onChange={(v) => setField('attributsstufe', v)} />
@@ -154,75 +152,56 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
               onChange={(e) => setField('eigenschaften', e.target.value)}
               className="mt-0.5 w-full text-[11px] text-amber-700 bg-transparent outline-none border-b border-amber-200"
               placeholder="Eigenschaften"
-              onClick={(e) => e.stopPropagation()}
             />
           ) : (
-            <div className="text-amber-700 text-xs mt-0.5 truncate">{form.eigenschaften}</div>
+            <div className="text-amber-700 text-xs mt-0.5 truncate cursor-pointer" onClick={toggle}>
+              {form.eigenschaften}
+            </div>
           )}
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
-          {isDM && (
-            <>
-              {editing ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      onSaveEdit && onSaveEdit({ ...form });
-                    }}
-                    className="border-emerald-500 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 text-[11px] px-2 py-1 rounded border flex items-center gap-1"
-                    title="Speichern"
-                  >
-                    Speichern
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      const confirmDelete = confirm(`"${form.name || data.name || 'Diesen Gegner'}" wirklich löschen?`);
-                      if (confirmDelete) {
-                        onDelete && onDelete(data);
-                      }
-                    }}
-                    className="border-red-500 text-red-800 bg-red-50 hover:bg-red-100 text-[11px] px-2 py-1 rounded border"
-                    title="Löschen"
-                  >
-                    Löschen
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      onCancelEdit && onCancelEdit();
-                    }}
-                    className="border-gray-400 text-gray-700 bg-gray-50 hover:bg-gray-100 text-[11px] px-2 py-1 rounded border"
-                    title="Abbrechen"
-                  >
-                    Abbrechen
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    onEdit && onEdit(data);
-                  }}
-                  className="border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100 text-[11px] px-2 py-1 rounded border flex items-center gap-1"
-                  title="Bearbeiten"
-                >
-                  <Pencil className="w-3 h-3" /> Bearbeiten
-                </button>
-              )}
-            </>
-          )}
-        </div>
+        
+        {/* Action Buttons - completely isolated */}
+        {isDM && !editing && (
+          <button
+            type="button"
+            onClick={() => onEdit && onEdit(data)}
+            className="border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100 text-[11px] px-2 py-1 rounded border flex items-center gap-1 ml-2"
+          >
+            <Pencil className="w-3 h-3" /> Bearbeiten
+          </button>
+        )}
       </div>
+
+      {/* Edit mode action buttons */}
+      {isDM && editing && (
+        <div className="flex gap-2 mb-2 justify-end">
+          <button
+            type="button"
+            onClick={() => onSaveEdit && onSaveEdit({ ...form })}
+            className="border-emerald-500 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 text-[11px] px-2 py-1 rounded border"
+          >
+            Speichern
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (confirm(`"${form.name || 'Diesen Gegner'}" wirklich löschen?`)) {
+                onDelete && onDelete(data);
+              }
+            }}
+            className="border-red-500 text-red-800 bg-red-50 hover:bg-red-100 text-[11px] px-2 py-1 rounded border"
+          >
+            Löschen
+          </button>
+          <button
+            type="button"
+            onClick={() => onCancelEdit && onCancelEdit()}
+            className="border-gray-400 text-gray-700 bg-gray-50 hover:bg-gray-100 text-[11px] px-2 py-1 rounded border"
+          >
+            Abbrechen
+          </button>
+        </div>
+      )}
 
       {open && (
         <div className="mt-2">
