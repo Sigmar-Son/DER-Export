@@ -191,12 +191,16 @@ const Arena = ({ sessionData, onTabSave }) => {
                     onSaveEdit={(updated) => handleSaveInline({ ...updated, id: enemy.id })}
                     onCancelEdit={() => setEditingId(null)}
                     onDelete={async (en) => {
+                      if (!sid) {
+                        toast({ title: 'Fehler', description: 'Keine Session-ID verfügbar', variant: 'destructive' });
+                        return;
+                      }
                       if (!window.confirm(`"${en.name}" wirklich löschen?`)) return;
                       const prevList = enemies;
                       // Optimistisch aus UI entfernen
                       setEnemies((cur) => cur.filter((e) => e.id !== en.id));
                       try {
-                        await ArenaService.deleteEnemy(sessionData.sessionId, en.id);
+                        await ArenaService.deleteEnemy(sid, en.id);
                         toast({ title: 'Gelöscht', description: `${en.name}` });
                       } catch (e) {
                         // rollback bei Fehler
