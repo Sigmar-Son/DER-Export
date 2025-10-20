@@ -88,11 +88,64 @@ export default function ArenaEnemyCard({ enemy, isDM, onUpdate, onRemove }) {
               </button>
             </div>
             <div className="max-h-[70vh] overflow-y-auto">
-              <EnemyBadge
-                data={enemy}
-                isDM={false}
-                editing={false}
-              />
+              {/* Zeige Original-Badge-Daten immer vollständig aufgeklappt */}
+              <div className="relative p-2 rounded-lg border-2 border-amber-400 bg-gradient-to-br from-amber-50/95 to-amber-100/90 shadow">
+                {/* Name */}
+                <div className="text-amber-900 font-extrabold leading-tight text-sm mb-1">{enemy.name}</div>
+                
+                {/* Eigenschaften */}
+                <div className="text-amber-700 text-xs mb-2 italic">{enemy.eigenschaften}</div>
+                
+                {/* Attributsstufe */}
+                <div className="mb-2">
+                  <div className="text-[10px] text-amber-600 font-semibold">Attributsstufe</div>
+                  <div className="text-sm text-amber-900 font-bold">{enemy.attributsstufe || '-'}</div>
+                </div>
+                
+                {/* Ausdauer */}
+                <div className="mb-2">
+                  <div className="text-[10px] text-amber-600 font-semibold">Ausdauer</div>
+                  <div className="text-sm text-amber-900 font-bold">{enemy.ausdauer || '-'}</div>
+                </div>
+                
+                {/* Macht */}
+                <div className="mb-2">
+                  <div className="text-[10px] text-amber-600 font-semibold">Macht</div>
+                  <div className="text-sm text-amber-900 font-bold">{enemy.macht || '-'}</div>
+                </div>
+                
+                {/* Hass/Entschlossenheit */}
+                <div className="mb-2">
+                  <div className="text-[10px] text-amber-600 font-semibold">
+                    {enemy.hassEntschlossenheitType === 'Hass' ? 'Hass' : 'Entschlossenheit'}
+                  </div>
+                  <div className="text-sm text-amber-900 font-bold">{enemy.hassEntschlossenheit || '-'}</div>
+                </div>
+                
+                {/* Parade */}
+                <div className="mb-2">
+                  <div className="text-[10px] text-amber-600 font-semibold">Parade</div>
+                  <div className="text-sm text-amber-900 font-bold">{enemy.parade || '-'}</div>
+                </div>
+                
+                {/* Rüstung */}
+                <div className="mb-2">
+                  <div className="text-[10px] text-amber-600 font-semibold">Rüstung</div>
+                  <div className="text-sm text-amber-900 font-bold">{enemy.ruestung || '-'}</div>
+                </div>
+                
+                {/* Kampffähigkeiten */}
+                <div className="mb-2">
+                  <div className="text-[10px] text-amber-600 font-semibold">Kampffähigkeiten</div>
+                  <div className="text-xs text-amber-900 whitespace-pre-wrap">{enemy.kampffaehigkeiten || '-'}</div>
+                </div>
+                
+                {/* Grausame Fähigkeiten */}
+                <div>
+                  <div className="text-[10px] text-amber-600 font-semibold">Grausame Fähigkeiten</div>
+                  <div className="text-xs text-amber-900 whitespace-pre-wrap">{enemy.grausameFaehigkeiten || '-'}</div>
+                </div>
+              </div>
             </div>
             <div className="mt-4 text-xs text-gray-600 italic text-center">
               Änderungen in der Arena werden nicht in die Bibliothek übernommen
