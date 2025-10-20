@@ -159,6 +159,31 @@ const Arena = ({ sessionData, onTabSave }) => {
     });
   };
 
+  const startCombat = () => {
+    setCombatActive(true);
+    // Speichere im localStorage, dass ein Kampf gestartet wurde
+    const timestamp = new Date().getTime();
+    localStorage.setItem(`arena_combat_${sessionData.sessionId || sessionData.id}`, timestamp.toString());
+    toast({ title: 'Kampf gestartet', description: 'Die Arena ist jetzt für alle Spieler sichtbar!' });
+  };
+
+  const endCombat = () => {
+    setCombatActive(false);
+    localStorage.removeItem(`arena_combat_${sessionData.sessionId || sessionData.id}`);
+    toast({ title: 'Kampf beendet', description: 'Die Arena wurde geschlossen.' });
+  };
+
+  // Prüfe beim Laden, ob ein Kampf aktiv ist
+  React.useEffect(() => {
+    const sid = sessionData?.sessionId || sessionData?.id;
+    if (sid) {
+      const combatTimestamp = localStorage.getItem(`arena_combat_${sid}`);
+      if (combatTimestamp) {
+        setCombatActive(true);
+      }
+    }
+  }, [sessionData]);
+
   return (
     <div className="w-full h-full">
       <Card className="bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-200 shadow-lg">
