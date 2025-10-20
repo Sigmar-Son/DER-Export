@@ -221,18 +221,42 @@ const Arena = ({ sessionData, onTabSave }) => {
             <div className="space-y-4 text-amber-800">
               <div className="text-center py-12">
                 <h2 className="text-2xl font-bold text-amber-900 mb-4">Die Arena</h2>
-                <p className="text-lg mb-6">
-                  {sessionData?.role === 'dm' 
-                    ? 'Hier können Sie Kämpfe und Begegnungen für Ihre Spieler vorbereiten.' 
-                    : 'Der Dungeonmaster bereitet gerade eine Begegnung vor...'}
-                </p>
-                <div className="max-w-2xl mx-auto bg-white/50 p-6 rounded-lg border-2 border-amber-300">
-                  <p className="text-sm text-amber-700 italic">
-                    {sessionData?.role === 'dm'
-                      ? 'Wechseln Sie zur Bibliothek, um Gegner und NPCs zu verwalten.'
-                      : 'Warten Sie, bis der DM eine Begegnung startet.'}
-                  </p>
-                </div>
+                
+                {combatActive ? (
+                  <div className="max-w-2xl mx-auto">
+                    <div className="bg-red-100 border-2 border-red-500 p-6 rounded-lg mb-6">
+                      <p className="text-xl font-bold text-red-900 mb-2">⚔️ Kampf aktiv!</p>
+                      <p className="text-red-800">
+                        Ein Kampf ist im Gange. Bereitet euch vor!
+                      </p>
+                    </div>
+                    {sessionData?.role === 'dm' && (
+                      <Button onClick={endCombat} className="bg-red-700 hover:bg-red-800 text-white">
+                        Kampf beenden
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <p className="text-lg mb-6">
+                      {sessionData?.role === 'dm' 
+                        ? 'Hier können Sie Kämpfe und Begegnungen für Ihre Spieler vorbereiten.' 
+                        : 'Der Dungeonmaster bereitet gerade eine Begegnung vor...'}
+                    </p>
+                    <div className="max-w-2xl mx-auto bg-white/50 p-6 rounded-lg border-2 border-amber-300">
+                      <p className="text-sm text-amber-700 italic mb-4">
+                        {sessionData?.role === 'dm'
+                          ? 'Wechseln Sie zur Bibliothek, um Gegner und NPCs zu verwalten.'
+                          : 'Warten Sie, bis der DM eine Begegnung startet.'}
+                      </p>
+                      {sessionData?.role === 'dm' && (
+                        <Button onClick={startCombat} className="bg-red-700 hover:bg-red-800 text-white">
+                          Kampf starten
+                        </Button>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           ) : (
