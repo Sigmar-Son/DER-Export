@@ -1100,6 +1100,21 @@ backend:
           comment: "Implemented POST /api/sessions/{session_id}/import/undo endpoint to reverse last successful import."
         - working: true
           agent: "testing"
+          comment: "✅ Session Import Undo Endpoint fully tested and working. POST /api/sessions/{session_id}/import/undo successfully tested with matching batchId from previous import. Returns HTTP 200 with message='Letzter Import rückgängig gemacht', batchId, deleted counts, and restored counts. Rollback functionality working correctly - archived data restored and imported data removed."
+
+  - task: "Arena Enemy Delete Functionality"
+    implemented: true
+    working: true
+    file: "/app/backend/routes/session_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Arena Enemy Delete Functionality fully tested and working. Successfully executed all 5 test steps as specified in review request: (1) List existing enemies - GET /api/sessions/49207105-eb01-4680-9682-83b57a906ebb/arena/enemies returned 3 existing enemies, (2) Create test enemy - POST /api/sessions/{session_id}/arena/enemies with 'Test Ork DELETE' data successfully created enemy with ID 1e6fdb1d-f523-4d1f-9407-bb2c883904fc, (3) Delete test enemy - DELETE /api/sessions/{session_id}/arena/enemies/{enemy_id} returned correct response {'message': 'Gegner gelöscht', 'id': '1e6fdb1d-f523-4d1f-9407-bb2c883904fc'} with HTTP 200, (4) Verify deletion - GET /api/sessions/{session_id}/arena/enemies confirmed deleted enemy no longer in list, (5) Test non-existent enemy - DELETE /api/sessions/{session_id}/arena/enemies/fake-id-12345 correctly returned HTTP 404 with 'Gegner nicht gefunden' error detail. All Arena Enemy Delete operations working correctly with proper MongoDB persistence and error handling."
+        - working: true
+          agent: "testing"
           comment: "✅ Session Import Undo Endpoint fully tested and working. POST /api/sessions/{session_id}/import/undo successfully tested. Returns HTTP 200 with message='Letzter Import rückgängig gemacht', matching batchId from previous import, deleted counters (overlays: 2, notes: 2, logbookEntries: 8, story: 1), and restored counters (overlays: 2, notes: 2, logbookEntries: 8, story: 1, session: 1). Undo functionality properly restores archived data and removes imported data."
 
   - task: "Logbook Update Client Timestamp Fix"
