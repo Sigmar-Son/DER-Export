@@ -117,35 +117,30 @@ const Arena = ({ sessionData, onTabSave }) => {
 
   const toggleDeleteMode = async () => {
     console.log('🔴 toggleDeleteMode aufgerufen', { deleteMode, selectedCount: selectedForDeletion.size });
-    alert(`deleteMode: ${deleteMode}, selected: ${selectedForDeletion.size}`);
     
     if (deleteMode && selectedForDeletion.size > 0) {
-      alert('IN DELETE BLOCK!');
-      // Lösche ausgewählte Badges
-      console.log('🔴 Versuche zu löschen:', Array.from(selectedForDeletion));
-      if (!window.confirm(`${selectedForDeletion.size} Badge(s) wirklich löschen?`)) {
-        console.log('🔴 Benutzer hat abgebrochen');
-        return;
-      }
+      // Lösche ausgewählte Badges OHNE Confirm
+      console.log('🔴 Lösche jetzt:', Array.from(selectedForDeletion));
       
       const idsToDelete = Array.from(selectedForDeletion);
       try {
-        console.log('🔴 Lösche:', idsToDelete);
+        console.log('🔴 API-Aufruf für:', idsToDelete);
         // Lösche alle ausgewählten
         await Promise.all(idsToDelete.map(id => ArenaService.deleteEnemy(sid, id)));
+        console.log('🔴 API erfolgreich, lade Liste neu...');
         await loadEnemies();
         toast({ title: 'Gelöscht', description: `${idsToDelete.length} Badge(s) entfernt` });
         setSelectedForDeletion(new Set());
-        console.log('🔴 Erfolgreich gelöscht');
+        setDeleteMode(false);
+        console.log('✅ Erfolgreich gelöscht');
       } catch (e) {
-        console.error('🔴 Fehler beim Löschen:', e);
+        console.error('❌ Fehler beim Löschen:', e);
         toast({ title: 'Fehler', description: e.message || 'Löschen fehlgeschlagen', variant: 'destructive' });
       }
     } else {
-      alert('NICHT IN DELETE BLOCK - deleteMode: ' + deleteMode + ', selected: ' + selectedForDeletion.size);
+      console.log('🔴 Aktiviere Delete-Mode');
+      setDeleteMode(!deleteMode);
     }
-    console.log('🔴 Wechsle deleteMode zu:', !deleteMode);
-    setDeleteMode(!deleteMode);
   };
 
   const toggleSelection = (id) => {
