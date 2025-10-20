@@ -191,25 +191,16 @@ const Arena = ({ sessionData, onTabSave }) => {
                     onSaveEdit={(updated) => handleSaveInline({ ...updated, id: enemy.id })}
                     onCancelEdit={() => setEditingId(null)}
                     onDelete={async (en) => {
-                      console.log('🗑️ onDelete HANDLER AUFGERUFEN', en);
-                      console.log('🗑️ sid:', sid);
-                      console.log('🗑️ sessionData:', sessionData);
                       if (!sid) {
-                        console.error('❌ Keine Session-ID');
                         toast({ title: 'Fehler', description: 'Keine Session-ID verfügbar', variant: 'destructive' });
                         return;
                       }
                       try {
-                        console.log('🌐 Rufe ArenaService.deleteEnemy auf...', { sid, enemyId: en.id });
                         await ArenaService.deleteEnemy(sid, en.id);
-                        console.log('✅ DELETE erfolgreich');
                         setEditingId(null);
-                        console.log('🔄 Lade Gegner neu...');
                         await loadEnemies();
-                        console.log('✅ Gegner neu geladen');
                         toast({ title: 'Gelöscht', description: `${en.name || 'Gegner'}` });
                       } catch (e) {
-                        console.error('❌ DELETE fehlgeschlagen:', e);
                         toast({ title: 'Fehler', description: e.message || 'Löschen fehlgeschlagen', variant: 'destructive' });
                       }
                     }}
