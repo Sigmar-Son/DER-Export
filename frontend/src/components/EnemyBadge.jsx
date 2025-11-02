@@ -4,6 +4,7 @@ import { Pencil } from 'lucide-react';
 export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, onCancelEdit, isDM = true, editing = false, deleteMode = false, isSelected = false, onToggleSelection, forceOpen = false }) {
   const {
     name = 'Unbekannt',
+    klassifizierung = '',
     eigenschaften = '-',
     attributsstufe = '',
     ausdauer = '',
@@ -22,6 +23,7 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
 
   const [form, setForm] = React.useState({
     name,
+    klassifizierung,
     eigenschaften,
     attributsstufe,
     ausdauer,
@@ -37,6 +39,7 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
   React.useEffect(() => {
     setForm({
       name: data.name || '',
+      klassifizierung: data.klassifizierung || '',
       eigenschaften: data.eigenschaften || '',
       attributsstufe: data.attributsstufe || '',
       ausdauer: data.ausdauer || '',
