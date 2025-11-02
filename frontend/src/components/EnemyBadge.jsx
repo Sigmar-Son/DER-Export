@@ -19,6 +19,14 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
   const [open, setOpen] = React.useState(forceOpen);
   React.useEffect(() => { if (editing) setOpen(true); }, [editing]);
   React.useEffect(() => { if (forceOpen) setOpen(true); }, [forceOpen]);
+  
+  // Klappt Badge ein, wenn Bearbeitung beendet wird
+  React.useEffect(() => {
+    if (!editing && !forceOpen) {
+      setOpen(false);
+    }
+  }, [editing, forceOpen]);
+  
   const toggle = (e) => { e.stopPropagation?.(); if (!forceOpen) setOpen((v) => !v); };
 
   const [form, setForm] = React.useState({
