@@ -209,7 +209,8 @@ const Arena = ({ sessionData, onTabSave }) => {
     const enemyCopy = {
       ...enemy,
       id: `${enemy.id}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`, // Eindeutige ID für Kopie
-      originalId: enemy.id // Behalte Original-ID für Referenz
+      originalId: enemy.id, // Behalte Original-ID für Referenz
+      klassifizierung: enemy.klassifizierung || enemy.name // Wenn keine Klassifizierung, nutze Name
     };
     
     const newArenaEnemies = [...arenaEnemies, enemyCopy];
