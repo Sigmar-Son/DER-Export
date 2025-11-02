@@ -31,16 +31,26 @@ export default function ArenaEnemyCard({ enemy, isDM, onUpdate, onRemove, onView
       {isDM ? (
         <>
           {/* DM-Ansicht: Vollständiges editierbares Badge */}
-          {/* Header mit Anzeigename und Kreuz-Icon */}
+          {/* Header mit Anzeigename [Originalname] und Kreuz-Icon */}
           <div className="flex items-start justify-between gap-1 mb-1">
             <div className="flex-1 min-w-0">
-              <input
-                type="text"
-                value={displayName}
-                onChange={(e) => handleFieldChange('displayName', e.target.value)}
-                className="text-sm font-extrabold text-amber-900 bg-transparent border-b border-amber-300 focus:border-amber-500 outline-none w-full"
-                placeholder="Anzeigename"
-              />
+              <div className="flex items-baseline gap-1">
+                <input
+                  type="text"
+                  value={displayName}
+                  onChange={(e) => handleFieldChange('displayName', e.target.value)}
+                  onClick={() => onViewOriginal && onViewOriginal(enemy)}
+                  className="text-sm font-extrabold text-amber-900 bg-transparent border-b border-amber-300 focus:border-amber-500 outline-none cursor-pointer hover:text-amber-700"
+                  placeholder="Anzeigename"
+                  title="Zum Original-Badge klicken"
+                  style={{ minWidth: '100px', flexShrink: 1 }}
+                />
+                {enemy.name && (
+                  <span className="text-xs text-amber-600 whitespace-nowrap">
+                    [{enemy.name}]
+                  </span>
+                )}
+              </div>
             </div>
             {onRemove && (
               <button
@@ -53,16 +63,9 @@ export default function ArenaEnemyCard({ enemy, isDM, onUpdate, onRemove, onView
             )}
           </div>
 
-          {/* Name und Eigenschaften nebeneinander ohne Labels */}
-          <div className="flex gap-1 mb-2 text-[10px] text-amber-700">
-            <div 
-              className="font-medium truncate cursor-pointer hover:text-amber-900 hover:underline" 
-              onClick={() => onViewOriginal && onViewOriginal(enemy)}
-              title="Original-Badge anzeigen"
-            >
-              {enemy.name}
-            </div>
-            <div className="italic truncate">{enemy.eigenschaften}</div>
+          {/* Nur Eigenschaften */}
+          <div className="mb-2 text-[10px] text-amber-700 italic">
+            {enemy.eigenschaften}
           </div>
 
           {/* Attribute in kompakter Zeile */}
