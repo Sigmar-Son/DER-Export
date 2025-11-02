@@ -163,14 +163,14 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
             ) : (
               <>
                 <div 
-                  className="text-amber-900 font-extrabold leading-tight text-sm truncate cursor-pointer"
+                  className="text-amber-900 font-extrabold leading-tight text-sm cursor-pointer break-words"
                   onClick={toggle}
-                  style={{ maxWidth: '50%' }}
+                  style={{ maxWidth: '70%' }}
                 >
                   {form.name}
                 </div>
                 {form.klassifizierung && (
-                  <span className="text-xs text-amber-600 whitespace-nowrap">
+                  <span className="text-xs text-amber-600 break-words">
                     [{form.klassifizierung}]
                   </span>
                 )}
