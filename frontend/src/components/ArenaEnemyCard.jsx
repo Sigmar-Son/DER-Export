@@ -31,19 +31,27 @@ export default function ArenaEnemyCard({ enemy, isDM, onUpdate, onRemove, onView
       {isDM ? (
         <>
           {/* DM-Ansicht: Vollständiges editierbares Badge */}
-          {/* Header mit Anzeigename [Klassifizierung] und Kreuz-Icon */}
+          {/* Header mit Icon, Anzeigename [Klassifizierung] und Kreuz-Icon */}
           <div className="flex items-start justify-between gap-1 mb-1">
-            <div className="flex-1 min-w-0">
-              <div className="flex items-baseline gap-1">
+            <div className="flex items-center gap-1 flex-1 min-w-0">
+              {/* Mordor-Auge Icon */}
+              <button
+                onClick={() => onViewOriginal && onViewOriginal(enemy)}
+                className="flex-shrink-0 p-0.5 hover:bg-amber-200 rounded transition-colors"
+                title="Original-Badge anzeigen"
+              >
+                <Eye className="w-3 h-3 text-red-600 hover:text-red-800" />
+              </button>
+              
+              {/* Anzeigename und Klassifizierung */}
+              <div className="flex items-baseline gap-1 flex-1 min-w-0">
                 <input
                   type="text"
                   value={displayName}
                   onChange={(e) => handleFieldChange('displayName', e.target.value)}
-                  onClick={() => onViewOriginal && onViewOriginal(enemy)}
-                  className="text-sm font-extrabold text-amber-900 bg-transparent border-b border-amber-300 focus:border-amber-500 outline-none cursor-pointer hover:text-amber-700"
+                  className="text-sm font-extrabold text-amber-900 bg-transparent border-b border-amber-300 focus:border-amber-500 outline-none"
                   placeholder="Anzeigename"
-                  title="Zum Original-Badge klicken"
-                  style={{ minWidth: '100px', flexShrink: 1 }}
+                  style={{ minWidth: '80px', flexShrink: 1 }}
                 />
                 {enemy.klassifizierung && (
                   <span className="text-xs text-amber-600 whitespace-nowrap">
@@ -52,6 +60,7 @@ export default function ArenaEnemyCard({ enemy, isDM, onUpdate, onRemove, onView
                 )}
               </div>
             </div>
+            
             {onRemove && (
               <button
                 onClick={() => onRemove(enemy.id)}
