@@ -1,17 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { X, Eye } from 'lucide-react';
 
 export default function ArenaEnemyCard({ enemy, isDM, onUpdate, onRemove, onViewOriginal }) {
-  const [displayName, setDisplayName] = useState(enemy.displayName || enemy.name || '');
+  const [displayName, setDisplayName] = useState(enemy.displayName || '');
   const [ausdauer, setAusdauer] = useState(enemy.ausdauer || '');
   const [hassEntschlossenheit, setHassEntschlossenheit] = useState(enemy.hassEntschlossenheit || '');
 
-  // Aktualisiere displayName wenn enemy.name sich ändert und displayName noch nicht gesetzt wurde
+  // Aktualisiere nur wenn enemy.displayName sich ändert
   useEffect(() => {
-    if (!enemy.displayName && enemy.name) {
-      setDisplayName(enemy.name);
+    if (enemy.displayName) {
+      setDisplayName(enemy.displayName);
     }
-  }, [enemy.name, enemy.displayName]);
+  }, [enemy.displayName]);
 
   const handleFieldChange = (field, value) => {
     const updated = { ...enemy };
