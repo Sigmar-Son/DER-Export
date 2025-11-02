@@ -140,22 +140,41 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
       {/* Header */}
       <div className={`flex items-start justify-between mb-2 ${deleteMode ? 'ml-8' : ''}`}>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center">
+          <div className="flex items-baseline gap-1">
             {editing ? (
-              <input
-                type="text"
-                value={form.name}
-                onChange={(e) => setField('name', e.target.value)}
-                className="flex-1 max-w-[60%] text-sm font-extrabold text-amber-900 bg-transparent outline-none border-b border-amber-300"
-                placeholder="Name"
-              />
+              <>
+                <input
+                  type="text"
+                  value={form.name}
+                  onChange={(e) => setField('name', e.target.value)}
+                  className="flex-1 text-sm font-extrabold text-amber-900 bg-transparent outline-none border-b border-amber-300"
+                  placeholder="Name"
+                  style={{ maxWidth: '50%' }}
+                />
+                <input
+                  type="text"
+                  value={form.klassifizierung || ''}
+                  onChange={(e) => setField('klassifizierung', e.target.value)}
+                  placeholder="[Klassifizierung]"
+                  className="text-xs text-amber-600 bg-transparent outline-none border-b border-amber-200"
+                  style={{ width: '120px' }}
+                />
+              </>
             ) : (
-              <div 
-                className="text-amber-900 font-extrabold leading-tight text-sm truncate max-w-[60%] cursor-pointer"
-                onClick={toggle}
-              >
-                {form.name}
-              </div>
+              <>
+                <div 
+                  className="text-amber-900 font-extrabold leading-tight text-sm truncate cursor-pointer"
+                  onClick={toggle}
+                  style={{ maxWidth: '50%' }}
+                >
+                  {form.name}
+                </div>
+                {form.klassifizierung && (
+                  <span className="text-xs text-amber-600 whitespace-nowrap">
+                    [{form.klassifizierung}]
+                  </span>
+                )}
+              </>
             )}
             <div className="transform translate-y-[4px]">
               <AttribDiamond value={form.attributsstufe} editing={editing} onChange={(v) => setField('attributsstufe', v)} />
