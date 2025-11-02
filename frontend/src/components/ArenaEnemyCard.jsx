@@ -31,7 +31,7 @@ export default function ArenaEnemyCard({ enemy, isDM, onUpdate, onRemove, onView
       {isDM ? (
         <>
           {/* DM-Ansicht: Vollständiges editierbares Badge */}
-          {/* Header mit Anzeigename [Originalname] und Kreuz-Icon */}
+          {/* Header mit Anzeigename [Klassifizierung] und Kreuz-Icon */}
           <div className="flex items-start justify-between gap-1 mb-1">
             <div className="flex-1 min-w-0">
               <div className="flex items-baseline gap-1">
@@ -45,9 +45,9 @@ export default function ArenaEnemyCard({ enemy, isDM, onUpdate, onRemove, onView
                   title="Zum Original-Badge klicken"
                   style={{ minWidth: '100px', flexShrink: 1 }}
                 />
-                {enemy.name && (
+                {enemy.klassifizierung && (
                   <span className="text-xs text-amber-600 whitespace-nowrap">
-                    [{enemy.name}]
+                    [{enemy.klassifizierung}]
                   </span>
                 )}
               </div>
