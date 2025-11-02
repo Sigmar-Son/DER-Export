@@ -29,6 +29,7 @@ const DiamondStat = ({ label, value, onChange, editable = true }) => {
 export default function EnemyBadgeEditor({ initial = {}, onSave, onCancel }) {
   const [form, setForm] = React.useState({
     name: '',
+    klassifizierung: '',
     eigenschaften: '',
     attributsstufe: '',
     ausdauer: '',
