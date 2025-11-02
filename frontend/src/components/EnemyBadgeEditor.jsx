@@ -49,19 +49,28 @@ export default function EnemyBadgeEditor({ initial = {}, onSave, onCancel }) {
       {/* Top row */}
       <div className="flex items-start justify-between mb-3">
         <div className="flex-1 pr-3">
-          <input
-            type="text"
-            value={form.name}
-            onChange={(e) => setField('name', e.target.value)}
-            placeholder="Name"
-            className="w-full text-lg font-extrabold text-red-900 bg-transparent outline-none border-b border-red-300"
-          />
+          <div className="flex items-baseline gap-1 mb-1">
+            <input
+              type="text"
+              value={form.name}
+              onChange={(e) => setField('name', e.target.value)}
+              placeholder="Name"
+              className="flex-1 text-lg font-extrabold text-red-900 bg-transparent outline-none border-b border-red-300"
+            />
+            <input
+              type="text"
+              value={form.klassifizierung || ''}
+              onChange={(e) => setField('klassifizierung', e.target.value)}
+              placeholder="[Klassifizierung]"
+              className="w-32 text-xs text-red-600 bg-transparent outline-none border-b border-red-200"
+            />
+          </div>
           <input
             type="text"
             value={form.eigenschaften}
             onChange={(e) => setField('eigenschaften', e.target.value)}
             placeholder="Eigenschaften"
-            className="mt-1 w-full text-xs text-red-700 bg-transparent outline-none border-b border-red-200"
+            className="w-full text-xs text-red-700 bg-transparent outline-none border-b border-red-200"
           />
         </div>
         <div className="flex-shrink-0">
