@@ -189,7 +189,7 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
               placeholder="Eigenschaften"
             />
           ) : (
-            <div className="text-amber-700 text-xs mt-0.5 truncate cursor-pointer" onClick={toggle}>
+            <div className="text-amber-700 text-xs mt-0.5 break-words cursor-pointer" onClick={toggle}>
               {form.eigenschaften}
             </div>
           )}
