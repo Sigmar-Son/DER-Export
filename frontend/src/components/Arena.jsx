@@ -251,15 +251,27 @@ const Arena = ({ sessionData, onTabSave }) => {
     }
   };
 
-  const updateArenaEnemy = (updatedEnemy) => {
+  const updateArenaEnemy = async (updatedEnemy) => {
     const sid = sessionData?.sessionId || sessionData?.id;
     if (!sid) return;
     
-    const newArenaEnemies = arenaEnemies.map(e => 
-      e.id === updatedEnemy.id ? updatedEnemy : e
-    );
-    setArenaEnemies(newArenaEnemies);
-    localStorage.setItem(`arena_enemies_${sid}`, JSON.stringify(newArenaEnemies));
+    try {
+      // Nur die editierbaren Felder senden
+      const updateData = {
+        displayName: updatedEnemy.displayName,
+        ausdauer: updatedEnemy.ausdauer,
+        hassEntschlossenheit: updatedEnemy.hassEntschlossenheit,
+        kampffaehigkeiten: updatedEnemy.kampffaehigkeiten,
+      };
+      
+      const updated = await ArenaService.updateActiveEnemy(sid, updatedEnemy.id, updateData);
+      
+      // Aktualisiere lokalen State
+      setArenaEnemies((prev) => prev.map(e => e.id === updated.id ? updated : e));
+    } catch (e) {
+      console.error('Fehler beim Aktualisieren des Arena-Gegners:', e);
+      toast({ title: 'Fehler', description: e.message || 'Gegner konnte nicht aktualisiert werden', variant: 'destructive' });
+    }
   };
 
   return (
