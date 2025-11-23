@@ -483,3 +483,111 @@ async def delete_arena_enemy(session_id: str, enemy_id: str, db: AsyncIOMotorDat
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail='Gegner nicht gefunden')
     return {"message": "Gegner gelöscht", "id": enemy_id}
+
+# =============================
+# Arena Combat Management
+# =============================
+
+@router.get("/{session_id}/arena/combat-status")
+async def get_combat_status(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Gibt den aktuellen Kampf-Status zurück"""
+    status_doc = await db.arena_combat_status.find_one({"sessionId": session_id})
+    if not status_doc:
+        # Standardwert: Kampf nicht aktiv
+        return {"sessionId": session_id, "combatActive": False, "updatedAt": datetime.now(timezone.utc).isoformat()}
+    status_doc.pop('_id', None)
+    return status_doc
+
+@router.post("/{session_id}/arena/combat/start")
+async def start_combat(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Startet den Kampf (macht Arena für Spieler sichtbar)"""
+    now = datetime.now(timezone.utc)
+    await db.arena_combat_status.update_one(
+        {"sessionId": session_id},
+        {"$set": {"sessionId": session_id, "combatActive": True, "updatedAt": now}},
+        upsert=True
+    )
+    return {"sessionId": session_id, "combatActive": True, "updatedAt": now.isoformat()}
+
+@router.post("/{session_id}/arena/combat/end")
+async def end_combat(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Beendet den Kampf (verbirgt Arena für Spieler)"""
+    now = datetime.now(timezone.utc)
+    await db.arena_combat_status.update_one(
+        {"sessionId": session_id},
+        {"$set": {"sessionId": session_id, "combatActive": False, "updatedAt": now}},
+        upsert=True
+    )
+    return {"sessionId": session_id, "combatActive": False, "updatedAt": now.isoformat()}
+
+# =============================
+# Arena Active Enemies (im Kampf)
+# =============================
+
+@router.get("/{session_id}/arena/active-enemies")
+async def list_active_arena_enemies(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Listet alle Gegner auf, die aktuell im Arena-Kampf sind"""
+    docs = await db.arena_active_enemies.find({"sessionId": session_id}).sort("createdAt", 1).to_list(length=None)
+    out = []
+    for d in docs:
+        d.pop('_id', None)
+        out.append(d)
+    return out
+
+@router.post("/{session_id}/arena/active-enemies")
+async def add_enemy_to_arena(session_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Fügt einen Gegner zur aktiven Arena hinzu (Kopie aus Bibliothek)"""
+    now = datetime.now(timezone.utc)
+    
+    # Wenn keine Klassifizierung angegeben, nutze den Namen
+    klassifizierung = payload.get('klassifizierung', '') or payload.get('name', '')
+    
+    doc = {
+        'id': payload.get('id') or str(uuid.uuid4()),
+        'sessionId': session_id,
+        'originalId': payload.get('originalId'),  # Referenz zur Bibliothek
+        'name': payload.get('name', ''),
+        'klassifizierung': klassifizierung,
+        'displayName': payload.get('displayName', ''),
+        'eigenschaften': payload.get('eigenschaften', ''),
+        'attributsstufe': payload.get('attributsstufe', ''),
+        'ausdauer': payload.get('ausdauer', ''),
+        'macht': payload.get('macht', ''),
+        'hassEntschlossenheit': payload.get('hassEntschlossenheit', ''),
+        'hassEntschlossenheitType': payload.get('hassEntschlossenheitType', 'Entschlossenheit'),
+        'parade': payload.get('parade', ''),
+        'ruestung': payload.get('ruestung', ''),
+        'kampffaehigkeiten': payload.get('kampffaehigkeiten', ''),
+        'grausameFaehigkeiten': payload.get('grausameFaehigkeiten', ''),
+        'createdAt': now,
+        'updatedAt': now,
+    }
+    await db.arena_active_enemies.insert_one(doc)
+    doc.pop('_id', None)
+    return doc
+
+@router.put("/{session_id}/arena/active-enemies/{enemy_id}")
+async def update_active_enemy(session_id: str, enemy_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Aktualisiert einen aktiven Arena-Gegner (inline edits)"""
+    now = datetime.now(timezone.utc)
+    update = {
+        'displayName': payload.get('displayName', ''),
+        'ausdauer': payload.get('ausdauer', ''),
+        'hassEntschlossenheit': payload.get('hassEntschlossenheit', ''),
+        'kampffaehigkeiten': payload.get('kampffaehigkeiten', ''),
+        'updatedAt': now,
+    }
+    await db.arena_active_enemies.update_one({'sessionId': session_id, 'id': enemy_id}, {'$set': update})
+    doc = await db.arena_active_enemies.find_one({'sessionId': session_id, 'id': enemy_id})
+    if not doc:
+        raise HTTPException(status_code=404, detail='Aktiver Gegner nicht gefunden')
+    doc.pop('_id', None)
+    return doc
+
+@router.delete("/{session_id}/arena/active-enemies/{enemy_id}")
+async def remove_enemy_from_arena(session_id: str, enemy_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Entfernt einen Gegner aus der aktiven Arena"""
+    res = await db.arena_active_enemies.delete_one({'sessionId': session_id, 'id': enemy_id})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail='Aktiver Gegner nicht gefunden')
+    return {"message": "Gegner aus Arena entfernt", "id": enemy_id}
