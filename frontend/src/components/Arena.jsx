@@ -287,12 +287,12 @@ const Arena = ({ sessionData, onTabSave }) => {
         </CardHeader>
         <CardContent>
           {view === 'arena' ? (
-            // Arena-Ansicht (für alle sichtbar)
+            // Event-Ansicht - NUR Kampf-Button
             <div className="space-y-4 text-amber-800">
               <div className="text-center py-12">
                 <h2 className="text-2xl font-bold text-amber-900 mb-4">Event</h2>
                 
-                {/* Nur DM kann Kampf-Button sehen */}
+                {/* Nur Kampf-Button für DM */}
                 {sessionData?.role === 'dm' && (
                   <div className="mb-8">
                     <Button 
@@ -302,41 +302,6 @@ const Arena = ({ sessionData, onTabSave }) => {
                       Kampf
                     </Button>
                   </div>
-                )}
-                
-                {/* Zeige Arena für DM immer, für Spieler nur wenn Kampf aktiv */}
-                {(sessionData?.role === 'dm' || combatActive) ? (
-                  <div className="max-w-4xl mx-auto">
-                    {arenaEnemies.length > 0 && (
-                      <>
-                        {/* Zeige aktive Arena-Gegner mit neuer Card */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
-                          {arenaEnemies.map((enemy) => (
-                            <ArenaEnemyCard
-                              key={enemy.id}
-                              enemy={enemy}
-                              isDM={sessionData?.role === 'dm'}
-                              onUpdate={updateArenaEnemy}
-                              onRemove={removeFromArena}
-                              onViewOriginal={setViewingOriginal}
-                            />
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                ) : (
-                  // Spieler sehen Wartebotschaft wenn Kampf nicht aktiv
-                  <>
-                    <p className="text-lg mb-6">
-                      Der Dungeonmaster bereitet gerade eine Begegnung vor...
-                    </p>
-                    <div className="max-w-2xl mx-auto bg-white/50 p-6 rounded-lg border-2 border-amber-300">
-                      <p className="text-sm text-amber-700 italic">
-                        Warten Sie, bis der DM eine Begegnung startet.
-                      </p>
-                    </div>
-                  </>
                 )}
               </div>
             </div>
