@@ -254,7 +254,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               }`}
             >
               <Dice6 className="w-4 h-4" />
-              Die Arena
+              Event
               {showArenaNotification && sessionData?.role !== 'dm' && (
                 <span className="absolute -top-1 -right-1 flex h-3 w-3">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
