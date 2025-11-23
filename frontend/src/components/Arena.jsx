@@ -334,7 +334,7 @@ const Arena = ({ sessionData, onTabSave }) => {
             // Arena-Ansicht (für alle sichtbar)
             <div className="space-y-4 text-amber-800">
               <div className="text-center py-12">
-                <h2 className="text-2xl font-bold text-amber-900 mb-4">Die Arena</h2>
+                <h2 className="text-2xl font-bold text-amber-900 mb-4">Event</h2>
                 
                 {/* Zeige Arena für DM immer, für Spieler nur wenn Kampf aktiv */}
                 {(sessionData?.role === 'dm' || combatActive) ? (
