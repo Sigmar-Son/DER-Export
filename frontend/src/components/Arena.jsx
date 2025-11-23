@@ -208,25 +208,30 @@ const Arena = ({ sessionData, onTabSave }) => {
     }
   }, [sessionData]);
 
-  const addToArena = (enemy) => {
+  const addToArena = async (enemy) => {
     const sid = sessionData?.sessionId || sessionData?.id;
     if (!sid) return;
     
-    // Erstelle eine Kopie mit neuer eindeutiger ID
-    const enemyCopy = {
-      ...enemy,
-      id: `${enemy.id}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`, // Eindeutige ID für Kopie
-      originalId: enemy.id, // Behalte Original-ID für Referenz
-      klassifizierung: enemy.klassifizierung || enemy.name // Wenn keine Klassifizierung, nutze Name
-    };
-    
-    const newArenaEnemies = [...arenaEnemies, enemyCopy];
-    setArenaEnemies(newArenaEnemies);
-    
-    // Speichere in localStorage
-    localStorage.setItem(`arena_enemies_${sid}`, JSON.stringify(newArenaEnemies));
-    
-    toast({ title: 'Zur Arena hinzugefügt', description: `${enemy.name} wurde zur Arena hinzugefügt` });
+    try {
+      // Erstelle eine Kopie mit neuer eindeutiger ID
+      const enemyCopy = {
+        ...enemy,
+        originalId: enemy.id, // Behalte Original-ID für Referenz
+        displayName: '', // Initial leer, kann vom DM gesetzt werden
+        // Wenn keine Klassifizierung angegeben, wird im Backend automatisch der Name verwendet
+      };
+      
+      // Speichere in MongoDB
+      const created = await ArenaService.addEnemyToArena(sid, enemyCopy);
+      
+      // Aktualisiere lokalen State
+      setArenaEnemies((prev) => [...prev, created]);
+      
+      toast({ title: 'Zur Arena hinzugefügt', description: `${enemy.name} wurde zur Arena hinzugefügt` });
+    } catch (e) {
+      console.error('Fehler beim Hinzufügen zur Arena:', e);
+      toast({ title: 'Fehler', description: e.message || 'Gegner konnte nicht hinzugefügt werden', variant: 'destructive' });
+    }
   };
 
   const removeFromArena = (enemyId) => {
