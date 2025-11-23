@@ -291,7 +291,7 @@ const Arena = ({ sessionData, onTabSave }) => {
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <CardTitle className="text-amber-900 text-lg flex items-center gap-2">
               <Dice6 className="w-5 h-5" />
-              {view === 'library' ? 'Die Arena - Bibliothek' : 'Die Arena'}
+              {view === 'library' ? 'Event - Bibliothek' : 'Event'}
             </CardTitle>
             <div className="flex items-center gap-3">
               {/* DM Navigation */}
