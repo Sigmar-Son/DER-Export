@@ -200,24 +200,11 @@ const Arena = ({ sessionData, onTabSave }) => {
     toast({ title: 'Kampf beendet', description: 'Die Arena wurde für Spieler geschlossen.' });
   };
 
-  // Prüfe beim Laden, ob ein Kampf aktiv ist
+  // Prüfe beim Laden, ob ein Kampf aktiv ist und lade aktive Gegner
   React.useEffect(() => {
-    const sid = sessionData?.sessionId || sessionData?.id;
     if (sid) {
-      const combatTimestamp = localStorage.getItem(`arena_combat_${sid}`);
-      if (combatTimestamp) {
-        setCombatActive(true);
-      }
-      
-      // Lade Arena-Gegner aus localStorage
-      const savedArenaEnemies = localStorage.getItem(`arena_enemies_${sid}`);
-      if (savedArenaEnemies) {
-        try {
-          setArenaEnemies(JSON.parse(savedArenaEnemies));
-        } catch (e) {
-          console.error('Fehler beim Laden der Arena-Gegner:', e);
-        }
-      }
+      loadCombatStatus();
+      loadActiveEnemies();
     }
   }, [sessionData]);
 
