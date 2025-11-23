@@ -60,7 +60,27 @@ const Arena = ({ sessionData, onTabSave }) => {
       const list = await ArenaService.listEnemies(sid);
       setEnemies(list);
     } catch (e) {
-      // ignore for now
+      console.error('Fehler beim Laden der Gegner:', e);
+    }
+  };
+
+  const loadCombatStatus = async () => {
+    if (!sid) return;
+    try {
+      const status = await ArenaService.getCombatStatus(sid);
+      setCombatActive(status.combatActive || false);
+    } catch (e) {
+      console.error('Fehler beim Laden des Kampf-Status:', e);
+    }
+  };
+
+  const loadActiveEnemies = async () => {
+    if (!sid) return;
+    try {
+      const activeList = await ArenaService.getActiveEnemies(sid);
+      setArenaEnemies(activeList);
+    } catch (e) {
+      console.error('Fehler beim Laden der aktiven Gegner:', e);
     }
   };
 
