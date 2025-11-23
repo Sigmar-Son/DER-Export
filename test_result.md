@@ -102,7 +102,91 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Implemente eine einfache Wiki für Reisen-Regeln als PDF. Button Reisen existiert bereits und soll funktionieren. Alten defekten Code ersetzen, ressourcenschonend arbeiten."
+user_problem_statement: "Klassifizierung und Anzeigename in der Arena waren vertauscht. Datenbankprobleme: Arena-Daten sollen in MongoDB konsolidiert werden statt localStorage zu verwenden."
+
+backend:
+  - task: "Arena Backend MongoDB Integration"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/routes/session_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Backend-Endpunkte für Arena vollständig implementiert: 1) Arena-Bibliothek-Gegner (CRUD) mit klassifizierung-Feld, 2) Arena-Kampf-Status-Verwaltung (combatActive), 3) Aktive Arena-Gegner (im Kampf) mit displayName und klassifizierung. Alle Daten werden in MongoDB gespeichert (Collections: arena_enemies, arena_combat_status, arena_active_enemies). Export/Import-Funktionen erweitert für neue Collections."
+
+  - task: "Arena Enemy Klassifizierung Default"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/routes/session_routes.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Backend: Wenn klassifizierung leer ist beim Hinzufügen zur Arena, wird automatisch der Name verwendet (Zeile 596). klassifizierung-Feld zu create/update Arena-Gegner hinzugefügt."
+
+frontend:
+  - task: "Arena Frontend MongoDB Integration"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/components/Arena.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Frontend komplett von localStorage auf MongoDB-Backend umgestellt. Neue API-Calls: loadCombatStatus(), loadActiveEnemies(), startCombat(), endCombat(), addToArena(), removeFromArena(), updateArenaEnemy(). Alle Funktionen verwenden jetzt ArenaService für Backend-Kommunikation."
+
+  - task: "Arena Service API Integration"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/services/arenaService.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "ArenaService erweitert um: getCombatStatus(), startCombat(), endCombat(), getActiveEnemies(), addEnemyToArena(), updateActiveEnemy(), removeEnemyFromArena(). Vollständige API-Integration für Arena-Kampf-Verwaltung."
+
+  - task: "Arena Klassifizierung Anzeige"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/components/ArenaEnemyCard.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "user"
+          comment: "User berichtete: Klassifizierung und Anzeigename waren vertauscht."
+        - working: "NA"
+          agent: "main"
+          comment: "Geprüft: ArenaEnemyCard zeigt bereits korrekte Reihenfolge: 'Anzeigename [Klassifizierung]'. Zeilen 47-61 implementieren dies korrekt. Keine Änderung nötig."
+
+metadata:
+  created_by: "main_agent"
+  version: "3.0"
+  test_sequence: 0
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "Arena Backend MongoDB Integration - Alle CRUD-Operationen testen"
+    - "Arena Frontend MongoDB Integration - localStorage Entfernung verifizieren"
+    - "Arena Klassifizierung Default - Prüfen ob Name als Default verwendet wird"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+    - agent: "main"
+      message: "Datenbankkonsolidierung abgeschlossen: Arena-System komplett von localStorage auf MongoDB migriert. Drei neue Collections: arena_enemies (Bibliothek), arena_active_enemies (im Kampf), arena_combat_status (Kampf aktiv/inaktiv). Backend-Endpunkte implementiert und Frontend entsprechend angepasst. Klassifizierung-Feld hinzugefügt, mit automatischem Default auf Name wenn leer. Export/Import-Funktionen erweitert. Bereit für Backend-Testing."
 
 backend:
   - task: "Wiki PDF Upload API"
