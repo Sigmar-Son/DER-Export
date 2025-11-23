@@ -145,6 +145,8 @@ async def export_session(session_id: str, db: AsyncIOMotorDatabase = Depends(get
     logbook = await db.logbook_entries.find({"sessionId": session_id}).to_list(length=None)
     story = await db.stories.find_one({"session_id": session_id})
     arena_enemies = await db.arena_enemies.find({"sessionId": session_id}).to_list(length=None)
+    arena_active = await db.arena_active_enemies.find({"sessionId": session_id}).to_list(length=None)
+    arena_status = await db.arena_combat_status.find_one({"sessionId": session_id})
 
     payload: Dict[str, Any] = {
         "meta": {
@@ -158,6 +160,8 @@ async def export_session(session_id: str, db: AsyncIOMotorDatabase = Depends(get
         "logbookEntries": [await _serialize_doc(x) for x in logbook],
         "story": await _serialize_doc(story) if story else None,
         "arenaEnemies": [await _serialize_doc(x) for x in arena_enemies],
+        "arenaActiveEnemies": [await _serialize_doc(x) for x in arena_active],
+        "arenaCombatStatus": await _serialize_doc(arena_status) if arena_status else None,
     }
 
     filename = f"session-{session_id}-backup-{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}.json"
