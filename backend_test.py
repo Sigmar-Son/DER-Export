@@ -1439,6 +1439,593 @@ class DiceTestSuite:
         except Exception as e:
             self.log_test("Session Deletion", False, f"Error: {str(e)}")
     
+    def test_arena_library_enemies_crud(self):
+        """Test Arena Library Enemies CRUD operations"""
+        try:
+            # Use existing test session from test_result.md
+            test_session_id = "49207105-eb01-4680-9682-83b57a906ebb"
+            
+            # 1. Test creating enemy WITH klassifizierung
+            enemy_with_klassifizierung = {
+                "name": "Ork Krieger",
+                "klassifizierung": "Ork",
+                "eigenschaften": "Stark, Brutal",
+                "attributsstufe": "5",
+                "ausdauer": "12",
+                "macht": "3",
+                "hassEntschlossenheit": "8",
+                "hassEntschlossenheitType": "Entschlossenheit",
+                "parade": "14",
+                "ruestung": "3",
+                "kampffaehigkeiten": "Schwert +2",
+                "grausameFaehigkeiten": "Berserker"
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/sessions/{test_session_id}/arena/enemies", 
+                                   json=enemy_with_klassifizierung, timeout=10)
+            
+            if response.status_code == 200:
+                enemy_data = response.json()
+                enemy_id_1 = enemy_data["id"]
+                
+                # Validate response structure
+                required_fields = ["id", "sessionId", "name", "klassifizierung", "createdAt", "updatedAt"]
+                missing_fields = [field for field in required_fields if field not in enemy_data]
+                
+                if missing_fields:
+                    self.log_test("Arena Enemy Create (with klassifizierung)", False, f"Missing fields: {missing_fields}")
+                    return
+                
+                if enemy_data["klassifizierung"] != "Ork":
+                    self.log_test("Arena Enemy Create (with klassifizierung)", False, f"Expected klassifizierung='Ork', got '{enemy_data['klassifizierung']}'")
+                    return
+                
+                self.log_test("Arena Enemy Create (with klassifizierung)", True, f"Created enemy with ID {enemy_id_1}")
+            else:
+                self.log_test("Arena Enemy Create (with klassifizierung)", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            # 2. Test creating enemy WITHOUT klassifizierung (should default to name)
+            enemy_without_klassifizierung = {
+                "name": "Goblin Späher",
+                "klassifizierung": "",  # Empty klassifizierung
+                "eigenschaften": "Schnell, Feige",
+                "attributsstufe": "3",
+                "ausdauer": "8",
+                "macht": "1",
+                "hassEntschlossenheit": "5",
+                "parade": "12",
+                "ruestung": "1",
+                "kampffaehigkeiten": "Dolch +1",
+                "grausameFaehigkeiten": "Verstecken"
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/sessions/{test_session_id}/arena/enemies", 
+                                   json=enemy_without_klassifizierung, timeout=10)
+            
+            if response.status_code == 200:
+                enemy_data = response.json()
+                enemy_id_2 = enemy_data["id"]
+                
+                # klassifizierung should remain empty (backend doesn't auto-fill for library enemies)
+                if enemy_data["klassifizierung"] != "":
+                    self.log_test("Arena Enemy Create (without klassifizierung)", False, f"Expected empty klassifizierung, got '{enemy_data['klassifizierung']}'")
+                    return
+                
+                self.log_test("Arena Enemy Create (without klassifizierung)", True, f"Created enemy with ID {enemy_id_2}, klassifizierung remains empty")
+            else:
+                self.log_test("Arena Enemy Create (without klassifizierung)", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            # 3. Test GET all enemies
+            response = requests.get(f"{BACKEND_URL}/sessions/{test_session_id}/arena/enemies", timeout=10)
+            
+            if response.status_code == 200:
+                enemies = response.json()
+                
+                if not isinstance(enemies, list):
+                    self.log_test("Arena Enemies List", False, f"Expected list, got {type(enemies)}")
+                    return
+                
+                # Should contain our created enemies
+                found_enemy_1 = any(e["id"] == enemy_id_1 for e in enemies)
+                found_enemy_2 = any(e["id"] == enemy_id_2 for e in enemies)
+                
+                if not found_enemy_1 or not found_enemy_2:
+                    self.log_test("Arena Enemies List", False, f"Created enemies not found in list")
+                    return
+                
+                self.log_test("Arena Enemies List", True, f"Retrieved {len(enemies)} enemies including created ones")
+            else:
+                self.log_test("Arena Enemies List", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            # 4. Test UPDATE enemy (including klassifizierung)
+            update_data = {
+                "name": "Ork Hauptmann",
+                "klassifizierung": "Ork Elite",
+                "eigenschaften": "Sehr stark, Intelligent",
+                "ausdauer": "15"
+            }
+            
+            response = requests.put(f"{BACKEND_URL}/sessions/{test_session_id}/arena/enemies/{enemy_id_1}", 
+                                  json=update_data, timeout=10)
+            
+            if response.status_code == 200:
+                updated_enemy = response.json()
+                
+                if updated_enemy["name"] != "Ork Hauptmann":
+                    self.log_test("Arena Enemy Update", False, f"Name not updated correctly")
+                    return
+                
+                if updated_enemy["klassifizierung"] != "Ork Elite":
+                    self.log_test("Arena Enemy Update", False, f"Klassifizierung not updated correctly")
+                    return
+                
+                self.log_test("Arena Enemy Update", True, f"Updated enemy name and klassifizierung")
+            else:
+                self.log_test("Arena Enemy Update", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            # 5. Test DELETE enemy
+            response = requests.delete(f"{BACKEND_URL}/sessions/{test_session_id}/arena/enemies/{enemy_id_2}", timeout=10)
+            
+            if response.status_code == 200:
+                delete_response = response.json()
+                
+                if "message" not in delete_response or delete_response["id"] != enemy_id_2:
+                    self.log_test("Arena Enemy Delete", False, f"Invalid delete response: {delete_response}")
+                    return
+                
+                # Verify enemy is deleted
+                response = requests.get(f"{BACKEND_URL}/sessions/{test_session_id}/arena/enemies", timeout=10)
+                if response.status_code == 200:
+                    enemies = response.json()
+                    found_deleted = any(e["id"] == enemy_id_2 for e in enemies)
+                    
+                    if found_deleted:
+                        self.log_test("Arena Enemy Delete", False, f"Deleted enemy still found in list")
+                        return
+                    
+                    self.log_test("Arena Enemy Delete", True, f"Enemy deleted successfully")
+                else:
+                    self.log_test("Arena Enemy Delete", False, f"Could not verify deletion")
+                    return
+            else:
+                self.log_test("Arena Enemy Delete", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+        except Exception as e:
+            self.log_test("Arena Library Enemies CRUD", False, f"Error: {str(e)}")
+    
+    def test_arena_combat_status(self):
+        """Test Arena Combat Status management"""
+        try:
+            test_session_id = "49207105-eb01-4680-9682-83b57a906ebb"
+            
+            # 1. Test initial combat status (should be false)
+            response = requests.get(f"{BACKEND_URL}/sessions/{test_session_id}/arena/combat-status", timeout=10)
+            
+            if response.status_code == 200:
+                status = response.json()
+                
+                required_fields = ["sessionId", "combatActive", "updatedAt"]
+                missing_fields = [field for field in required_fields if field not in status]
+                
+                if missing_fields:
+                    self.log_test("Arena Combat Status Initial", False, f"Missing fields: {missing_fields}")
+                    return
+                
+                if status["combatActive"] != False:
+                    self.log_test("Arena Combat Status Initial", False, f"Expected combatActive=false, got {status['combatActive']}")
+                    return
+                
+                self.log_test("Arena Combat Status Initial", True, f"Initial combat status: combatActive={status['combatActive']}")
+            else:
+                self.log_test("Arena Combat Status Initial", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            # 2. Test start combat
+            response = requests.post(f"{BACKEND_URL}/sessions/{test_session_id}/arena/combat/start", timeout=10)
+            
+            if response.status_code == 200:
+                status = response.json()
+                
+                if status["combatActive"] != True:
+                    self.log_test("Arena Combat Start", False, f"Expected combatActive=true, got {status['combatActive']}")
+                    return
+                
+                self.log_test("Arena Combat Start", True, f"Combat started successfully")
+            else:
+                self.log_test("Arena Combat Start", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            # 3. Test combat status after start
+            response = requests.get(f"{BACKEND_URL}/sessions/{test_session_id}/arena/combat-status", timeout=10)
+            
+            if response.status_code == 200:
+                status = response.json()
+                
+                if status["combatActive"] != True:
+                    self.log_test("Arena Combat Status After Start", False, f"Expected combatActive=true, got {status['combatActive']}")
+                    return
+                
+                self.log_test("Arena Combat Status After Start", True, f"Combat status correctly shows active")
+            else:
+                self.log_test("Arena Combat Status After Start", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            # 4. Test end combat
+            response = requests.post(f"{BACKEND_URL}/sessions/{test_session_id}/arena/combat/end", timeout=10)
+            
+            if response.status_code == 200:
+                status = response.json()
+                
+                if status["combatActive"] != False:
+                    self.log_test("Arena Combat End", False, f"Expected combatActive=false, got {status['combatActive']}")
+                    return
+                
+                self.log_test("Arena Combat End", True, f"Combat ended successfully")
+            else:
+                self.log_test("Arena Combat End", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            # 5. Test combat status after end
+            response = requests.get(f"{BACKEND_URL}/sessions/{test_session_id}/arena/combat-status", timeout=10)
+            
+            if response.status_code == 200:
+                status = response.json()
+                
+                if status["combatActive"] != False:
+                    self.log_test("Arena Combat Status After End", False, f"Expected combatActive=false, got {status['combatActive']}")
+                    return
+                
+                self.log_test("Arena Combat Status After End", True, f"Combat status correctly shows inactive")
+            else:
+                self.log_test("Arena Combat Status After End", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+        except Exception as e:
+            self.log_test("Arena Combat Status", False, f"Error: {str(e)}")
+    
+    def test_arena_active_enemies(self):
+        """Test Active Arena Enemies (im Kampf) management"""
+        try:
+            test_session_id = "49207105-eb01-4680-9682-83b57a906ebb"
+            
+            # First create a library enemy to reference
+            library_enemy = {
+                "name": "Troll Wächter",
+                "klassifizierung": "Troll",
+                "eigenschaften": "Riesig, Stark",
+                "attributsstufe": "8",
+                "ausdauer": "20",
+                "macht": "5",
+                "hassEntschlossenheit": "12",
+                "parade": "16",
+                "ruestung": "5",
+                "kampffaehigkeiten": "Keule +4",
+                "grausameFaehigkeiten": "Steinwurf"
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/sessions/{test_session_id}/arena/enemies", 
+                                   json=library_enemy, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Arena Active Enemies Setup", False, f"Could not create library enemy: {response.status_code}")
+                return
+            
+            library_enemy_data = response.json()
+            library_enemy_id = library_enemy_data["id"]
+            
+            # 1. Test adding enemy to arena WITH klassifizierung
+            active_enemy_with_klassifizierung = {
+                "originalId": library_enemy_id,
+                "name": "Troll Wächter",
+                "klassifizierung": "Elite Troll",
+                "displayName": "Grimmiger Troll",
+                "eigenschaften": "Riesig, Stark",
+                "attributsstufe": "8",
+                "ausdauer": "20",
+                "macht": "5",
+                "hassEntschlossenheit": "12",
+                "parade": "16",
+                "ruestung": "5",
+                "kampffaehigkeiten": "Keule +4",
+                "grausameFaehigkeiten": "Steinwurf"
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/sessions/{test_session_id}/arena/active-enemies", 
+                                   json=active_enemy_with_klassifizierung, timeout=10)
+            
+            if response.status_code == 200:
+                active_enemy = response.json()
+                active_enemy_id_1 = active_enemy["id"]
+                
+                required_fields = ["id", "sessionId", "originalId", "name", "klassifizierung", "displayName"]
+                missing_fields = [field for field in required_fields if field not in active_enemy]
+                
+                if missing_fields:
+                    self.log_test("Arena Active Enemy Add (with klassifizierung)", False, f"Missing fields: {missing_fields}")
+                    return
+                
+                if active_enemy["klassifizierung"] != "Elite Troll":
+                    self.log_test("Arena Active Enemy Add (with klassifizierung)", False, f"Expected klassifizierung='Elite Troll', got '{active_enemy['klassifizierung']}'")
+                    return
+                
+                self.log_test("Arena Active Enemy Add (with klassifizierung)", True, f"Added active enemy with klassifizierung")
+            else:
+                self.log_test("Arena Active Enemy Add (with klassifizierung)", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            # 2. Test adding enemy WITHOUT klassifizierung (should use name as default)
+            active_enemy_without_klassifizierung = {
+                "originalId": library_enemy_id,
+                "name": "Goblin Schütze",
+                "klassifizierung": "",  # Empty
+                "displayName": "Feiger Goblin",
+                "eigenschaften": "Schnell",
+                "ausdauer": "6",
+                "kampffaehigkeiten": "Bogen +1"
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/sessions/{test_session_id}/arena/active-enemies", 
+                                   json=active_enemy_without_klassifizierung, timeout=10)
+            
+            if response.status_code == 200:
+                active_enemy = response.json()
+                active_enemy_id_2 = active_enemy["id"]
+                
+                # Backend should use name as default when klassifizierung is empty (line 605 in session_routes.py)
+                expected_klassifizierung = "Goblin Schütze"  # Should default to name
+                if active_enemy["klassifizierung"] != expected_klassifizierung:
+                    self.log_test("Arena Active Enemy Add (without klassifizierung)", False, f"Expected klassifizierung='{expected_klassifizierung}', got '{active_enemy['klassifizierung']}'")
+                    return
+                
+                self.log_test("Arena Active Enemy Add (without klassifizierung)", True, f"Added active enemy, klassifizierung defaulted to name")
+            else:
+                self.log_test("Arena Active Enemy Add (without klassifizierung)", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            # 3. Test GET active enemies
+            response = requests.get(f"{BACKEND_URL}/sessions/{test_session_id}/arena/active-enemies", timeout=10)
+            
+            if response.status_code == 200:
+                active_enemies = response.json()
+                
+                if not isinstance(active_enemies, list):
+                    self.log_test("Arena Active Enemies List", False, f"Expected list, got {type(active_enemies)}")
+                    return
+                
+                # Should contain our created active enemies
+                found_enemy_1 = any(e["id"] == active_enemy_id_1 for e in active_enemies)
+                found_enemy_2 = any(e["id"] == active_enemy_id_2 for e in active_enemies)
+                
+                if not found_enemy_1 or not found_enemy_2:
+                    self.log_test("Arena Active Enemies List", False, f"Created active enemies not found in list")
+                    return
+                
+                self.log_test("Arena Active Enemies List", True, f"Retrieved {len(active_enemies)} active enemies")
+            else:
+                self.log_test("Arena Active Enemies List", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            # 4. Test UPDATE active enemy (displayName, ausdauer, hassEntschlossenheit, kampffaehigkeiten)
+            update_data = {
+                "displayName": "Verwundeter Troll",
+                "ausdauer": "15",
+                "hassEntschlossenheit": "8",
+                "kampffaehigkeiten": "Keule +2 (verwundet)"
+            }
+            
+            response = requests.put(f"{BACKEND_URL}/sessions/{test_session_id}/arena/active-enemies/{active_enemy_id_1}", 
+                                  json=update_data, timeout=10)
+            
+            if response.status_code == 200:
+                updated_enemy = response.json()
+                
+                if updated_enemy["displayName"] != "Verwundeter Troll":
+                    self.log_test("Arena Active Enemy Update", False, f"DisplayName not updated correctly")
+                    return
+                
+                if updated_enemy["ausdauer"] != "15":
+                    self.log_test("Arena Active Enemy Update", False, f"Ausdauer not updated correctly")
+                    return
+                
+                self.log_test("Arena Active Enemy Update", True, f"Updated active enemy stats")
+            else:
+                self.log_test("Arena Active Enemy Update", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            # 5. Test DELETE active enemy
+            response = requests.delete(f"{BACKEND_URL}/sessions/{test_session_id}/arena/active-enemies/{active_enemy_id_2}", timeout=10)
+            
+            if response.status_code == 200:
+                delete_response = response.json()
+                
+                if "message" not in delete_response or delete_response["id"] != active_enemy_id_2:
+                    self.log_test("Arena Active Enemy Delete", False, f"Invalid delete response: {delete_response}")
+                    return
+                
+                # Verify enemy is deleted from active list
+                response = requests.get(f"{BACKEND_URL}/sessions/{test_session_id}/arena/active-enemies", timeout=10)
+                if response.status_code == 200:
+                    active_enemies = response.json()
+                    found_deleted = any(e["id"] == active_enemy_id_2 for e in active_enemies)
+                    
+                    if found_deleted:
+                        self.log_test("Arena Active Enemy Delete", False, f"Deleted active enemy still found in list")
+                        return
+                    
+                    self.log_test("Arena Active Enemy Delete", True, f"Active enemy removed from arena")
+                else:
+                    self.log_test("Arena Active Enemy Delete", False, f"Could not verify deletion")
+                    return
+            else:
+                self.log_test("Arena Active Enemy Delete", False, f"HTTP {response.status_code}: {response.text}")
+                return
+            
+            # 6. Verify library enemy is NOT affected by active enemy operations
+            response = requests.get(f"{BACKEND_URL}/sessions/{test_session_id}/arena/enemies", timeout=10)
+            
+            if response.status_code == 200:
+                library_enemies = response.json()
+                found_library = any(e["id"] == library_enemy_id for e in library_enemies)
+                
+                if not found_library:
+                    self.log_test("Arena Library Isolation", False, f"Library enemy was affected by active enemy operations")
+                    return
+                
+                self.log_test("Arena Library Isolation", True, f"Library enemy unaffected by active enemy operations")
+            else:
+                self.log_test("Arena Library Isolation", False, f"Could not verify library isolation")
+                return
+            
+        except Exception as e:
+            self.log_test("Arena Active Enemies", False, f"Error: {str(e)}")
+    
+    def test_arena_session_isolation(self):
+        """Test Arena data isolation between sessions"""
+        try:
+            # Use existing test session
+            test_session_id_1 = "49207105-eb01-4680-9682-83b57a906ebb"
+            
+            # Create a second test session
+            session_data = {
+                "partyName": "Arena Test Session 2",
+                "dmName": "Test DM 2",
+                "password": "test123"
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/sessions/", json=session_data, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Arena Session Isolation Setup", False, f"Could not create second session: {response.status_code}")
+                return
+            
+            session_2_data = response.json()
+            test_session_id_2 = session_2_data["id"]
+            
+            # Create enemy in session 1
+            enemy_session_1 = {
+                "name": "Session 1 Ork",
+                "klassifizierung": "Ork",
+                "eigenschaften": "Session 1 specific"
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/sessions/{test_session_id_1}/arena/enemies", 
+                                   json=enemy_session_1, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Arena Session Isolation - Session 1 Enemy", False, f"Could not create enemy in session 1: {response.status_code}")
+                return
+            
+            enemy_1_data = response.json()
+            enemy_1_id = enemy_1_data["id"]
+            
+            # Create enemy in session 2
+            enemy_session_2 = {
+                "name": "Session 2 Goblin",
+                "klassifizierung": "Goblin",
+                "eigenschaften": "Session 2 specific"
+            }
+            
+            response = requests.post(f"{BACKEND_URL}/sessions/{test_session_id_2}/arena/enemies", 
+                                   json=enemy_session_2, timeout=10)
+            
+            if response.status_code != 200:
+                self.log_test("Arena Session Isolation - Session 2 Enemy", False, f"Could not create enemy in session 2: {response.status_code}")
+                return
+            
+            enemy_2_data = response.json()
+            enemy_2_id = enemy_2_data["id"]
+            
+            # Verify session 1 only sees its own enemies
+            response = requests.get(f"{BACKEND_URL}/sessions/{test_session_id_1}/arena/enemies", timeout=10)
+            
+            if response.status_code == 200:
+                session_1_enemies = response.json()
+                
+                # Should find session 1 enemy
+                found_own = any(e["id"] == enemy_1_id for e in session_1_enemies)
+                # Should NOT find session 2 enemy
+                found_other = any(e["id"] == enemy_2_id for e in session_1_enemies)
+                
+                if not found_own:
+                    self.log_test("Arena Session Isolation - Session 1 View", False, f"Session 1 cannot see its own enemy")
+                    return
+                
+                if found_other:
+                    self.log_test("Arena Session Isolation - Session 1 View", False, f"Session 1 can see session 2's enemy (isolation broken)")
+                    return
+                
+                self.log_test("Arena Session Isolation - Session 1 View", True, f"Session 1 sees only its own enemies")
+            else:
+                self.log_test("Arena Session Isolation - Session 1 View", False, f"HTTP {response.status_code}")
+                return
+            
+            # Verify session 2 only sees its own enemies
+            response = requests.get(f"{BACKEND_URL}/sessions/{test_session_id_2}/arena/enemies", timeout=10)
+            
+            if response.status_code == 200:
+                session_2_enemies = response.json()
+                
+                # Should find session 2 enemy
+                found_own = any(e["id"] == enemy_2_id for e in session_2_enemies)
+                # Should NOT find session 1 enemy
+                found_other = any(e["id"] == enemy_1_id for e in session_2_enemies)
+                
+                if not found_own:
+                    self.log_test("Arena Session Isolation - Session 2 View", False, f"Session 2 cannot see its own enemy")
+                    return
+                
+                if found_other:
+                    self.log_test("Arena Session Isolation - Session 2 View", False, f"Session 2 can see session 1's enemy (isolation broken)")
+                    return
+                
+                self.log_test("Arena Session Isolation - Session 2 View", True, f"Session 2 sees only its own enemies")
+            else:
+                self.log_test("Arena Session Isolation - Session 2 View", False, f"HTTP {response.status_code}")
+                return
+            
+            # Test combat status isolation
+            # Start combat in session 1
+            response = requests.post(f"{BACKEND_URL}/sessions/{test_session_id_1}/arena/combat/start", timeout=10)
+            if response.status_code != 200:
+                self.log_test("Arena Combat Status Isolation", False, f"Could not start combat in session 1")
+                return
+            
+            # Check session 1 combat status (should be active)
+            response = requests.get(f"{BACKEND_URL}/sessions/{test_session_id_1}/arena/combat-status", timeout=10)
+            if response.status_code == 200:
+                status_1 = response.json()
+                if status_1["combatActive"] != True:
+                    self.log_test("Arena Combat Status Isolation", False, f"Session 1 combat status not active")
+                    return
+            else:
+                self.log_test("Arena Combat Status Isolation", False, f"Could not get session 1 combat status")
+                return
+            
+            # Check session 2 combat status (should be inactive)
+            response = requests.get(f"{BACKEND_URL}/sessions/{test_session_id_2}/arena/combat-status", timeout=10)
+            if response.status_code == 200:
+                status_2 = response.json()
+                if status_2["combatActive"] != False:
+                    self.log_test("Arena Combat Status Isolation", False, f"Session 2 combat status affected by session 1 (isolation broken)")
+                    return
+                
+                self.log_test("Arena Combat Status Isolation", True, f"Combat status properly isolated between sessions")
+            else:
+                self.log_test("Arena Combat Status Isolation", False, f"Could not get session 2 combat status")
+                return
+            
+            # Clean up: delete test session 2
+            delete_data = {"password": "test123"}
+            requests.delete(f"{BACKEND_URL}/sessions/{test_session_id_2}", json=delete_data, timeout=10)
+            
+        except Exception as e:
+            self.log_test("Arena Session Isolation", False, f"Error: {str(e)}")
+
     def run_session_tests(self):
         """Run all session and profile management tests"""
         print("\n" + "=" * 60)
