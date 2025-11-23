@@ -264,23 +264,9 @@ const Arena = ({ sessionData, onTabSave }) => {
             <div className="flex items-center gap-3">
               {/* DM Navigation - Nur im Library-View */}
               {sessionData?.role === 'dm' && view === 'library' && (
-                <>
-                  <Button onClick={() => setView('arena')} className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm">
-                    Zur Arena
-                  </Button>
-                  <Button 
-                    onClick={() => {
-                      if (combatActive) {
-                        endCombat();
-                      } else {
-                        startCombat();
-                      }
-                    }}
-                    className={`${combatActive ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'} text-white text-sm`}
-                  >
-                    {combatActive ? 'Kampf beenden' : 'Kampf eröffnen'}
-                  </Button>
-                </>
+                <Button onClick={() => setView('arena')} className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm">
+                  Zur Arena
+                </Button>
               )}
             </div>
           </div>
