@@ -457,6 +457,7 @@ async def update_arena_enemy(session_id: str, enemy_id: str, payload: Dict[str, 
     now = datetime.now(timezone.utc)
     update = {
         'name': payload.get('name', ''),
+        'klassifizierung': payload.get('klassifizierung', ''),
         'eigenschaften': payload.get('eigenschaften', ''),
         'attributsstufe': payload.get('attributsstufe', ''),
         'ausdauer': payload.get('ausdauer', ''),
