@@ -269,7 +269,7 @@ async def _restore_archived(session_id: str, db: AsyncIOMotorDatabase, batch_id:
     return counts
 
 async def _delete_imported(db: AsyncIOMotorDatabase, batch_id: str) -> Dict[str, int]:
-    counts = {"overlays": 0, "notes": 0, "logbookEntries": 0, "story": 0, "arenaEnemies": 0}
+    counts = {"overlays": 0, "notes": 0, "logbookEntries": 0, "story": 0, "arenaEnemies": 0, "arenaActiveEnemies": 0, "arenaCombatStatus": 0}
     res = await db.character_overlay.delete_many({"importBatchId": batch_id})
     counts["overlays"] = res.deleted_count
     res = await db.character_notes.delete_many({"importBatchId": batch_id})
@@ -280,6 +280,10 @@ async def _delete_imported(db: AsyncIOMotorDatabase, batch_id: str) -> Dict[str,
     counts["story"] = res.deleted_count
     res = await db.arena_enemies.delete_many({"importBatchId": batch_id})
     counts["arenaEnemies"] = res.deleted_count
+    res = await db.arena_active_enemies.delete_many({"importBatchId": batch_id})
+    counts["arenaActiveEnemies"] = res.deleted_count
+    res = await db.arena_combat_status.delete_many({"importBatchId": batch_id})
+    counts["arenaCombatStatus"] = res.deleted_count
     return counts
 
 @router.post("/{session_id}/import")
