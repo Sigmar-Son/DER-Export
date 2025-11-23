@@ -61,15 +61,6 @@ const Arena = ({ sessionData, onTabSave }) => {
     }
   };
 
-  const handleCreated = async (evt) => {
-    console.log('🎯 handleCreated:', evt);
-    if (evt?.type === 'combat') {
-      setShowCombatLibrary(true);
-      setView('library');
-      await loadEnemies();
-    }
-  };
-
   const filtered = enemies.filter((e) => {
     if (!filter) return true;
     const f = filter.toLowerCase();
