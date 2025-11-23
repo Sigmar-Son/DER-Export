@@ -4654,6 +4654,15 @@ class DiceTestSuite:
             print("\n❌ API connectivity failed. Cannot proceed with other tests.")
             return
         
+        # Run Arena tests (as requested in review)
+        print("\n" + "=" * 60)
+        print("ARENA MONGODB INTEGRATION TESTS")
+        print("=" * 60)
+        self.test_arena_library_enemies_crud()
+        self.test_arena_combat_status()
+        self.test_arena_active_enemies()
+        self.test_arena_session_isolation()
+        
         # Run Wiki PDF tests first (as requested in review)
         self.run_wiki_tests()
         
