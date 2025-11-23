@@ -234,15 +234,21 @@ const Arena = ({ sessionData, onTabSave }) => {
     }
   };
 
-  const removeFromArena = (enemyId) => {
+  const removeFromArena = async (enemyId) => {
     const sid = sessionData?.sessionId || sessionData?.id;
     if (!sid) return;
     
-    const newArenaEnemies = arenaEnemies.filter(e => e.id !== enemyId);
-    setArenaEnemies(newArenaEnemies);
-    localStorage.setItem(`arena_enemies_${sid}`, JSON.stringify(newArenaEnemies));
-    
-    toast({ title: 'Entfernt', description: 'Gegner aus Arena entfernt' });
+    try {
+      await ArenaService.removeEnemyFromArena(sid, enemyId);
+      
+      // Aktualisiere lokalen State
+      setArenaEnemies((prev) => prev.filter(e => e.id !== enemyId));
+      
+      toast({ title: 'Entfernt', description: 'Gegner aus Arena entfernt' });
+    } catch (e) {
+      console.error('Fehler beim Entfernen aus der Arena:', e);
+      toast({ title: 'Fehler', description: e.message || 'Gegner konnte nicht entfernt werden', variant: 'destructive' });
+    }
   };
 
   const updateArenaEnemy = (updatedEnemy) => {
