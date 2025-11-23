@@ -228,7 +228,7 @@ async def _archive_current_data(session_id: str, db: AsyncIOMotorDatabase, batch
 
 async def _restore_archived(session_id: str, db: AsyncIOMotorDatabase, batch_id: str) -> Dict[str, int]:
     archived_session_id = f"{session_id}::archived::{batch_id}"
-    counts = {"overlays": 0, "notes": 0, "logbookEntries": 0, "story": 0, "session": 0, "arenaEnemies": 0}
+    counts = {"overlays": 0, "notes": 0, "logbookEntries": 0, "story": 0, "session": 0, "arenaEnemies": 0, "arenaActiveEnemies": 0, "arenaCombatStatus": 0}
 
     res = await db.character_overlay.update_many({"sessionId": archived_session_id, "archivedBatchId": batch_id}, {"$set": {"sessionId": session_id}, "$unset": {"archived": "", "archivedBatchId": "", "archivedAt": ""}})
     counts["overlays"] = res.modified_count
@@ -246,6 +246,14 @@ async def _restore_archived(session_id: str, db: AsyncIOMotorDatabase, batch_id:
 
     res = await db.arena_enemies.update_many({"sessionId": archived_session_id, "archivedBatchId": batch_id}, {"$set": {"sessionId": session_id}, "$unset": {"archived": "", "archivedBatchId": "", "archivedAt": ""}})
     counts["arenaEnemies"] = res.modified_count
+
+    res = await db.arena_active_enemies.update_many({"sessionId": archived_session_id, "archivedBatchId": batch_id}, {"$set": {"sessionId": session_id}, "$unset": {"archived": "", "archivedBatchId": "", "archivedAt": ""}})
+    counts["arenaActiveEnemies"] = res.modified_count
+
+    status_doc = await db.arena_combat_status.find_one({"sessionId": archived_session_id, "archivedBatchId": batch_id})
+    if status_doc:
+        await db.arena_combat_status.update_one({"sessionId": archived_session_id, "archivedBatchId": batch_id}, {"$set": {"sessionId": session_id}, "$unset": {"archived": "", "archivedBatchId": "", "archivedAt": ""}})
+        counts["arenaCombatStatus"] = 1
 
     arch = await db.session_archives.find_one({"id": session_id, "archivedBatchId": batch_id})
     if arch:
