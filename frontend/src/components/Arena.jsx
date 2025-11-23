@@ -8,29 +8,6 @@ import EnemyBadge from './EnemyBadge';
 import EnemyBadgeEditor from './EnemyBadgeEditor';
 import ArenaEnemyCard from './ArenaEnemyCard';
 
-const EVENT_TYPES = [
-  { id: 'combat', label: 'Kampf' },
-];
-
-const DMEventCreator = ({ sessionData, onCreated }) => {
-  const isDM = sessionData?.role === 'dm';
-  const openLibrary = () => {
-    if (!isDM) return;
-    onCreated && onCreated({ type: 'combat' });
-  };
-
-
-  if (!isDM) return null;
-
-  return (
-    <div className="flex items-center gap-2">
-      <Button onClick={openLibrary} className="bg-red-700 hover:bg-red-800 text-white">
-        Neues Ereignis
-      </Button>
-    </div>
-  );
-};
-
 // Simple public tab visible to all users
 const Arena = ({ sessionData, onTabSave }) => {
   const [showCombatLibrary, setShowCombatLibrary] = React.useState(false);
