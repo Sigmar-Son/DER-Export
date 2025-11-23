@@ -107,27 +107,33 @@ user_problem_statement: "Klassifizierung und Anzeigename in der Arena waren vert
 backend:
   - task: "Arena Backend MongoDB Integration"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/routes/session_routes.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Backend-Endpunkte für Arena vollständig implementiert: 1) Arena-Bibliothek-Gegner (CRUD) mit klassifizierung-Feld, 2) Arena-Kampf-Status-Verwaltung (combatActive), 3) Aktive Arena-Gegner (im Kampf) mit displayName und klassifizierung. Alle Daten werden in MongoDB gespeichert (Collections: arena_enemies, arena_combat_status, arena_active_enemies). Export/Import-Funktionen erweitert für neue Collections."
+        - working: true
+          agent: "testing"
+          comment: "✅ Arena Backend MongoDB Integration fully tested and working. Successfully tested all CRUD operations as specified in review request: (1) ✅ Arena Library Enemies CRUD - POST/GET/PUT/DELETE /api/sessions/{session_id}/arena/enemies working correctly with klassifizierung field support, created enemies with and without klassifizierung, updated enemy data including klassifizierung, deleted enemies successfully, (2) ✅ Arena Combat Status Management - GET /api/sessions/{session_id}/arena/combat-status returns correct initial state (combatActive=false), POST /api/sessions/{session_id}/arena/combat/start and /end working correctly, status persistence verified, (3) ✅ Arena Active Enemies Management - POST/GET/PUT/DELETE /api/sessions/{session_id}/arena/active-enemies working correctly, originalId reference to library working, displayName and combat stats updates working, library isolation verified (active enemy operations don't affect library), (4) ✅ Session Isolation - Created second test session and verified complete data isolation between sessions for both library enemies and combat status. All 19 Arena tests passed (100% success rate). Arena MongoDB integration is production-ready."
 
   - task: "Arena Enemy Klassifizierung Default"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/routes/session_routes.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Backend: Wenn klassifizierung leer ist beim Hinzufügen zur Arena, wird automatisch der Name verwendet (Zeile 596). klassifizierung-Feld zu create/update Arena-Gegner hinzugefügt."
+        - working: true
+          agent: "testing"
+          comment: "✅ Arena Enemy Klassifizierung Default fully tested and working. Verified that when adding enemies to active arena without klassifizierung (empty string), the backend correctly uses the name as default klassifizierung (line 605 in session_routes.py: klassifizierung = payload.get('klassifizierung', '') or payload.get('name', '')). Test confirmed: Created active enemy 'Goblin Schütze' with empty klassifizierung, backend automatically set klassifizierung to 'Goblin Schütze' (name). Default behavior working as specified."
 
 frontend:
   - task: "Arena Frontend MongoDB Integration"
