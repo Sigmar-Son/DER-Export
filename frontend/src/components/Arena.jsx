@@ -182,22 +182,32 @@ const Arena = ({ sessionData, onTabSave }) => {
     });
   };
 
-  const startCombat = () => {
-    setCombatActive(true);
-    const timestamp = new Date().getTime();
-    const sid = sessionData?.sessionId || sessionData?.id;
-    localStorage.setItem(`arena_combat_${sid}`, timestamp.toString());
-    toast({ title: 'Kampf eröffnet', description: 'Die Arena ist jetzt für alle Spieler sichtbar!' });
-  };
-
-  const endCombat = () => {
+  const startCombat = async () => {
     const sid = sessionData?.sessionId || sessionData?.id;
     if (!sid) return;
     
-    setCombatActive(false);
-    // Entferne nur den Kampf-Status, nicht die Gegner
-    localStorage.removeItem(`arena_combat_${sid}`);
-    toast({ title: 'Kampf beendet', description: 'Die Arena wurde für Spieler geschlossen.' });
+    try {
+      await ArenaService.startCombat(sid);
+      setCombatActive(true);
+      toast({ title: 'Kampf eröffnet', description: 'Die Arena ist jetzt für alle Spieler sichtbar!' });
+    } catch (e) {
+      console.error('Fehler beim Starten des Kampfes:', e);
+      toast({ title: 'Fehler', description: e.message || 'Kampf konnte nicht gestartet werden', variant: 'destructive' });
+    }
+  };
+
+  const endCombat = async () => {
+    const sid = sessionData?.sessionId || sessionData?.id;
+    if (!sid) return;
+    
+    try {
+      await ArenaService.endCombat(sid);
+      setCombatActive(false);
+      toast({ title: 'Kampf beendet', description: 'Die Arena wurde für Spieler geschlossen.' });
+    } catch (e) {
+      console.error('Fehler beim Beenden des Kampfes:', e);
+      toast({ title: 'Fehler', description: e.message || 'Kampf konnte nicht beendet werden', variant: 'destructive' });
+    }
   };
 
   // Prüfe beim Laden, ob ein Kampf aktiv ist und lade aktive Gegner
