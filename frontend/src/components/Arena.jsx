@@ -307,7 +307,7 @@ const Arena = ({ sessionData, onTabSave }) => {
                 {/* Zeige Arena für DM immer, für Spieler nur wenn Kampf aktiv */}
                 {(sessionData?.role === 'dm' || combatActive) ? (
                   <div className="max-w-4xl mx-auto">
-                    {arenaEnemies.length > 0 ? (
+                    {arenaEnemies.length > 0 && (
                       <>
                         {/* Zeige aktive Arena-Gegner mit neuer Card */}
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
@@ -323,16 +323,6 @@ const Arena = ({ sessionData, onTabSave }) => {
                           ))}
                         </div>
                       </>
-                    ) : (
-                      // Leere Arena
-                      <div className="bg-amber-100 border-2 border-amber-400 p-6 rounded-lg mb-6">
-                        <p className="text-lg font-bold text-amber-900 mb-2">Arena ist leer</p>
-                        <p className="text-amber-800">
-                          {sessionData?.role === 'dm' 
-                            ? 'Fügen Sie Gegner aus der Bibliothek hinzu.'
-                            : 'Es wurden noch keine Gegner platziert.'}
-                        </p>
-                      </div>
                     )}
                   </div>
                 ) : (
