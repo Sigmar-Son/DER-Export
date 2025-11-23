@@ -381,6 +381,7 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
                 'id': ar.get('id') or str(uuid.uuid4()),
                 'sessionId': session_id,
                 'name': ar.get('name', ''),
+                'klassifizierung': ar.get('klassifizierung', ''),
                 'eigenschaften': ar.get('eigenschaften', ''),
                 'attributsstufe': ar.get('attributsstufe', ''),
                 'ausdauer': ar.get('ausdauer', ''),
@@ -397,6 +398,41 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
             }
             await db.arena_enemies.insert_one(doc)
 
+        arena_active = payload.get("arenaActiveEnemies", [])
+        for ar in arena_active:
+            doc = {
+                'id': ar.get('id') or str(uuid.uuid4()),
+                'sessionId': session_id,
+                'originalId': ar.get('originalId'),
+                'name': ar.get('name', ''),
+                'klassifizierung': ar.get('klassifizierung', ''),
+                'displayName': ar.get('displayName', ''),
+                'eigenschaften': ar.get('eigenschaften', ''),
+                'attributsstufe': ar.get('attributsstufe', ''),
+                'ausdauer': ar.get('ausdauer', ''),
+                'macht': ar.get('macht', ''),
+                'hassEntschlossenheit': ar.get('hassEntschlossenheit', ''),
+                'hassEntschlossenheitType': ar.get('hassEntschlossenheitType', 'Entschlossenheit'),
+                'parade': ar.get('parade', ''),
+                'ruestung': ar.get('ruestung', ''),
+                'kampffaehigkeiten': ar.get('kampffaehigkeiten', ''),
+                'grausameFaehigkeiten': ar.get('grausameFaehigkeiten', ''),
+                'createdAt': _parse_datetime(ar.get('createdAt')) or now,
+                'updatedAt': _parse_datetime(ar.get('updatedAt')) or now,
+                'importBatchId': batch_id,
+            }
+            await db.arena_active_enemies.insert_one(doc)
+
+        arena_status = payload.get("arenaCombatStatus")
+        if arena_status:
+            doc = {
+                'sessionId': session_id,
+                'combatActive': arena_status.get('combatActive', False),
+                'updatedAt': _parse_datetime(arena_status.get('updatedAt')) or now,
+                'importBatchId': batch_id,
+            }
+            await db.arena_combat_status.insert_one(doc)
+
         await db.session_imports.update_one({"sessionId": session_id, "batchId": batch_id}, {"$set": {"status": "completed", "finishedAt": datetime.now(timezone.utc)}})
 
         return {
@@ -408,6 +444,8 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
                 "logbookEntries": len(entries),
                 "story": 1 if story else 0,
                 "arenaEnemies": len(arena),
+                "arenaActiveEnemies": len(arena_active),
+                "arenaCombatStatus": 1 if arena_status else 0,
             }
         }
 
