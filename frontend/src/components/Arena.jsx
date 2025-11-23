@@ -294,37 +294,25 @@ const Arena = ({ sessionData, onTabSave }) => {
               {view === 'library' ? 'Event - Bibliothek' : 'Event'}
             </CardTitle>
             <div className="flex items-center gap-3">
-              {/* DM Navigation */}
-              {sessionData?.role === 'dm' && (
+              {/* DM Navigation - Nur im Library-View */}
+              {sessionData?.role === 'dm' && view === 'library' && (
                 <>
-                  {view === 'library' ? (
-                    <Button onClick={() => setView('arena')} className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm">
-                      Zur Arena
-                    </Button>
-                  ) : (
-                    <>
-                      <Button onClick={() => { setView('library'); setShowCombatLibrary(true); }} className="bg-gray-600 hover:bg-gray-700 text-white text-sm">
-                        Zur Bibliothek
-                      </Button>
-                      <Button 
-                        onClick={() => {
-                          if (combatActive) {
-                            endCombat();
-                          } else {
-                            startCombat();
-                          }
-                        }}
-                        className={`${combatActive ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'} text-white text-sm`}
-                      >
-                        {combatActive ? 'Kampf beenden' : 'Kampf eröffnen'}
-                      </Button>
-                    </>
-                  )}
+                  <Button onClick={() => setView('arena')} className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm">
+                    Zur Arena
+                  </Button>
+                  <Button 
+                    onClick={() => {
+                      if (combatActive) {
+                        endCombat();
+                      } else {
+                        startCombat();
+                      }
+                    }}
+                    className={`${combatActive ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'} text-white text-sm`}
+                  >
+                    {combatActive ? 'Kampf beenden' : 'Kampf eröffnen'}
+                  </Button>
                 </>
-              )}
-              {/* Show 'Neues Ereignis' only in Arena view and before entering library */}
-              {sessionData?.role === 'dm' && view === 'arena' && !showCombatLibrary && (
-                <DMEventCreator sessionData={sessionData} onCreated={(evt) => { handleCreated(evt); setView('library'); }} />
               )}
             </div>
           </div>
@@ -335,6 +323,18 @@ const Arena = ({ sessionData, onTabSave }) => {
             <div className="space-y-4 text-amber-800">
               <div className="text-center py-12">
                 <h2 className="text-2xl font-bold text-amber-900 mb-4">Event</h2>
+                
+                {/* Nur DM kann Kampf-Button sehen */}
+                {sessionData?.role === 'dm' && (
+                  <div className="mb-8">
+                    <Button 
+                      onClick={() => { setView('library'); setShowCombatLibrary(true); }}
+                      className="bg-red-700 hover:bg-red-800 text-white text-lg px-8 py-6"
+                    >
+                      Kampf
+                    </Button>
+                  </div>
+                )}
                 
                 {/* Zeige Arena für DM immer, für Spieler nur wenn Kampf aktiv */}
                 {(sessionData?.role === 'dm' || combatActive) ? (
