@@ -183,9 +183,9 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Arena Backend MongoDB Integration - Alle CRUD-Operationen testen"
+    - "Arena Backend MongoDB Integration - COMPLETED AND TESTED"
     - "Arena Frontend MongoDB Integration - localStorage Entfernung verifizieren"
-    - "Arena Klassifizierung Default - Prüfen ob Name als Default verwendet wird"
+    - "Arena Klassifizierung Default - COMPLETED AND TESTED"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -193,6 +193,8 @@ test_plan:
 agent_communication:
     - agent: "main"
       message: "Datenbankkonsolidierung abgeschlossen: Arena-System komplett von localStorage auf MongoDB migriert. Drei neue Collections: arena_enemies (Bibliothek), arena_active_enemies (im Kampf), arena_combat_status (Kampf aktiv/inaktiv). Backend-Endpunkte implementiert und Frontend entsprechend angepasst. Klassifizierung-Feld hinzugefügt, mit automatischem Default auf Name wenn leer. Export/Import-Funktionen erweitert. Bereit für Backend-Testing."
+    - agent: "testing"
+      message: "✅ ARENA MONGODB INTEGRATION TESTING COMPLETE: Successfully tested all Arena MongoDB integration functionality as specified in German review request. All 19 Arena tests passed (100% success rate): (1) ✅ Arena-Bibliothek-Gegner (Templates) - Complete CRUD testing: POST /api/sessions/{session_id}/arena/enemies creates enemies with/without klassifizierung, GET lists all enemies, PUT updates including klassifizierung field, DELETE removes enemies successfully, (2) ✅ Arena-Kampf-Status - Combat status management: GET /api/sessions/{session_id}/arena/combat-status returns initial combatActive=false, POST /api/sessions/{session_id}/arena/combat/start sets combatActive=true, POST /api/sessions/{session_id}/arena/combat/end sets combatActive=false, status persistence verified, (3) ✅ Aktive Arena-Gegner (im Kampf) - Active enemy management: POST /api/sessions/{session_id}/arena/active-enemies adds enemies with originalId reference, klassifizierung defaults to name when empty, GET lists active enemies, PUT updates displayName/ausdauer/hassEntschlossenheit/kampffaehigkeiten, DELETE removes from arena, library isolation verified, (4) ✅ Session-Isolation - Created second test session and verified complete data isolation for arena enemies and combat status between sessions. Arena MongoDB backend integration is production-ready."
 
 backend:
   - task: "Wiki PDF Upload API"
