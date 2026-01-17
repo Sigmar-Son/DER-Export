@@ -18,10 +18,16 @@ const Arena = ({ sessionData, onTabSave }) => {
   const [editingId, setEditingId] = React.useState(null);
   const [deleteMode, setDeleteMode] = React.useState(false);
   const [selectedForDeletion, setSelectedForDeletion] = React.useState(new Set());
-  const [view, setView] = React.useState('arena'); // 'arena' oder 'library'
+  const [view, setView] = React.useState('arena'); // 'arena' (combat table) oder 'library'
   const [combatActive, setCombatActive] = React.useState(false); // Kampf aktiv?
   const [arenaEnemies, setArenaEnemies] = React.useState([]); // Gegner in der Arena
   const [viewingOriginal, setViewingOriginal] = React.useState(null); // Welches Badge wird im Detail angezeigt
+  
+  // Combat Table States
+  const [combatPositions, setCombatPositions] = React.useState({}); // { enemyId: { fernkampf: ['hero1'], defensiv: [], ... } }
+  const [showGegnerModal, setShowGegnerModal] = React.useState(false); // Modal zum Gegner hinzufügen
+  const [showPositionModal, setShowPositionModal] = React.useState(false); // Modal für Spieler-Positionswahl
+  const [selectedPosition, setSelectedPosition] = React.useState(null); // Gewählte Position für Spieler
 
   React.useEffect(() => {
     if (onTabSave) onTabSave(null);
