@@ -326,22 +326,121 @@ const Arena = ({ sessionData, onTabSave }) => {
         </CardHeader>
         <CardContent>
           {view === 'arena' ? (
-            // Event-Ansicht - NUR Kampf-Button
-            <div className="space-y-4 text-amber-800">
-              <div className="text-center py-12">
-                <h2 className="text-2xl font-bold text-amber-900 mb-4">Event</h2>
+            // Arena = Combat Table
+            <div className="space-y-4">
+              <h2 className="text-2xl font-bold text-amber-900 mb-4 text-center">Arena</h2>
+              
+              {/* Combat Table */}
+              <div className="bg-white rounded-lg border-2 border-amber-300 p-4">
+                {/* Table Header */}
+                <div className="grid grid-cols-5 gap-2 mb-2 font-bold text-amber-900 text-center border-b-2 border-amber-400 pb-2">
+                  <div>Fernkampf</div>
+                  <div>Defensiv</div>
+                  <div>Bereitschaft</div>
+                  <div>Offensiv</div>
+                  <div>Gegner</div>
+                </div>
                 
-                {/* Nur Kampf-Button für DM */}
+                {/* Table Rows - Dynamisch basierend auf arenaEnemies */}
+                {arenaEnemies.map((enemy) => (
+                  <div key={enemy.id} className="grid grid-cols-5 gap-2 mb-2 border-b border-amber-200 pb-2">
+                    {/* Fernkampf */}
+                    <div className="bg-amber-50 border border-amber-200 rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start">
+                      {(combatPositions[enemy.id]?.fernkampf || []).map((hero, idx) => (
+                        <div key={idx} className="bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1">
+                          {hero}
+                          {sessionData?.role === 'dm' && (
+                            <button onClick={() => removeHeroFromPosition(enemy.id, 'fernkampf', hero)} className="text-red-600 hover:text-red-800">×</button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    
+                    {/* Defensiv */}
+                    <div className="bg-amber-50 border border-amber-200 rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start">
+                      {(combatPositions[enemy.id]?.defensiv || []).map((hero, idx) => (
+                        <div key={idx} className="bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1">
+                          {hero}
+                          {sessionData?.role === 'dm' && (
+                            <button onClick={() => removeHeroFromPosition(enemy.id, 'defensiv', hero)} className="text-red-600 hover:text-red-800">×</button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    
+                    {/* Bereitschaft */}
+                    <div className="bg-amber-50 border border-amber-200 rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start">
+                      {(combatPositions[enemy.id]?.bereitschaft || []).map((hero, idx) => (
+                        <div key={idx} className="bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1">
+                          {hero}
+                          {sessionData?.role === 'dm' && (
+                            <button onClick={() => removeHeroFromPosition(enemy.id, 'bereitschaft', hero)} className="text-red-600 hover:text-red-800">×</button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    
+                    {/* Offensiv */}
+                    <div className="bg-amber-50 border border-amber-200 rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start">
+                      {(combatPositions[enemy.id]?.offensiv || []).map((hero, idx) => (
+                        <div key={idx} className="bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1">
+                          {hero}
+                          {sessionData?.role === 'dm' && (
+                            <button onClick={() => removeHeroFromPosition(enemy.id, 'offensiv', hero)} className="text-red-600 hover:text-red-800">×</button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    
+                    {/* Gegner */}
+                    <div className="bg-amber-100 border border-amber-300 rounded p-2 min-h-[60px] flex items-center justify-between">
+                      <span className="font-bold text-amber-900">{enemy.displayName || enemy.name}</span>
+                      {sessionData?.role === 'dm' && (
+                        <button 
+                          onClick={() => removeFromArena(enemy.id)}
+                          className="text-red-600 hover:text-red-800 font-bold text-lg"
+                          title="Gegner entfernen"
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                
+                {/* Plus-Zeile für DM */}
                 {sessionData?.role === 'dm' && (
-                  <div className="mb-8">
-                    <Button 
-                      onClick={() => { setView('library'); setShowCombatLibrary(true); }}
-                      className="bg-red-700 hover:bg-red-800 text-white text-lg px-8 py-6"
-                    >
-                      Kampf
-                    </Button>
+                  <div className="grid grid-cols-5 gap-2 mt-4">
+                    <div className="col-span-4"></div>
+                    <div className="flex justify-center">
+                      <button
+                        onClick={() => setShowGegnerModal(true)}
+                        className="w-10 h-10 rounded-full bg-red-700 hover:bg-red-800 text-white flex items-center justify-center text-2xl font-bold"
+                        title="Gegner hinzufügen"
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
                 )}
+              </div>
+              
+              {/* "Auf in den Kampf" Button für Spieler */}
+              {sessionData?.role !== 'dm' && (
+                <div className="text-center mt-6">
+                  <Button 
+                    onClick={() => setShowPositionModal(true)}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white text-lg px-8 py-4"
+                  >
+                    Auf in den Kampf
+                  </Button>
+                </div>
+              )}
+              
+              {/* Stats-Outputfeld Platzhalter */}
+              <div className="bg-amber-50 border-2 border-amber-300 rounded-lg p-4 mt-6">
+                <h3 className="font-bold text-amber-900 mb-2">Kampf-Statistiken</h3>
+                <p className="text-sm text-amber-700 italic">(Platzhalter - wird später implementiert)</p>
               </div>
             </div>
           ) : (
