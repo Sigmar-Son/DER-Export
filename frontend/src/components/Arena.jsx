@@ -390,14 +390,31 @@ const Arena = ({ sessionData, onTabSave }) => {
                       }`}
                       title={sessionData?.role !== 'dm' ? 'Klicken um Position einzunehmen' : ''}
                     >
-                      {(combatPositions[enemy.id]?.fernkampf || []).map((hero, idx) => (
-                        <div key={idx} className="bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1">
-                          {hero}
-                          {sessionData?.role === 'dm' && (
-                            <button onClick={(e) => { e.stopPropagation(); removeHeroFromPosition(enemy.id, 'fernkampf', hero); }} className="text-red-600 hover:text-red-800">×</button>
-                          )}
-                        </div>
-                      ))}
+                      {(combatPositions[enemy.id]?.fernkampf || []).map((hero, idx) => {
+                        const isOwnHero = hero === (sessionData?.playerName || sessionData?.ingameName);
+                        const canRemove = sessionData?.role === 'dm' || isOwnHero;
+                        
+                        return (
+                          <div key={idx} className="bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1">
+                            {hero}
+                            {canRemove && (
+                              <button 
+                                onClick={(e) => { 
+                                  e.stopPropagation(); 
+                                  if (sessionData?.role === 'dm') {
+                                    removeHeroFromPosition(enemy.id, 'fernkampf', hero);
+                                  } else {
+                                    removeOwnHero();
+                                  }
+                                }} 
+                                className="text-red-600 hover:text-red-800 ml-1"
+                              >
+                                ×
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                     
                     {/* Defensiv */}
@@ -408,14 +425,31 @@ const Arena = ({ sessionData, onTabSave }) => {
                       }`}
                       title={sessionData?.role !== 'dm' ? 'Klicken um Position einzunehmen' : ''}
                     >
-                      {(combatPositions[enemy.id]?.defensiv || []).map((hero, idx) => (
-                        <div key={idx} className="bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1">
-                          {hero}
-                          {sessionData?.role === 'dm' && (
-                            <button onClick={(e) => { e.stopPropagation(); removeHeroFromPosition(enemy.id, 'defensiv', hero); }} className="text-red-600 hover:text-red-800">×</button>
-                          )}
-                        </div>
-                      ))}
+                      {(combatPositions[enemy.id]?.defensiv || []).map((hero, idx) => {
+                        const isOwnHero = hero === (sessionData?.playerName || sessionData?.ingameName);
+                        const canRemove = sessionData?.role === 'dm' || isOwnHero;
+                        
+                        return (
+                          <div key={idx} className="bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1">
+                            {hero}
+                            {canRemove && (
+                              <button 
+                                onClick={(e) => { 
+                                  e.stopPropagation(); 
+                                  if (sessionData?.role === 'dm') {
+                                    removeHeroFromPosition(enemy.id, 'defensiv', hero);
+                                  } else {
+                                    removeOwnHero();
+                                  }
+                                }} 
+                                className="text-red-600 hover:text-red-800 ml-1"
+                              >
+                                ×
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                     
                     {/* Bereitschaft */}
@@ -426,14 +460,31 @@ const Arena = ({ sessionData, onTabSave }) => {
                       }`}
                       title={sessionData?.role !== 'dm' ? 'Klicken um Position einzunehmen' : ''}
                     >
-                      {(combatPositions[enemy.id]?.bereitschaft || []).map((hero, idx) => (
-                        <div key={idx} className="bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1">
-                          {hero}
-                          {sessionData?.role === 'dm' && (
-                            <button onClick={(e) => { e.stopPropagation(); removeHeroFromPosition(enemy.id, 'bereitschaft', hero); }} className="text-red-600 hover:text-red-800">×</button>
-                          )}
-                        </div>
-                      ))}
+                      {(combatPositions[enemy.id]?.bereitschaft || []).map((hero, idx) => {
+                        const isOwnHero = hero === (sessionData?.playerName || sessionData?.ingameName);
+                        const canRemove = sessionData?.role === 'dm' || isOwnHero;
+                        
+                        return (
+                          <div key={idx} className="bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1">
+                            {hero}
+                            {canRemove && (
+                              <button 
+                                onClick={(e) => { 
+                                  e.stopPropagation(); 
+                                  if (sessionData?.role === 'dm') {
+                                    removeHeroFromPosition(enemy.id, 'bereitschaft', hero);
+                                  } else {
+                                    removeOwnHero();
+                                  }
+                                }} 
+                                className="text-red-600 hover:text-red-800 ml-1"
+                              >
+                                ×
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                     
                     {/* Offensiv */}
@@ -444,14 +495,31 @@ const Arena = ({ sessionData, onTabSave }) => {
                       }`}
                       title={sessionData?.role !== 'dm' ? 'Klicken um Position einzunehmen' : ''}
                     >
-                      {(combatPositions[enemy.id]?.offensiv || []).map((hero, idx) => (
-                        <div key={idx} className="bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1">
-                          {hero}
-                          {sessionData?.role === 'dm' && (
-                            <button onClick={(e) => { e.stopPropagation(); removeHeroFromPosition(enemy.id, 'offensiv', hero); }} className="text-red-600 hover:text-red-800">×</button>
-                          )}
-                        </div>
-                      ))}
+                      {(combatPositions[enemy.id]?.offensiv || []).map((hero, idx) => {
+                        const isOwnHero = hero === (sessionData?.playerName || sessionData?.ingameName);
+                        const canRemove = sessionData?.role === 'dm' || isOwnHero;
+                        
+                        return (
+                          <div key={idx} className="bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1">
+                            {hero}
+                            {canRemove && (
+                              <button 
+                                onClick={(e) => { 
+                                  e.stopPropagation(); 
+                                  if (sessionData?.role === 'dm') {
+                                    removeHeroFromPosition(enemy.id, 'offensiv', hero);
+                                  } else {
+                                    removeOwnHero();
+                                  }
+                                }} 
+                                className="text-red-600 hover:text-red-800 ml-1"
+                              >
+                                ×
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                     
                     {/* Gegner */}
