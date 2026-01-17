@@ -512,6 +512,89 @@ const Arena = ({ sessionData, onTabSave }) => {
         </CardContent>
       </Card>
       
+      {/* Modal: Gegner aus Bibliothek hinzufügen */}
+      {showGegnerModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-2xl border-2 border-amber-400 max-w-2xl w-full mx-4 max-h-[80vh] overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-amber-300 flex justify-between items-center">
+              <h3 className="text-lg font-bold text-amber-900">Gegner zur Arena hinzufügen</h3>
+              <button onClick={() => setShowGegnerModal(false)} className="text-amber-600 hover:text-amber-900 text-2xl font-bold">×</button>
+            </div>
+            <div className="p-4 overflow-y-auto flex-1">
+              {enemies.length === 0 ? (
+                <p className="text-amber-700 text-center py-8">Keine Gegner in der Bibliothek. Erstellen Sie zuerst Gegner.</p>
+              ) : (
+                <div className="space-y-2">
+                  {enemies.map((enemy) => (
+                    <div
+                      key={enemy.id}
+                      onClick={() => addGegnerFromModal(enemy)}
+                      className="p-3 bg-amber-50 border border-amber-300 rounded hover:bg-amber-100 cursor-pointer transition-colors"
+                    >
+                      <div className="font-bold text-amber-900">{enemy.name}</div>
+                      <div className="text-sm text-amber-700">{enemy.eigenschaften}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {/* Modal: Spieler Position wählen */}
+      {showPositionModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-2xl border-2 border-amber-400 max-w-md w-full mx-4">
+            <div className="p-4 border-b border-amber-300 flex justify-between items-center">
+              <h3 className="text-lg font-bold text-amber-900">Position wählen</h3>
+              <button onClick={() => setShowPositionModal(false)} className="text-amber-600 hover:text-amber-900 text-2xl font-bold">×</button>
+            </div>
+            <div className="p-4">
+              <p className="text-amber-800 mb-4">Wähle deinen Gegner und deine Position:</p>
+              
+              {arenaEnemies.length === 0 ? (
+                <p className="text-amber-700 text-center py-4">Noch keine Gegner in der Arena.</p>
+              ) : (
+                <div className="space-y-3">
+                  {arenaEnemies.map((enemy) => (
+                    <div key={enemy.id} className="border border-amber-300 rounded p-3 bg-amber-50">
+                      <div className="font-bold text-amber-900 mb-2">Gegen: {enemy.displayName || enemy.name}</div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button 
+                          onClick={() => addHeroToPosition(enemy.id, 'fernkampf')}
+                          className="bg-blue-600 hover:bg-blue-700 text-white text-xs"
+                        >
+                          Fernkampf
+                        </Button>
+                        <Button 
+                          onClick={() => addHeroToPosition(enemy.id, 'defensiv')}
+                          className="bg-green-600 hover:bg-green-700 text-white text-xs"
+                        >
+                          Defensiv
+                        </Button>
+                        <Button 
+                          onClick={() => addHeroToPosition(enemy.id, 'bereitschaft')}
+                          className="bg-yellow-600 hover:bg-yellow-700 text-white text-xs"
+                        >
+                          Bereitschaft
+                        </Button>
+                        <Button 
+                          onClick={() => addHeroToPosition(enemy.id, 'offensiv')}
+                          className="bg-red-600 hover:bg-red-700 text-white text-xs"
+                        >
+                          Offensiv
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      
       {/* Verschiebbares Fenster für Original-Badge */}
       {viewingOriginal && (
         <div 
