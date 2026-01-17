@@ -26,8 +26,6 @@ const Arena = ({ sessionData, onTabSave }) => {
   // Combat Table States
   const [combatPositions, setCombatPositions] = React.useState({}); // { enemyId: { fernkampf: ['hero1'], defensiv: [], ... } }
   const [showGegnerModal, setShowGegnerModal] = React.useState(false); // Modal zum Gegner hinzufügen
-  const [showPositionModal, setShowPositionModal] = React.useState(false); // Modal für Spieler-Positionswahl
-  const [selectedPosition, setSelectedPosition] = React.useState(null); // Gewählte Position für Spieler
 
   React.useEffect(() => {
     if (onTabSave) onTabSave(null);
