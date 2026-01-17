@@ -659,6 +659,15 @@ async def update_active_enemy(session_id: str, enemy_id: str, payload: Dict[str,
     if not doc:
         raise HTTPException(status_code=404, detail='Aktiver Gegner nicht gefunden')
     doc.pop('_id', None)
+    
+    # SSE Broadcast für Echtzeit-Sync
+    from services.sse_service import broadcast_event
+    await broadcast_event(session_id, {
+        "type": "arena_enemy_updated",
+        "sessionId": session_id,
+        "enemy": doc
+    })
+    
     return doc
 
 @router.delete("/{session_id}/arena/active-enemies/{enemy_id}")
@@ -667,6 +676,15 @@ async def remove_enemy_from_arena(session_id: str, enemy_id: str, db: AsyncIOMot
     res = await db.arena_active_enemies.delete_one({'sessionId': session_id, 'id': enemy_id})
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail='Aktiver Gegner nicht gefunden')
+    
+    # SSE Broadcast für Echtzeit-Sync
+    from services.sse_service import broadcast_event
+    await broadcast_event(session_id, {
+        "type": "arena_enemy_removed",
+        "sessionId": session_id,
+        "enemyId": enemy_id
+    })
+    
     return {"message": "Gegner aus Arena entfernt", "id": enemy_id}
 
 # =============================
