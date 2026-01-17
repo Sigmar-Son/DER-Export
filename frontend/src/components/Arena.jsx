@@ -99,6 +99,33 @@ const Arena = ({ sessionData, onTabSave }) => {
     }
   }, [sessionData]);
 
+  // SSE für Echtzeit-Updates
+  React.useEffect(() => {
+    if (!sid) return;
+
+    const backendUrl = process.env.REACT_APP_BACKEND_URL || '';
+    const eventSource = new EventSource(`${backendUrl}/api/sse/${sid}`);
+
+    eventSource.addEventListener('arena_positions_updated', (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        console.log('🔄 Arena Positions Update via SSE:', data);
+        setCombatPositions(data.positions || {});
+      } catch (e) {
+        console.error('Fehler beim Verarbeiten von SSE arena_positions_updated:', e);
+      }
+    });
+
+    eventSource.onerror = (error) => {
+      console.error('SSE Connection Error:', error);
+      eventSource.close();
+    };
+
+    return () => {
+      eventSource.close();
+    };
+  }, [sid]);
+
   const filtered = enemies.filter((e) => {
     if (!filter) return true;
     const f = filter.toLowerCase();
