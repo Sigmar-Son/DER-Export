@@ -273,7 +273,20 @@ const Arena = ({ sessionData, onTabSave }) => {
     const playerName = sessionData?.playerName || sessionData?.ingameName || 'Unbekannt';
     
     setCombatPositions((prev) => {
-      const enemyPositions = prev[enemyId] || { fernkampf: [], defensiv: [], bereitschaft: [], offensiv: [] };
+      // Entferne Spieler von ALLEN anderen Positionen (bei allen Gegnern)
+      const cleanedPositions = {};
+      
+      Object.keys(prev).forEach((eId) => {
+        cleanedPositions[eId] = {
+          fernkampf: prev[eId].fernkampf.filter(h => h !== playerName),
+          defensiv: prev[eId].defensiv.filter(h => h !== playerName),
+          bereitschaft: prev[eId].bereitschaft.filter(h => h !== playerName),
+          offensiv: prev[eId].offensiv.filter(h => h !== playerName),
+        };
+      });
+      
+      // Füge Spieler zur neuen Position hinzu
+      const enemyPositions = cleanedPositions[enemyId] || { fernkampf: [], defensiv: [], bereitschaft: [], offensiv: [] };
       const positionHeroes = enemyPositions[position] || [];
       
       // Prüfe ob Held bereits in dieser Position ist
@@ -283,7 +296,7 @@ const Arena = ({ sessionData, onTabSave }) => {
       }
       
       return {
-        ...prev,
+        ...cleanedPositions,
         [enemyId]: {
           ...enemyPositions,
           [position]: [...positionHeroes, playerName]
@@ -307,6 +320,27 @@ const Arena = ({ sessionData, onTabSave }) => {
         }
       };
     });
+  };
+
+  const removeOwnHero = () => {
+    const playerName = sessionData?.playerName || sessionData?.ingameName || 'Unbekannt';
+    
+    setCombatPositions((prev) => {
+      const cleanedPositions = {};
+      
+      Object.keys(prev).forEach((eId) => {
+        cleanedPositions[eId] = {
+          fernkampf: prev[eId].fernkampf.filter(h => h !== playerName),
+          defensiv: prev[eId].defensiv.filter(h => h !== playerName),
+          bereitschaft: prev[eId].bereitschaft.filter(h => h !== playerName),
+          offensiv: prev[eId].offensiv.filter(h => h !== playerName),
+        };
+      });
+      
+      return cleanedPositions;
+    });
+    
+    toast({ title: 'Position verlassen', description: 'Du hast die Arena verlassen' });
   };
 
   return (
