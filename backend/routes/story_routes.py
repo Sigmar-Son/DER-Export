@@ -17,7 +17,7 @@ async def get_database():
 async def get_story(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
     """Get story for a session (DM only)"""
     
-    story = await db.stories.find_one({'session_id': session_id})
+    story = await db.stories.find_one({'sessionId': session_id})
     
     if not story:
         # Create empty story if none exists
