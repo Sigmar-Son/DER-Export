@@ -653,3 +653,41 @@ async def remove_enemy_from_arena(session_id: str, enemy_id: str, db: AsyncIOMot
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail='Aktiver Gegner nicht gefunden')
     return {"message": "Gegner aus Arena entfernt", "id": enemy_id}
+
+# =============================
+# Arena Combat Positions (Helden-Positionierung)
+# =============================
+
+@router.get("/{session_id}/arena/combat-positions")
+async def get_combat_positions(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Gibt alle Combat-Positionen für die Session zurück"""
+    doc = await db.arena_combat_positions.find_one({"sessionId": session_id})
+    if not doc:
+        # Standardwert: leere Positionen
+        return {"sessionId": session_id, "positions": {}, "updatedAt": datetime.now(timezone.utc).isoformat()}
+    doc.pop('_id', None)
+    return doc
+
+@router.post("/{session_id}/arena/combat-positions/update")
+async def update_combat_positions(session_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Aktualisiert die Combat-Positionen (komplettes Positions-Objekt)"""
+    now = datetime.now(timezone.utc)
+    positions = payload.get('positions', {})
+    
+    await db.arena_combat_positions.update_one(
+        {"sessionId": session_id},
+        {"$set": {"sessionId": session_id, "positions": positions, "updatedAt": now}},
+        upsert=True
+    )
+    
+    # SSE Broadcast für Echtzeit-Sync
+    from services.sse_service import broadcast_event
+    await broadcast_event(session_id, {
+        "type": "arena_positions_updated",
+        "sessionId": session_id,
+        "positions": positions,
+        "updatedAt": now.isoformat()
+    })
+    
+    return {"sessionId": session_id, "positions": positions, "updatedAt": now.isoformat()}
+
