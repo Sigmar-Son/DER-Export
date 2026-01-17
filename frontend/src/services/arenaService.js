@@ -102,5 +102,24 @@ export class ArenaService {
       throw new Error(extractErrorMessage(e, 'Gegner konnte nicht aus der Arena entfernt werden.'));
     }
   }
+
+  // ===== Combat Positions (Helden-Positionierung) =====
+  static async getCombatPositions(sessionId) {
+    try {
+      const res = await http.get(`/sessions/${sessionId}/arena/combat-positions`);
+      return res.data;
+    } catch (e) {
+      throw new Error(extractErrorMessage(e, 'Kampf-Positionen konnten nicht geladen werden.'));
+    }
+  }
+
+  static async updateCombatPositions(sessionId, positions) {
+    try {
+      const res = await http.post(`/sessions/${sessionId}/arena/combat-positions/update`, { positions });
+      return res.data;
+    } catch (e) {
+      throw new Error(extractErrorMessage(e, 'Kampf-Positionen konnten nicht aktualisiert werden.'));
+    }
+  }
 }
 
