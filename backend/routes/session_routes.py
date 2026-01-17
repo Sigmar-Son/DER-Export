@@ -199,10 +199,11 @@ async def _archive_current_data(session_id: str, db: AsyncIOMotorDatabase, batch
     res = await db.logbook_entries.update_many({"sessionId": session_id}, {"$set": {"sessionId": archived_session_id, "archived": True, "archivedBatchId": batch_id, "archivedAt": now}})
     counts["logbookEntries"] = res.modified_count
 
-    story_doc = await db.stories.find_one({"session_id": session_id})
+    story_doc = await db.stories.find_one({"sessionId": session_id})
     if story_doc:
-        await db.stories.update_one({"session_id": session_id}, {"$set": {"session_id": archived_session_id, "archived": True, "archivedBatchId": batch_id, "archivedAt": now}})
+        await db.stories.update_one({"sessionId": session_id}, {"$set": {"sessionId": archived_session_id, "archived": True, "archivedBatchId": batch_id, "archivedAt": now}})
         counts["story"] = 1
+
 
     res = await db.arena_enemies.update_many({"sessionId": session_id}, {"$set": {"sessionId": archived_session_id, "archived": True, "archivedBatchId": batch_id, "archivedAt": now}})
     counts["arenaEnemies"] = res.modified_count
