@@ -106,6 +106,7 @@ const Arena = ({ sessionData, onTabSave }) => {
     const backendUrl = process.env.REACT_APP_BACKEND_URL || '';
     const eventSource = new EventSource(`${backendUrl}/api/sse/${sid}`);
 
+    // Combat Positions Updates
     eventSource.addEventListener('arena_positions_updated', (event) => {
       try {
         const data = JSON.parse(event.data);
@@ -113,6 +114,43 @@ const Arena = ({ sessionData, onTabSave }) => {
         setCombatPositions(data.positions || {});
       } catch (e) {
         console.error('Fehler beim Verarbeiten von SSE arena_positions_updated:', e);
+      }
+    });
+
+    // Arena Enemy Added
+    eventSource.addEventListener('arena_enemy_added', (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        console.log('➕ Arena Enemy Added via SSE:', data);
+        setArenaEnemies((prev) => {
+          // Prüfe ob bereits vorhanden
+          if (prev.find(e => e.id === data.enemy.id)) return prev;
+          return [...prev, data.enemy];
+        });
+      } catch (e) {
+        console.error('Fehler beim Verarbeiten von SSE arena_enemy_added:', e);
+      }
+    });
+
+    // Arena Enemy Removed
+    eventSource.addEventListener('arena_enemy_removed', (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        console.log('➖ Arena Enemy Removed via SSE:', data);
+        setArenaEnemies((prev) => prev.filter(e => e.id !== data.enemyId));
+      } catch (e) {
+        console.error('Fehler beim Verarbeiten von SSE arena_enemy_removed:', e);
+      }
+    });
+
+    // Arena Enemy Updated
+    eventSource.addEventListener('arena_enemy_updated', (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        console.log('🔄 Arena Enemy Updated via SSE:', data);
+        setArenaEnemies((prev) => prev.map(e => e.id === data.enemy.id ? data.enemy : e));
+      } catch (e) {
+        console.error('Fehler beim Verarbeiten von SSE arena_enemy_updated:', e);
       }
     });
 
