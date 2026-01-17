@@ -65,12 +65,39 @@ const Arena = ({ sessionData, onTabSave }) => {
     }
   };
 
+  const loadCombatPositions = async () => {
+    if (!sid) return;
+    try {
+      const data = await ArenaService.getCombatPositions(sid);
+      setCombatPositions(data.positions || {});
+    } catch (e) {
+      console.error('Fehler beim Laden der Kampf-Positionen:', e);
+    }
+  };
+
+  const saveCombatPositions = async (newPositions) => {
+    if (!sid) return;
+    try {
+      await ArenaService.updateCombatPositions(sid, newPositions);
+    } catch (e) {
+      console.error('Fehler beim Speichern der Kampf-Positionen:', e);
+      toast({ title: 'Fehler', description: 'Positionen konnten nicht gespeichert werden', variant: 'destructive' });
+    }
+  };
+
   // Lade Bibliothek-Gegner beim Öffnen des Modals
   React.useEffect(() => {
     if (showGegnerModal) {
       loadEnemies();
     }
   }, [showGegnerModal]);
+
+  // Lade Combat-Positionen beim Start
+  React.useEffect(() => {
+    if (sid) {
+      loadCombatPositions();
+    }
+  }, [sessionData]);
 
   const filtered = enemies.filter((e) => {
     if (!filter) return true;
