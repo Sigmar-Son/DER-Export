@@ -54,7 +54,7 @@ async def create_story_page(
         # Create new story
         story_data = {
             'id': str(uuid.uuid4()),
-            'session_id': session_id,
+            'sessionId': session_id,
             'dm_name': dm_name,
             'pages': [],
             'created_at': datetime.now(timezone.utc),
