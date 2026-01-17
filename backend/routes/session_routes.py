@@ -370,7 +370,7 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
         if story:
             doc = dict(story)
             doc.pop('_id', None)
-            doc['session_id'] = session_id
+            doc['sessionId'] = session_id
             doc['created_at'] = _parse_datetime(doc.get('created_at')) or now
             doc['updated_at'] = _parse_datetime(doc.get('updated_at')) or now
             doc['importBatchId'] = batch_id
