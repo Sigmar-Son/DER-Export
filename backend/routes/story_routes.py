@@ -23,7 +23,7 @@ async def get_story(session_id: str, db: AsyncIOMotorDatabase = Depends(get_data
         # Create empty story if none exists
         story_data = {
             'id': str(uuid.uuid4()),
-            'session_id': session_id,
+            'sessionId': session_id,
             'dm_name': '',  # Will be updated when first page is created
             'pages': [],
             'created_at': datetime.now(timezone.utc),
