@@ -296,76 +296,78 @@ const Arena = ({ sessionData, onTabSave }) => {
     setShowGegnerModal(false);
   };
 
-  const addHeroToPosition = (enemyId, position) => {
+  const addHeroToPosition = async (enemyId, position) => {
     const playerName = sessionData?.playerName || sessionData?.ingameName || 'Unbekannt';
     
-    setCombatPositions((prev) => {
-      // Entferne Spieler von ALLEN anderen Positionen (bei allen Gegnern)
-      const cleanedPositions = {};
-      
-      Object.keys(prev).forEach((eId) => {
-        cleanedPositions[eId] = {
-          fernkampf: prev[eId].fernkampf.filter(h => h !== playerName),
-          defensiv: prev[eId].defensiv.filter(h => h !== playerName),
-          bereitschaft: prev[eId].bereitschaft.filter(h => h !== playerName),
-          offensiv: prev[eId].offensiv.filter(h => h !== playerName),
-        };
-      });
-      
-      // Füge Spieler zur neuen Position hinzu
-      const enemyPositions = cleanedPositions[enemyId] || { fernkampf: [], defensiv: [], bereitschaft: [], offensiv: [] };
-      const positionHeroes = enemyPositions[position] || [];
-      
-      // Prüfe ob Held bereits in dieser Position ist
-      if (positionHeroes.includes(playerName)) {
-        toast({ title: 'Info', description: 'Du befindest dich bereits in dieser Position' });
-        return prev;
-      }
-      
-      return {
-        ...cleanedPositions,
-        [enemyId]: {
-          ...enemyPositions,
-          [position]: [...positionHeroes, playerName]
-        }
+    // Berechne neue Positionen
+    const cleanedPositions = {};
+    
+    Object.keys(combatPositions).forEach((eId) => {
+      cleanedPositions[eId] = {
+        fernkampf: combatPositions[eId].fernkampf.filter(h => h !== playerName),
+        defensiv: combatPositions[eId].defensiv.filter(h => h !== playerName),
+        bereitschaft: combatPositions[eId].bereitschaft.filter(h => h !== playerName),
+        offensiv: combatPositions[eId].offensiv.filter(h => h !== playerName),
       };
     });
+    
+    // Füge Spieler zur neuen Position hinzu
+    const enemyPositions = cleanedPositions[enemyId] || { fernkampf: [], defensiv: [], bereitschaft: [], offensiv: [] };
+    const positionHeroes = enemyPositions[position] || [];
+    
+    // Prüfe ob Held bereits in dieser Position ist
+    if (positionHeroes.includes(playerName)) {
+      toast({ title: 'Info', description: 'Du befindest dich bereits in dieser Position' });
+      return;
+    }
+    
+    const newPositions = {
+      ...cleanedPositions,
+      [enemyId]: {
+        ...enemyPositions,
+        [position]: [...positionHeroes, playerName]
+      }
+    };
+    
+    // Speichere in DB und aktualisiere lokalen State
+    setCombatPositions(newPositions);
+    await saveCombatPositions(newPositions);
     
     toast({ title: 'Position gewählt', description: `${playerName} nimmt Position ein` });
   };
 
-  const removeHeroFromPosition = (enemyId, position, heroName) => {
-    setCombatPositions((prev) => {
-      const enemyPositions = prev[enemyId];
-      if (!enemyPositions) return prev;
-      
-      return {
-        ...prev,
-        [enemyId]: {
-          ...enemyPositions,
-          [position]: enemyPositions[position].filter(h => h !== heroName)
-        }
-      };
-    });
+  const removeHeroFromPosition = async (enemyId, position, heroName) => {
+    const enemyPositions = combatPositions[enemyId];
+    if (!enemyPositions) return;
+    
+    const newPositions = {
+      ...combatPositions,
+      [enemyId]: {
+        ...enemyPositions,
+        [position]: enemyPositions[position].filter(h => h !== heroName)
+      }
+    };
+    
+    setCombatPositions(newPositions);
+    await saveCombatPositions(newPositions);
   };
 
-  const removeOwnHero = () => {
+  const removeOwnHero = async () => {
     const playerName = sessionData?.playerName || sessionData?.ingameName || 'Unbekannt';
     
-    setCombatPositions((prev) => {
-      const cleanedPositions = {};
-      
-      Object.keys(prev).forEach((eId) => {
-        cleanedPositions[eId] = {
-          fernkampf: prev[eId].fernkampf.filter(h => h !== playerName),
-          defensiv: prev[eId].defensiv.filter(h => h !== playerName),
-          bereitschaft: prev[eId].bereitschaft.filter(h => h !== playerName),
-          offensiv: prev[eId].offensiv.filter(h => h !== playerName),
-        };
-      });
-      
-      return cleanedPositions;
+    const cleanedPositions = {};
+    
+    Object.keys(combatPositions).forEach((eId) => {
+      cleanedPositions[eId] = {
+        fernkampf: combatPositions[eId].fernkampf.filter(h => h !== playerName),
+        defensiv: combatPositions[eId].defensiv.filter(h => h !== playerName),
+        bereitschaft: combatPositions[eId].bereitschaft.filter(h => h !== playerName),
+        offensiv: combatPositions[eId].offensiv.filter(h => h !== playerName),
+      };
     });
+    
+    setCombatPositions(cleanedPositions);
+    await saveCombatPositions(cleanedPositions);
     
     toast({ title: 'Position verlassen', description: 'Du hast die Arena verlassen' });
   };
