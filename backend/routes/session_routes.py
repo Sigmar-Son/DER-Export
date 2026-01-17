@@ -632,6 +632,15 @@ async def add_enemy_to_arena(session_id: str, payload: Dict[str, Any], db: Async
     }
     await db.arena_active_enemies.insert_one(doc)
     doc.pop('_id', None)
+    
+    # SSE Broadcast für Echtzeit-Sync
+    from services.sse_service import broadcast_event
+    await broadcast_event(session_id, {
+        "type": "arena_enemy_added",
+        "sessionId": session_id,
+        "enemy": doc
+    })
+    
     return doc
 
 @router.put("/{session_id}/arena/active-enemies/{enemy_id}")
