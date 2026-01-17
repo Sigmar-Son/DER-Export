@@ -67,6 +67,13 @@ const Arena = ({ sessionData, onTabSave }) => {
     }
   };
 
+  // Lade Bibliothek-Gegner beim Öffnen des Modals
+  React.useEffect(() => {
+    if (showGegnerModal) {
+      loadEnemies();
+    }
+  }, [showGegnerModal]);
+
   const filtered = enemies.filter((e) => {
     if (!filter) return true;
     const f = filter.toLowerCase();
