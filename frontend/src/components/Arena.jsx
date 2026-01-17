@@ -611,6 +611,69 @@ const Arena = ({ sessionData, onTabSave }) => {
                 )}
               </div>
               
+              {/* Spezialeffekte der Kampfhaltungen */}
+              <div className="bg-gradient-to-br from-amber-50 to-yellow-50 border-2 border-amber-400 rounded-lg p-4 mt-6">
+                <h3 className="font-bold text-amber-900 mb-3 text-lg flex items-center gap-2">
+                  <span className="text-xl">⚔️</span> Spezialeffekte der Kampfhaltungen
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Fernkampf */}
+                  <div className="bg-white/70 rounded-lg p-3 border border-blue-300">
+                    <h4 className="font-bold text-blue-900 mb-2 text-sm">🏹 KAMPFHALTUNG FERNKAMPF (HINTEN)</h4>
+                    <p className="text-xs text-gray-700 mb-2 italic">Du bleibst dem Gedränge des Kampfes fern, um deine Widersacher aus der Ferne anzugreifen.</p>
+                    <ul className="text-xs text-gray-800 space-y-1 mb-2">
+                      <li>♦ Nur Fernkampfwaffen möglich</li>
+                      <li>♦ Nur Ziel von Fernkampfangriffen</li>
+                    </ul>
+                    <div className="bg-blue-50 p-2 rounded border border-blue-200">
+                      <p className="font-semibold text-xs text-blue-900 mb-1">Kampfaufgabe: Schuss vorbereiten</p>
+                      <p className="text-xs text-gray-700"><strong>UNTERSUCHEN:</strong> Bei Erfolg (1W) zum nächsten Fernangriff + (1W) pro QS</p>
+                    </div>
+                  </div>
+
+                  {/* Defensiv */}
+                  <div className="bg-white/70 rounded-lg p-3 border border-green-300">
+                    <h4 className="font-bold text-green-900 mb-2 text-sm">🛡️ KAMPFHALTUNG DEFENSIV (NAHKAMPF)</h4>
+                    <p className="text-xs text-gray-700 mb-2 italic">Du kämpfst zurückhaltend und versuchst, dich und andere zu schützen.</p>
+                    <ul className="text-xs text-gray-800 space-y-1 mb-2">
+                      <li>♦ Nahkampfangriffe gegen dich verlieren (1W)</li>
+                      <li>♦ Deine Angriffe verlieren (1W) pro Feind</li>
+                    </ul>
+                    <div className="bg-green-50 p-2 rounded border border-green-200">
+                      <p className="font-semibold text-xs text-green-900 mb-1">Kampfaufgabe: Gefährten beschützen</p>
+                      <p className="text-xs text-gray-700"><strong>KRIEGSKUNST:</strong> Nächster Angriff gegen beschützten Helden verliert (1W) + (1W) pro QS</p>
+                    </div>
+                  </div>
+
+                  {/* Bereitschaft */}
+                  <div className="bg-white/70 rounded-lg p-3 border border-yellow-300">
+                    <h4 className="font-bold text-yellow-900 mb-2 text-sm">⚡ KAMPFHALTUNG BEREITSCHAFT (NAHKAMPF)</h4>
+                    <p className="text-xs text-gray-700 mb-2 italic">Du kämpfst, ohne dich selbst zu schonen, achtest aber genau auf die Handlungen des Feindes.</p>
+                    <ul className="text-xs text-gray-800 space-y-1 mb-2">
+                      <li>♦ Keine Vor- oder Nachteile</li>
+                    </ul>
+                    <div className="bg-yellow-50 p-2 rounded border border-yellow-200">
+                      <p className="font-semibold text-xs text-yellow-900 mb-1">Kampfaufgabe: Kameraden anspornen</p>
+                      <p className="text-xs text-gray-700"><strong>ERMUTIGEN:</strong> Offensiv-Helden erhalten (1W). QS 1: auch Bereitschaft. QS 2+: alle Nahkämpfer</p>
+                    </div>
+                  </div>
+
+                  {/* Offensiv */}
+                  <div className="bg-white/70 rounded-lg p-3 border border-red-300">
+                    <h4 className="font-bold text-red-900 mb-2 text-sm">⚔️ KAMPFHALTUNG OFFENSIV (NAHKAMPF)</h4>
+                    <p className="text-xs text-gray-700 mb-2 italic">Du nutzt jede Gelegenheit für einen Angriff, auch wenn du dabei mit einem Gegenschlag rechnen musst.</p>
+                    <ul className="text-xs text-gray-800 space-y-1 mb-2">
+                      <li>♦ Deine Angriffswürfe erhalten (1W)</li>
+                      <li>♦ Nahkampfangriffe gegen dich erhalten (1W)</li>
+                    </ul>
+                    <div className="bg-red-50 p-2 rounded border border-red-200">
+                      <p className="font-semibold text-xs text-red-900 mb-1">Kampfaufgabe: Feind einschüchtern</p>
+                      <p className="text-xs text-gray-700"><strong>BEEINDRUCKEN:</strong> Macht-1-Gegner Erschöpft. QS 1: auch Macht-2. QS 2+: alle Gegner</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
               {/* Stats-Outputfeld Platzhalter */}
               <div className="bg-amber-50 border-2 border-amber-300 rounded-lg p-4 mt-6">
                 <h3 className="font-bold text-amber-900 mb-2">Kampf-Statistiken</h3>
