@@ -143,7 +143,7 @@ async def export_session(session_id: str, db: AsyncIOMotorDatabase = Depends(get
     overlays = await db.character_overlay.find({"sessionId": session_id}).to_list(length=None)
     notes = await db.character_notes.find({"sessionId": session_id}).to_list(length=None)
     logbook = await db.logbook_entries.find({"sessionId": session_id}).to_list(length=None)
-    story = await db.stories.find_one({"session_id": session_id})
+    story = await db.stories.find_one({"sessionId": session_id})
     arena_enemies = await db.arena_enemies.find({"sessionId": session_id}).to_list(length=None)
     arena_active = await db.arena_active_enemies.find({"sessionId": session_id}).to_list(length=None)
     arena_status = await db.arena_combat_status.find_one({"sessionId": session_id})
