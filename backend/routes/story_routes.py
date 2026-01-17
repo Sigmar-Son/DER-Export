@@ -24,10 +24,10 @@ async def get_story(session_id: str, db: AsyncIOMotorDatabase = Depends(get_data
         story_data = {
             'id': str(uuid.uuid4()),
             'sessionId': session_id,
-            'dm_name': '',  # Will be updated when first page is created
+            'dmName': '',  # Will be updated when first page is created
             'pages': [],
-            'created_at': datetime.now(timezone.utc),
-            'updated_at': datetime.now(timezone.utc)
+            'createdAt': datetime.now(timezone.utc),
+            'updatedAt': datetime.now(timezone.utc)
         }
         
         await db.stories.insert_one(story_data)
@@ -55,10 +55,10 @@ async def create_story_page(
         story_data = {
             'id': str(uuid.uuid4()),
             'sessionId': session_id,
-            'dm_name': dm_name,
+            'dmName': dm_name,
             'pages': [],
-            'created_at': datetime.now(timezone.utc),
-            'updated_at': datetime.now(timezone.utc)
+            'createdAt': datetime.now(timezone.utc),
+            'updatedAt': datetime.now(timezone.utc)
         }
         await db.stories.insert_one(story_data)
         story = story_data
@@ -74,9 +74,9 @@ async def create_story_page(
         'id': page_id,
         'title': page_data.title,
         'content': page_data.content,
-        'page_number': page_number,
-        'created_at': current_time,
-        'updated_at': current_time
+        'pageNumber': page_number,
+        'createdAt': current_time,
+        'updatedAt': current_time
     }
     
     # Add page to story
@@ -85,8 +85,8 @@ async def create_story_page(
         {
             '$push': {'pages': new_page},
             '$set': {
-                'dm_name': dm_name,
-                'updated_at': current_time
+                'dmName': dm_name,
+                'updatedAt': current_time
             }
         }
     )
@@ -118,7 +118,7 @@ async def update_story_page(
                 page['title'] = page_update.title
             if page_update.content is not None:
                 page['content'] = page_update.content
-            page['updated_at'] = datetime.now(timezone.utc)
+            page['updatedAt'] = datetime.now(timezone.utc)
         updated_pages.append(page)
     
     if not page_found:
@@ -130,7 +130,7 @@ async def update_story_page(
         {
             '$set': {
                 'pages': updated_pages,
-                'updated_at': datetime.now(timezone.utc)
+                'updatedAt': datetime.now(timezone.utc)
             }
         }
     )
@@ -160,7 +160,7 @@ async def delete_story_page(
     
     # Renumber remaining pages
     for i, page in enumerate(updated_pages):
-        page['page_number'] = i + 1
+        page['pageNumber'] = i + 1
     
     # Update story in database
     await db.stories.update_one(
@@ -168,7 +168,7 @@ async def delete_story_page(
         {
             '$set': {
                 'pages': updated_pages,
-                'updated_at': datetime.now(timezone.utc)
+                'updatedAt': datetime.now(timezone.utc)
             }
         }
     )
@@ -215,8 +215,8 @@ async def reorder_story_page(
     
     # Renumber all pages
     for i, page in enumerate(pages):
-        page['page_number'] = i + 1
-        page['updated_at'] = datetime.now(timezone.utc)
+        page['pageNumber'] = i + 1
+        page['updatedAt'] = datetime.now(timezone.utc)
     
     # Update story in database
     await db.stories.update_one(
@@ -224,7 +224,7 @@ async def reorder_story_page(
         {
             '$set': {
                 'pages': pages,
-                'updated_at': datetime.now(timezone.utc)
+                'updatedAt': datetime.now(timezone.utc)
             }
         }
     )
