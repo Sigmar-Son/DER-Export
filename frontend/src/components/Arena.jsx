@@ -352,48 +352,72 @@ const Arena = ({ sessionData, onTabSave }) => {
                 {arenaEnemies.map((enemy) => (
                   <div key={enemy.id} className="grid grid-cols-5 gap-2 mb-2 border-b border-amber-200 pb-2">
                     {/* Fernkampf */}
-                    <div className="bg-amber-50 border border-amber-200 rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start">
+                    <div 
+                      onClick={() => sessionData?.role !== 'dm' && addHeroToPosition(enemy.id, 'fernkampf')}
+                      className={`bg-amber-50 border border-amber-200 rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start ${
+                        sessionData?.role !== 'dm' ? 'cursor-pointer hover:bg-amber-100 hover:border-amber-400 transition-colors' : ''
+                      }`}
+                      title={sessionData?.role !== 'dm' ? 'Klicken um Position einzunehmen' : ''}
+                    >
                       {(combatPositions[enemy.id]?.fernkampf || []).map((hero, idx) => (
                         <div key={idx} className="bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1">
                           {hero}
                           {sessionData?.role === 'dm' && (
-                            <button onClick={() => removeHeroFromPosition(enemy.id, 'fernkampf', hero)} className="text-red-600 hover:text-red-800">×</button>
+                            <button onClick={(e) => { e.stopPropagation(); removeHeroFromPosition(enemy.id, 'fernkampf', hero); }} className="text-red-600 hover:text-red-800">×</button>
                           )}
                         </div>
                       ))}
                     </div>
                     
                     {/* Defensiv */}
-                    <div className="bg-amber-50 border border-amber-200 rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start">
+                    <div 
+                      onClick={() => sessionData?.role !== 'dm' && addHeroToPosition(enemy.id, 'defensiv')}
+                      className={`bg-amber-50 border border-amber-200 rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start ${
+                        sessionData?.role !== 'dm' ? 'cursor-pointer hover:bg-amber-100 hover:border-amber-400 transition-colors' : ''
+                      }`}
+                      title={sessionData?.role !== 'dm' ? 'Klicken um Position einzunehmen' : ''}
+                    >
                       {(combatPositions[enemy.id]?.defensiv || []).map((hero, idx) => (
                         <div key={idx} className="bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1">
                           {hero}
                           {sessionData?.role === 'dm' && (
-                            <button onClick={() => removeHeroFromPosition(enemy.id, 'defensiv', hero)} className="text-red-600 hover:text-red-800">×</button>
+                            <button onClick={(e) => { e.stopPropagation(); removeHeroFromPosition(enemy.id, 'defensiv', hero); }} className="text-red-600 hover:text-red-800">×</button>
                           )}
                         </div>
                       ))}
                     </div>
                     
                     {/* Bereitschaft */}
-                    <div className="bg-amber-50 border border-amber-200 rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start">
+                    <div 
+                      onClick={() => sessionData?.role !== 'dm' && addHeroToPosition(enemy.id, 'bereitschaft')}
+                      className={`bg-amber-50 border border-amber-200 rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start ${
+                        sessionData?.role !== 'dm' ? 'cursor-pointer hover:bg-amber-100 hover:border-amber-400 transition-colors' : ''
+                      }`}
+                      title={sessionData?.role !== 'dm' ? 'Klicken um Position einzunehmen' : ''}
+                    >
                       {(combatPositions[enemy.id]?.bereitschaft || []).map((hero, idx) => (
                         <div key={idx} className="bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1">
                           {hero}
                           {sessionData?.role === 'dm' && (
-                            <button onClick={() => removeHeroFromPosition(enemy.id, 'bereitschaft', hero)} className="text-red-600 hover:text-red-800">×</button>
+                            <button onClick={(e) => { e.stopPropagation(); removeHeroFromPosition(enemy.id, 'bereitschaft', hero); }} className="text-red-600 hover:text-red-800">×</button>
                           )}
                         </div>
                       ))}
                     </div>
                     
                     {/* Offensiv */}
-                    <div className="bg-amber-50 border border-amber-200 rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start">
+                    <div 
+                      onClick={() => sessionData?.role !== 'dm' && addHeroToPosition(enemy.id, 'offensiv')}
+                      className={`bg-amber-50 border border-amber-200 rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start ${
+                        sessionData?.role !== 'dm' ? 'cursor-pointer hover:bg-amber-100 hover:border-amber-400 transition-colors' : ''
+                      }`}
+                      title={sessionData?.role !== 'dm' ? 'Klicken um Position einzunehmen' : ''}
+                    >
                       {(combatPositions[enemy.id]?.offensiv || []).map((hero, idx) => (
                         <div key={idx} className="bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1">
                           {hero}
                           {sessionData?.role === 'dm' && (
-                            <button onClick={() => removeHeroFromPosition(enemy.id, 'offensiv', hero)} className="text-red-600 hover:text-red-800">×</button>
+                            <button onClick={(e) => { e.stopPropagation(); removeHeroFromPosition(enemy.id, 'offensiv', hero); }} className="text-red-600 hover:text-red-800">×</button>
                           )}
                         </div>
                       ))}
