@@ -456,18 +456,6 @@ const Arena = ({ sessionData, onTabSave }) => {
                 )}
               </div>
               
-              {/* "Auf in den Kampf" Button für Spieler */}
-              {sessionData?.role !== 'dm' && (
-                <div className="text-center mt-6">
-                  <Button 
-                    onClick={() => setShowPositionModal(true)}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white text-lg px-8 py-4"
-                  >
-                    Auf in den Kampf
-                  </Button>
-                </div>
-              )}
-              
               {/* Stats-Outputfeld Platzhalter */}
               <div className="bg-amber-50 border-2 border-amber-300 rounded-lg p-4 mt-6">
                 <h3 className="font-bold text-amber-900 mb-2">Kampf-Statistiken</h3>
