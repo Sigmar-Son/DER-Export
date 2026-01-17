@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from typing import List, Optional
 from datetime import datetime
 
@@ -6,25 +6,17 @@ class StoryPage(BaseModel):
     id: str
     title: str
     content: str
-    pageNumber: int = Field(alias="page_number")
-    createdAt: datetime = Field(alias="created_at")
-    updatedAt: datetime = Field(alias="updated_at")
-    
-    class Config:
-        populate_by_name = True
-        by_alias = False
+    pageNumber: int
+    createdAt: datetime
+    updatedAt: datetime
 
 class Story(BaseModel):
     id: str
-    sessionId: str = Field(alias="session_id")
-    dmName: str = Field(alias="dm_name")
+    sessionId: str
+    dmName: str
     pages: List[StoryPage]
-    createdAt: datetime = Field(alias="created_at")
-    updatedAt: datetime = Field(alias="updated_at")
-    
-    class Config:
-        populate_by_name = True
-        by_alias = False
+    createdAt: datetime
+    updatedAt: datetime
 
 class StoryPageCreate(BaseModel):
     title: str
@@ -36,12 +28,8 @@ class StoryPageUpdate(BaseModel):
 
 class StoryResponse(BaseModel):
     id: str
-    sessionId: str = Field(alias="session_id")
-    dmName: str = Field(alias="dm_name")
+    sessionId: str
+    dmName: str
     pages: List[StoryPage]
-    createdAt: datetime = Field(alias="created_at")
-    updatedAt: datetime = Field(alias="updated_at")
-    
-    class Config:
-        populate_by_name = True
-        by_alias = False
+    createdAt: datetime
+    updatedAt: datetime
