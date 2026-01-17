@@ -258,6 +258,53 @@ const Arena = ({ sessionData, onTabSave }) => {
     }
   };
 
+  // Combat Table Functions
+  const addGegnerFromModal = async (enemy) => {
+    await addToArena(enemy);
+    setShowGegnerModal(false);
+  };
+
+  const addHeroToPosition = (enemyId, position) => {
+    const playerName = sessionData?.playerName || sessionData?.ingameName || 'Unbekannt';
+    
+    setCombatPositions((prev) => {
+      const enemyPositions = prev[enemyId] || { fernkampf: [], defensiv: [], bereitschaft: [], offensiv: [] };
+      const positionHeroes = enemyPositions[position] || [];
+      
+      // Prüfe ob Held bereits in dieser Position ist
+      if (positionHeroes.includes(playerName)) {
+        toast({ title: 'Info', description: 'Du befindest dich bereits in dieser Position' });
+        return prev;
+      }
+      
+      return {
+        ...prev,
+        [enemyId]: {
+          ...enemyPositions,
+          [position]: [...positionHeroes, playerName]
+        }
+      };
+    });
+    
+    setShowPositionModal(false);
+    toast({ title: 'Position gewählt', description: `${playerName} nimmt Position ein` });
+  };
+
+  const removeHeroFromPosition = (enemyId, position, heroName) => {
+    setCombatPositions((prev) => {
+      const enemyPositions = prev[enemyId];
+      if (!enemyPositions) return prev;
+      
+      return {
+        ...prev,
+        [enemyId]: {
+          ...enemyPositions,
+          [position]: enemyPositions[position].filter(h => h !== heroName)
+        }
+      };
+    });
+  };
+
   return (
     <div className="w-full h-full">
       <Card className="bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-200 shadow-lg">
