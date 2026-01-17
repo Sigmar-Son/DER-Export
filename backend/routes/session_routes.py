@@ -371,9 +371,14 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
             doc = dict(story)
             doc.pop('_id', None)
             doc['sessionId'] = session_id
-            doc['created_at'] = _parse_datetime(doc.get('created_at')) or now
-            doc['updated_at'] = _parse_datetime(doc.get('updated_at')) or now
+            doc['createdAt'] = _parse_datetime(doc.get('createdAt') or doc.get('created_at')) or now
+            doc['updatedAt'] = _parse_datetime(doc.get('updatedAt') or doc.get('updated_at')) or now
             doc['importBatchId'] = batch_id
+            # Bereinige alte snake_case Felder falls vorhanden
+            doc.pop('created_at', None)
+            doc.pop('updated_at', None)
+            doc.pop('dm_name', None)
+            doc.pop('session_id', None)
             await db.stories.insert_one(doc)
 
         arena = payload.get("arenaEnemies", [])
