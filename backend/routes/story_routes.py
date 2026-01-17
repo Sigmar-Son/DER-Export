@@ -81,7 +81,7 @@ async def create_story_page(
     
     # Add page to story
     await db.stories.update_one(
-        {'session_id': session_id},
+        {'sessionId': session_id},
         {
             '$push': {'pages': new_page},
             '$set': {
@@ -126,7 +126,7 @@ async def update_story_page(
     
     # Update story in database
     await db.stories.update_one(
-        {'session_id': session_id},
+        {'sessionId': session_id},
         {
             '$set': {
                 'pages': updated_pages,
@@ -164,7 +164,7 @@ async def delete_story_page(
     
     # Update story in database
     await db.stories.update_one(
-        {'session_id': session_id},
+        {'sessionId': session_id},
         {
             '$set': {
                 'pages': updated_pages,
@@ -220,7 +220,7 @@ async def reorder_story_page(
     
     # Update story in database
     await db.stories.update_one(
-        {'session_id': session_id},
+        {'sessionId': session_id},
         {
             '$set': {
                 'pages': pages,
