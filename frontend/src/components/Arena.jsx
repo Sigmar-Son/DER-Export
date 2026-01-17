@@ -291,7 +291,6 @@ const Arena = ({ sessionData, onTabSave }) => {
       };
     });
     
-    setShowPositionModal(false);
     toast({ title: 'Position gewählt', description: `${playerName} nimmt Position ein` });
   };
 
