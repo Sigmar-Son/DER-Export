@@ -48,7 +48,7 @@ async def create_story_page(
     """Create a new story page"""
     
     # Find or create story
-    story = await db.stories.find_one({'session_id': session_id})
+    story = await db.stories.find_one({'sessionId': session_id})
     
     if not story:
         # Create new story
@@ -102,7 +102,7 @@ async def update_story_page(
 ):
     """Update a story page"""
     
-    story = await db.stories.find_one({'session_id': session_id})
+    story = await db.stories.find_one({'sessionId': session_id})
     if not story:
         raise HTTPException(status_code=404, detail="Story nicht gefunden")
     
@@ -147,7 +147,7 @@ async def delete_story_page(
 ):
     """Delete a story page"""
     
-    story = await db.stories.find_one({'session_id': session_id})
+    story = await db.stories.find_one({'sessionId': session_id})
     if not story:
         raise HTTPException(status_code=404, detail="Story nicht gefunden")
     
@@ -184,7 +184,7 @@ async def reorder_story_page(
 ):
     """Reorder a story page to a new position"""
     
-    story = await db.stories.find_one({'session_id': session_id})
+    story = await db.stories.find_one({'sessionId': session_id})
     if not story:
         raise HTTPException(status_code=404, detail="Story nicht gefunden")
     
