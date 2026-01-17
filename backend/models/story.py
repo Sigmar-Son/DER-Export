@@ -6,23 +6,25 @@ class StoryPage(BaseModel):
     id: str
     title: str
     content: str
-    page_number: int = Field(alias="page_number")
-    created_at: datetime = Field(alias="created_at")
-    updated_at: datetime = Field(alias="updated_at")
+    pageNumber: int = Field(alias="page_number")
+    createdAt: datetime = Field(alias="created_at")
+    updatedAt: datetime = Field(alias="updated_at")
     
     class Config:
         populate_by_name = True
+        by_alias = False
 
 class Story(BaseModel):
     id: str
     sessionId: str = Field(alias="session_id")
-    dm_name: str
+    dmName: str = Field(alias="dm_name")
     pages: List[StoryPage]
-    created_at: datetime = Field(alias="created_at")
-    updated_at: datetime = Field(alias="updated_at")
+    createdAt: datetime = Field(alias="created_at")
+    updatedAt: datetime = Field(alias="updated_at")
     
     class Config:
         populate_by_name = True
+        by_alias = False
 
 class StoryPageCreate(BaseModel):
     title: str
@@ -35,10 +37,11 @@ class StoryPageUpdate(BaseModel):
 class StoryResponse(BaseModel):
     id: str
     sessionId: str = Field(alias="session_id")
-    dm_name: str
+    dmName: str = Field(alias="dm_name")
     pages: List[StoryPage]
-    created_at: datetime = Field(alias="created_at")
-    updated_at: datetime = Field(alias="updated_at")
+    createdAt: datetime = Field(alias="created_at")
+    updatedAt: datetime = Field(alias="updated_at")
     
     class Config:
         populate_by_name = True
+        by_alias = False
