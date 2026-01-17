@@ -240,9 +240,9 @@ async def _restore_archived(session_id: str, db: AsyncIOMotorDatabase, batch_id:
     res = await db.logbook_entries.update_many({"sessionId": archived_session_id, "archivedBatchId": batch_id}, {"$set": {"sessionId": session_id}, "$unset": {"archived": "", "archivedBatchId": "", "archivedAt": ""}})
     counts["logbookEntries"] = res.modified_count
 
-    story_doc = await db.stories.find_one({"session_id": archived_session_id, "archivedBatchId": batch_id})
+    story_doc = await db.stories.find_one({"sessionId": archived_session_id, "archivedBatchId": batch_id})
     if story_doc:
-        await db.stories.update_one({"session_id": archived_session_id, "archivedBatchId": batch_id}, {"$set": {"session_id": session_id}, "$unset": {"archived": "", "archivedBatchId": "", "archivedAt": ""}})
+        await db.stories.update_one({"sessionId": archived_session_id, "archivedBatchId": batch_id}, {"$set": {"sessionId": session_id}, "$unset": {"archived": "", "archivedBatchId": "", "archivedAt": ""}})
         counts["story"] = 1
 
     res = await db.arena_enemies.update_many({"sessionId": archived_session_id, "archivedBatchId": batch_id}, {"$set": {"sessionId": session_id}, "$unset": {"archived": "", "archivedBatchId": "", "archivedAt": ""}})
