@@ -650,13 +650,14 @@ const Arena = ({ sessionData, onTabSave }) => {
                 )}
               </div>
               
-              {/* Zwei Spalten: Stats-Platzhalter links, Aktueller Spezialeffekt rechts */}
+              {/* Zwei Spalten: Stats-Charakterbogen links, Aktueller Spezialeffekt rechts */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-                {/* Stats-Outputfeld Platzhalter */}
-                <div className="bg-amber-50 border-2 border-amber-300 rounded-lg p-4">
-                  <h3 className="font-bold text-amber-900 mb-2">Kampf-Statistiken</h3>
-                  <p className="text-sm text-amber-700 italic">(Platzhalter - wird später implementiert)</p>
-                </div>
+                {/* Kompakter Charakterbogen */}
+                <ArenaCharacterStats 
+                  sessionId={sid}
+                  playerId={sessionData?.playerId}
+                  readOnly={sessionData?.role === 'dm'}
+                />
                 
                 {/* Aktueller Spezialeffekt */}
                 <div className="bg-gradient-to-br from-amber-50 to-yellow-50 border-2 border-amber-400 rounded-lg p-4">
