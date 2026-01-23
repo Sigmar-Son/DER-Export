@@ -7,6 +7,7 @@ import { ArenaService } from '../services/arenaService';
 import EnemyBadge from './EnemyBadge';
 import EnemyBadgeEditor from './EnemyBadgeEditor';
 import ArenaEnemyCard from './ArenaEnemyCard';
+import ArenaCharacterStats from './ArenaCharacterStats';
 
 // Simple public tab visible to all users
 const Arena = ({ sessionData, onTabSave }) => {
