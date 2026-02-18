@@ -26,6 +26,10 @@ const Arena = ({ sessionData, onTabSave }) => {
   // Combat Table States
   const [combatPositions, setCombatPositions] = React.useState({}); // { enemyId: { fernkampf: ['hero1'], defensiv: [], ... } }
   const [showGegnerModal, setShowGegnerModal] = React.useState(false); // Modal zum Gegner hinzufügen
+  
+  // DM Detail View States
+  const [selectedEnemy, setSelectedEnemy] = React.useState(null); // Ausgewählter Gegner für Detail-Ansicht
+  const [selectedPlayer, setSelectedPlayer] = React.useState(null); // Ausgewählter Spieler für Spezialeffekt-Ansicht
 
   React.useEffect(() => {
     if (onTabSave) onTabSave(null);
