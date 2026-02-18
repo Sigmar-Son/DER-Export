@@ -958,7 +958,8 @@ const Arena = ({ sessionData, onTabSave }) => {
                       );
                     }
                   })()}
-              </div>
+                </div>
+              )}
             </div>
           ) : (
             // Bibliothek-Ansicht (nur für DM)
