@@ -752,7 +752,6 @@ const Arena = ({ sessionData, onTabSave }) => {
                       );
                     }
                   })()}
-                </div>
               </div>
             </div>
           ) : (
