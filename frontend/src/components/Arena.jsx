@@ -707,11 +707,159 @@ const Arena = ({ sessionData, onTabSave }) => {
                 )}
               </div>
               
-              {/* Spezialeffekt-Feld (volle Breite) */}
-              <div className="bg-gradient-to-br from-amber-50 to-yellow-50 border-2 border-amber-400 rounded-lg p-4 mt-6">
-                <h3 className="font-bold text-amber-900 mb-3 text-lg flex items-center gap-2">
-                  <span className="text-xl">⚔️</span> Dein Spezialeffekt
-                </h3>
+              {/* DM: 2 Spalten / Spieler: 1 Spalte (Spezialeffekt) */}
+              {sessionData?.role === 'dm' ? (
+                <div className="grid grid-cols-2 gap-4 mt-6">
+                  {/* DM: Linke Spalte - Gegner-Detail oder Spieler-Spezialeffekt */}
+                  <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border-2 border-blue-400 rounded-lg p-4">
+                    <h3 className="font-bold text-blue-900 mb-3 text-lg flex items-center gap-2">
+                      <span className="text-xl">👁️</span> {selectedEnemy ? 'Gegner-Detail' : selectedPlayer ? 'Spieler-Spezialeffekt' : 'Detail-Ansicht'}
+                    </h3>
+                    {selectedEnemy ? (
+                      // Gegner-Detail anzeigen
+                      <div className="bg-white/70 rounded-lg p-3 border-2 border-blue-300">
+                        <h4 className="font-bold text-blue-900 mb-2">{selectedEnemy.name}</h4>
+                        {selectedEnemy.klassifizierung && (
+                          <p className="text-sm text-gray-600 mb-2">Klassifizierung: <span className="font-semibold">{selectedEnemy.klassifizierung}</span></p>
+                        )}
+                        <div className="space-y-2 text-xs">
+                          {selectedEnemy.eigenschaften && <p><strong>Eigenschaften:</strong> {selectedEnemy.eigenschaften}</p>}
+                          {selectedEnemy.attributsstufe && <p><strong>Attributsstufe:</strong> {selectedEnemy.attributsstufe}</p>}
+                          {selectedEnemy.ausdauer && <p><strong>Ausdauer:</strong> {selectedEnemy.ausdauer}</p>}
+                          {selectedEnemy.macht && <p><strong>Macht:</strong> {selectedEnemy.macht}</p>}
+                          {selectedEnemy.hassEntschlossenheit && (
+                            <p><strong>{selectedEnemy.hassEntschlossenheitType || 'Entschlossenheit'}:</strong> {selectedEnemy.hassEntschlossenheit}</p>
+                          )}
+                          {selectedEnemy.parade && <p><strong>Parade:</strong> {selectedEnemy.parade}</p>}
+                          {selectedEnemy.ruestung && <p><strong>Rüstung:</strong> {selectedEnemy.ruestung}</p>}
+                          {selectedEnemy.kampffaehigkeiten && <p><strong>Kampffähigkeiten:</strong> {selectedEnemy.kampffaehigkeiten}</p>}
+                          {selectedEnemy.grausameFaehigkeiten && <p><strong>Grausame Fähigkeiten:</strong> {selectedEnemy.grausameFaehigkeiten}</p>}
+                        </div>
+                      </div>
+                    ) : selectedPlayer ? (
+                      // Spieler-Spezialeffekt anzeigen (selbe Logik wie rechts)
+                      (() => {
+                        let playerPosition = null;
+                        let enemyName = null;
+                        
+                        // Finde Position des ausgewählten Spielers
+                        Object.keys(combatPositions).forEach(enemyId => {
+                          const positions = combatPositions[enemyId];
+                          if (positions.fernkampf?.includes(selectedPlayer)) {
+                            playerPosition = 'fernkampf';
+                            enemyName = arenaEnemies.find(e => e.id === enemyId)?.displayName || arenaEnemies.find(e => e.id === enemyId)?.name;
+                          } else if (positions.defensiv?.includes(selectedPlayer)) {
+                            playerPosition = 'defensiv';
+                            enemyName = arenaEnemies.find(e => e.id === enemyId)?.displayName || arenaEnemies.find(e => e.id === enemyId)?.name;
+                          } else if (positions.bereitschaft?.includes(selectedPlayer)) {
+                            playerPosition = 'bereitschaft';
+                            enemyName = arenaEnemies.find(e => e.id === enemyId)?.displayName || arenaEnemies.find(e => e.id === enemyId)?.name;
+                          } else if (positions.offensiv?.includes(selectedPlayer)) {
+                            playerPosition = 'offensiv';
+                            enemyName = arenaEnemies.find(e => e.id === enemyId)?.displayName || arenaEnemies.find(e => e.id === enemyId)?.name;
+                          }
+                        });
+                        
+                        if (!playerPosition) {
+                          return (
+                            <div className="text-center py-8">
+                              <p className="text-gray-600 italic">{selectedPlayer} hat noch keine Position eingenommen.</p>
+                            </div>
+                          );
+                        }
+                        
+                        // Zeige Spezialeffekt
+                        if (playerPosition === 'fernkampf') {
+                          return (
+                            <div className="bg-white/70 rounded-lg p-3 border-2 border-blue-400">
+                              <h4 className="font-bold text-blue-900 mb-2">🏹 KAMPFHALTUNG FERNKAMPF</h4>
+                              <p className="text-sm text-gray-600 mb-2">Spieler: <span className="font-bold">{selectedPlayer}</span> | Gegen: <span className="font-bold">{enemyName}</span></p>
+                              <p className="text-xs text-gray-700 mb-2 italic">Du bleibst dem Gedränge des Kampfes fern, um deine Widersacher aus der Ferne anzugreifen.</p>
+                              <ul className="text-xs text-gray-800 space-y-1 mb-2">
+                                <li>♦ Nur Fernkampfwaffen möglich</li>
+                                <li>♦ Nur Ziel von Fernkampfangriffen</li>
+                              </ul>
+                              <div className="bg-blue-50 p-2 rounded border border-blue-300 mt-2">
+                                <p className="font-semibold text-xs text-blue-900 mb-1">Kampfaufgabe: Schuss vorbereiten</p>
+                                <p className="text-xs text-gray-700"><strong>UNTERSUCHEN:</strong> Bei Erfolg (1W) zum nächsten Fernangriff + (1W) pro QS</p>
+                              </div>
+                            </div>
+                          );
+                        } else if (playerPosition === 'defensiv') {
+                          return (
+                            <div className="bg-white/70 rounded-lg p-3 border-2 border-green-400">
+                              <h4 className="font-bold text-green-900 mb-2">🛡️ KAMPFHALTUNG DEFENSIV</h4>
+                              <p className="text-sm text-gray-600 mb-2">Spieler: <span className="font-bold">{selectedPlayer}</span> | Gegen: <span className="font-bold">{enemyName}</span></p>
+                              <p className="text-xs text-gray-700 mb-2 italic">Du kämpfst zurückhaltend und versuchst, dich und andere zu schützen.</p>
+                              <ul className="text-xs text-gray-800 space-y-1 mb-2">
+                                <li>♦ Nahkampfangriffe gegen dich verlieren (1W)</li>
+                                <li>♦ Deine Angriffe verlieren (1W) pro Feind</li>
+                              </ul>
+                              <div className="bg-green-50 p-2 rounded border border-green-300 mt-2">
+                                <p className="font-semibold text-xs text-green-900 mb-1">Kampfaufgabe: Gefährten beschützen</p>
+                                <p className="text-xs text-gray-700"><strong>KRIEGSKUNST:</strong> Nächster Angriff gegen beschützten Helden verliert (1W) + (1W) pro QS</p>
+                              </div>
+                            </div>
+                          );
+                        } else if (playerPosition === 'bereitschaft') {
+                          return (
+                            <div className="bg-white/70 rounded-lg p-3 border-2 border-yellow-400">
+                              <h4 className="font-bold text-yellow-900 mb-2">⚡ KAMPFHALTUNG BEREITSCHAFT</h4>
+                              <p className="text-sm text-gray-600 mb-2">Spieler: <span className="font-bold">{selectedPlayer}</span> | Gegen: <span className="font-bold">{enemyName}</span></p>
+                              <p className="text-xs text-gray-700 mb-2 italic">Du kämpfst, ohne dich selbst zu schonen, achtest aber genau auf die Handlungen des Feindes.</p>
+                              <ul className="text-xs text-gray-800 space-y-1 mb-2">
+                                <li>♦ Keine Vor- oder Nachteile</li>
+                              </ul>
+                              <div className="bg-yellow-50 p-2 rounded border border-yellow-300 mt-2">
+                                <p className="font-semibold text-xs text-yellow-900 mb-1">Kampfaufgabe: Kameraden anspornen</p>
+                                <p className="text-xs text-gray-700"><strong>ERMUTIGEN:</strong> Offensiv-Helden erhalten (1W). QS 1: auch Bereitschaft. QS 2+: alle Nahkämpfer</p>
+                              </div>
+                            </div>
+                          );
+                        } else if (playerPosition === 'offensiv') {
+                          return (
+                            <div className="bg-white/70 rounded-lg p-3 border-2 border-red-400">
+                              <h4 className="font-bold text-red-900 mb-2">⚔️ KAMPFHALTUNG OFFENSIV</h4>
+                              <p className="text-sm text-gray-600 mb-2">Spieler: <span className="font-bold">{selectedPlayer}</span> | Gegen: <span className="font-bold">{enemyName}</span></p>
+                              <p className="text-xs text-gray-700 mb-2 italic">Du nutzt jede Gelegenheit für einen Angriff, auch wenn du dabei mit einem Gegenschlag rechnen musst.</p>
+                              <ul className="text-xs text-gray-800 space-y-1 mb-2">
+                                <li>♦ Deine Angriffswürfe erhalten (1W)</li>
+                                <li>♦ Nahkampfangriffe gegen dich erhalten (1W)</li>
+                              </ul>
+                              <div className="bg-red-50 p-2 rounded border border-red-300 mt-2">
+                                <p className="font-semibold text-xs text-red-900 mb-1">Kampfaufgabe: Feind einschüchtern</p>
+                                <p className="text-xs text-gray-700"><strong>BEEINDRUCKEN:</strong> Macht-1-Gegner Erschöpft. QS 1: auch Macht-2. QS 2+: alle Gegner</p>
+                              </div>
+                            </div>
+                          );
+                        }
+                      })()
+                    ) : (
+                      // Kein Gegner/Spieler ausgewählt
+                      <div className="text-center py-12">
+                        <p className="text-gray-600 italic mb-2">Klicke auf einen Gegner-Namen oder Spieler-Badge in der Tabelle.</p>
+                        <p className="text-sm text-gray-500">• Gegner → Zeigt vollständige Details</p>
+                        <p className="text-sm text-gray-500">• Spieler → Zeigt deren Spezialeffekt</p>
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* DM: Rechte Spalte - Notizen/Info */}
+                  <div className="bg-gradient-to-br from-amber-50 to-yellow-50 border-2 border-amber-400 rounded-lg p-4">
+                    <h3 className="font-bold text-amber-900 mb-3 text-lg flex items-center gap-2">
+                      <span className="text-xl">📋</span> DM Notizen
+                    </h3>
+                    <div className="bg-white/70 rounded-lg p-3 border border-amber-300 min-h-[200px]">
+                      <p className="text-sm text-gray-600 italic">Bereich für Notizen oder zusätzliche Infos...</p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                // Spieler: Nur Spezialeffekt-Feld
+                <div className="bg-gradient-to-br from-amber-50 to-yellow-50 border-2 border-amber-400 rounded-lg p-4 mt-6">
+                  <h3 className="font-bold text-amber-900 mb-3 text-lg flex items-center gap-2">
+                    <span className="text-xl">⚔️</span> Dein Spezialeffekt
+                  </h3>
                   {(() => {
                     const playerName = sessionData?.playerName || sessionData?.ingameName;
                     let playerPosition = null;
