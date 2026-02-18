@@ -493,7 +493,19 @@ const Arena = ({ sessionData, onTabSave }) => {
                         const canRemove = sessionData?.role === 'dm' || isOwnHero;
                         
                         return (
-                          <div key={idx} className="bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1">
+                          <div 
+                            key={idx} 
+                            className={`bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1 ${
+                              sessionData?.role === 'dm' ? 'cursor-pointer hover:bg-emerald-200 transition-colors' : ''
+                            }`}
+                            onClick={() => {
+                              if (sessionData?.role === 'dm') {
+                                setSelectedPlayer(hero);
+                                setSelectedEnemy(null);
+                              }
+                            }}
+                            title={sessionData?.role === 'dm' ? 'Klick um Spieler-Spezialeffekt zu sehen' : ''}
+                          >
                             {hero}
                             {canRemove && (
                               <button 
