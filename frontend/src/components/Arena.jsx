@@ -622,7 +622,13 @@ const Arena = ({ sessionData, onTabSave }) => {
                     
                     {/* Gegner */}
                     <div className="bg-amber-100 border border-amber-300 rounded p-2 min-h-[60px] flex items-center justify-between">
-                      <span className="font-bold text-amber-900">{enemy.displayName || enemy.name}</span>
+                      <span 
+                        className={`font-bold text-amber-900 ${sessionData?.role === 'dm' ? 'cursor-pointer hover:text-amber-600 transition-colors' : ''}`}
+                        onClick={() => sessionData?.role === 'dm' && setSelectedEnemy(enemy)}
+                        title={sessionData?.role === 'dm' ? 'Klick um Gegner-Details zu sehen' : ''}
+                      >
+                        {enemy.displayName || enemy.name}
+                      </span>
                       {sessionData?.role === 'dm' && (
                         <button 
                           onClick={() => removeFromArena(enemy.id)}
