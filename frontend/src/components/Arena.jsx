@@ -649,20 +649,11 @@ const Arena = ({ sessionData, onTabSave }) => {
                 )}
               </div>
               
-              {/* Zwei Spalten: Stats-Charakterbogen links, Aktueller Spezialeffekt rechts */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-                {/* Kompakter Charakterbogen */}
-                <ArenaCharacterStats 
-                  sessionId={sid}
-                  playerId={sessionData?.playerId}
-                  readOnly={sessionData?.role === 'dm'}
-                />
-                
-                {/* Aktueller Spezialeffekt */}
-                <div className="bg-gradient-to-br from-amber-50 to-yellow-50 border-2 border-amber-400 rounded-lg p-4">
-                  <h3 className="font-bold text-amber-900 mb-3 text-lg flex items-center gap-2">
-                    <span className="text-xl">⚔️</span> Dein Spezialeffekt
-                  </h3>
+              {/* Spezialeffekt-Feld (volle Breite) */}
+              <div className="bg-gradient-to-br from-amber-50 to-yellow-50 border-2 border-amber-400 rounded-lg p-4 mt-6">
+                <h3 className="font-bold text-amber-900 mb-3 text-lg flex items-center gap-2">
+                  <span className="text-xl">⚔️</span> Dein Spezialeffekt
+                </h3>
                   {(() => {
                     const playerName = sessionData?.playerName || sessionData?.ingameName;
                     let playerPosition = null;
