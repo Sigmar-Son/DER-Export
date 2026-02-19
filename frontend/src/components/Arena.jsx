@@ -320,6 +320,21 @@ const Arena = ({ sessionData, onTabSave }) => {
       }
     });
 
+    // Arena Combat Closed (archiviert) – für alle Clients: Arena zurücksetzen
+    eventSource.addEventListener('arena_combat_closed', (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        console.log('🏁 Arena Combat Closed via SSE:', data);
+        setCombatActive(false);
+        setArenaEnemies([]);
+        setCombatPositions({});
+        setSelectedEnemy(null);
+        setSelectedPlayer(null);
+      } catch (e) {
+        console.error('Fehler beim Verarbeiten von SSE arena_combat_closed:', e);
+      }
+    });
+
     eventSource.onerror = (error) => {
       console.error('SSE Connection Error:', error);
       eventSource.close();
