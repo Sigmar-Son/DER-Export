@@ -1,74 +1,140 @@
-<analysis>
-The trajectory details the work of an AI engineer on a Der eine Ring Zweite Edition application. Initially, it fixed a dice roller display bug (Pasch coloring). The bulk of the work then focused on new features and improvements: implementing session data export/import, fixing Character Sheet notes saving, sorting Die Story content by newest first, and creating Die Arena tab. The most significant development in Die Arena involved building an Enemy/NPC library with persistent, customizable badges. The AI iteratively refined the badge UI, adding inline editing, collapsible states, dynamic layout, and specific attribute toggles (Hass/Entschlossenheit), while addressing multiple user-reported bugs related to button functionality and display. The immediate challenge, which the AI was actively debugging, was a persistent issue with the Löschen button in the Arena and ensuring the Hass/Entschlossenheit toggle functioned correctly and robustly, with the latest attempt focusing on  consistency and optimistic UI updates.
-</analysis>
+<analysis>**original_problem_statement**:
+The user's initial goals for this session were to continue improving the Die Arena (now Event) tab. The key requests were:
+1.  **UI/UX Enhancements**: Add navigation buttons between the Arena and the Library for the DM.
+2.  **Bug Fix**: Correct the layout of the enemy detail panel in the Arena to perfectly match the design from the enemy library.
+3.  **New Feature**: Implement a combat phase management system, initially envisioned as a traffic light (yellow/green/red), to allow the DM to prepare, start, and end combat sessions.
+4.  **Archiving**: When combat ends, the DM should be prompted to name the event, and a snapshot of the combat (enemies, player positions) should be saved to an archive.
+5.  **Real-time Logic**: When combat is not active (i.e., in preparation or ended), players should be automatically removed from the combat grid.
+6.  **Player View Refinement**: Players should not see the combat management UI. Instead, they should see a chronological list of archived events, unless a combat is actively running (green phase).
+7.  **Theming**: Enhance the atmosphere of the Arena view with Elvish/Dwarvish/Runic design elements and a header artwork.
 
-<product_requirements>
-The application is a Der eine Ring Zweite Edition dice roller with D12/D6 rolls, modifiers, and history, featuring a Middle-earth themed UI. It supports persistent multiplayer sessions where a DM manages sessions, and players join, create profiles, and participate. Key features include real-time dice roll results, active user display, a global logbook with real-time updates, and player character sheets.
+**User's preferred language**: German
 
-**Implemented Features & Enhancements:**
-*   **Character Sheet:** Profile-specific, persistent, auto-saved HTML overlay over a static PDF image. DM has read-only access. Enlarged by 30%, with Travelling Gear, Virtues, Rewards fields now scrollable. Notes can be saved via button or auto-save on tab switch.
-*   **Dice Tool:** Unified Tolkien-inspired color scheme. Fixed W12 Pasch logic to color only one ignored die red. Layout improved. Dungeonmasters can perform secret rolls.
-*   **Wiki Tab:** Now hidden (previously a PDF viewer).
-*   **DM Story Tab:** Multi-page editor for DMs, visible only to them, with CRUD functionality. Now displays newest entries first.
-*   **Logbook:** Auto-saves entries, displays newest first, timestamps reflect sender's local timezone.
-*   **Session Data Export/Import:** Dungeonmasters can manually export/import all session-specific data (excluding dice history) as a single JSON. Imports replace existing data, archive old data, and support undo.
-*   **Die Arena Tab:** A new tab visible to all users.
-*   **DM Event Creation (Arena):** DMs can initiate a Kampf (combat) event directly from a Neues Ereignis button, which opens an Enemy/NPC library.
-*   **Enemy/NPC Library (Arena):** DMs can create, edit, and delete persistent enemy badges. Badges are displayed vertically, are collapsible, have a specific detailed layout (Name, Eigenschaften, Attributsstufe, Ausdauer, Macht, Hass/Entschlossenheit, Parade, Rüstung, Kampffähigkeiten, Grausame Fähigkeiten), with dynamic layout adjustments, brown/beige styling, and inline editing. Attributsstufe is a smaller, diamond-shaped element with a tooltip, placed directly behind the name. The Entschlossenheit attribute can be toggled to Hass by clicking its label in edit mode.
-</product_requirements>
+**what currently exists?**
+The Event tab now has a sophisticated combat phase management system controlled by the Dungeon Master (DM) via a three-dot indicator (Yellow: Preparation, Green: Active, Red: End/Archive). The UI has been thematically enhanced with Elvish/Dwarvish design elements and a prominent header artwork.
 
-<key_technical_concepts>
-- React Frontend, FastAPI Backend, MongoDB Database
-- Shadcn UI & Tailwind CSS for styling
-- Pydantic for backend data models
-- Environment Variables for configuration
-- Optimistic UI updates with rollback for improved user experience
-- UUIDs for MongoDB document IDs
-</key_technical_concepts>
+For the DM, the interface allows toggling between combat phases. Setting the phase to 'Preparation' or 'Ended' automatically clears all player positions from the grid. Ending a combat triggers a modal for the DM to name the event, which is then saved to a new  collection.
 
-<code_architecture>
-The application utilizes a React frontend, a FastAPI backend, and a MongoDB database.
+For players, the view is conditional: if combat is active (green), they see the combat grid and can join. If combat is inactive, they see a chronological list of all past, archived events.
+
+A critical backend bug affecting all Server-Sent Events (SSE) was identified and fixed, ensuring real-time updates are now reliable. The enemy detail panel for the DM has also been visually corrected to match the library's layout.
+
+**Last working item**:
+-   **Last item agent was working**: Adding a full-width header artwork image to the top of the Arena view for all users.
+-   **Status**: USER VERIFICATION PENDING
+-   **Agent Testing Done**: N
+-   **Which testing method agent to use?**: screenshot tool. A screenshot is needed to confirm the image is displayed correctly with the intended gradient effect for all users (DM and Player).
+-   **User Testing Done**: N
+
+**All Pending/In progress Issue list**:
+-   **Issue 1**: Character profiles may not load for users joining a session. (Priority: P0 - CRITICAL)
+
+**Issues Detail**:
+-   **Issue 1**: Character profiles may not load for users joining a session.
+    -   **Attempted fixes**: This issue was reported in a previous session. The user claimed it was gelösst (solved) before the agent could investigate, so no fix was ever implemented or verified by the agent. The root cause is unknown.
+    -   **Next debug checklist**: Investigate the filtering logic in  as previously suggested by the . Reproduce the issue by having a player join an existing session.
+    -   **Why fix this issue and what will be achieved with the fix?**: This is a critical, potentially game-breaking bug that prevents players from participating in a session.
+    -   **Status**: NOT STARTED
+    -   **Is recurring issue?**: Y (Carried over from previous session, unverified)
+    -   **Should Test frontend/backend/both after fix?**: frontend
+    -   **Blocked on other issue**: None
+
+**In progress Task List**:
+No tasks are currently in progress.
+
+**Upcoming and Future Tasks**
+-   **P0: Refactor **: This component has grown significantly (now over 1400 lines) and manages combat state, multiple UI views (DM/Player), phase logic, SSE handling, and modals. It must be broken down into smaller, specialized components (e.g., , , ) to restore maintainability.
+-   **P1: Define Combat Flow**: The core mechanics for running a combat encounter (e.g., turn order, initiative tracking, executing attacks, damage calculation) are not yet implemented.
+-   **P2: Enhance Player Interaction**: The current click-to-place hero positioning could be upgraded to a more intuitive Drag & Drop interface.
+
+**Completed work in this session**
+-   **Combat Phase System**: Implemented a three-stage combat status (Preparation, Active, End) controlled by the DM, with a redesigned subtle three-dot UI.
+-   **Combat Archiving**: Created a new backend endpoint () and  MongoDB collection to save a snapshot of finished combat events.
+-   **Conditional Player View**: Refactored the player's Event tab to show a list of archived events when no combat is active.
+-   **Auto-Kick Players**: Implemented logic to automatically remove all players from their positions on the grid when the DM sets the combat state to 'Preparation' or 'Ended'.
+-   **UI/UX Overhaul**:
+    -   Added Elvish/Dwarvish/Runic design elements and a header artwork for thematic ambiance.
+    -   Added navigation buttons for the DM to easily switch between the Arena and the Library.
+-   **Layout Bug Fix**: Corrected the layout of the DM's enemy detail panel () to exactly match the  component from the library.
+-   **Backend Bug Fix**: Fixed a critical, widespread bug in  where an incorrect function () was called for SSE updates. Replaced all instances with the correct  call, restoring real-time sync reliability.
+
+**Earlier issues found/mentioned but not fixed**
+-   **Issue 1**: Character profiles were not loading for users joining a session.
+    -   **Debug checklist**: Check filtering logic in .
+    -   **Why to solve this issue and what will be achieved with this?**: This is a critical bug that prevents players from participating in a session.
+    -   **Should Test frontend/backend/both after fix**: frontend
+    -   **Is recurring issue?**: Y
+
+**Known issue recurrence from previous fork**
+-   N/A
+
+**Code Architecture**
 
 
+**Key Technical Concepts**
+-   **Stack**: React Frontend, FastAPI Backend, MongoDB Database.
+-   **Real-time**: Server-Sent Events (SSE) for live updates. Reliability was improved by fixing a core bug in the broadcast mechanism.
+-   **State-Driven UI**: The UI in  now renders conditionally based on user role ( vs. player) and the real-time  state.
+-   **Data Persistence**: A new  collection was added to store historical combat data.
 
-**Key Files and Modifications:**
+**key DB schema**
+-   : { id, sessionId, name, ausdauer, ... }
+-   : { id, sessionId, originalEnemyId, ... }
+-   : { sessionId, combatActive } -  now represents the 'green' phase.
+-   : { sessionId, positions: { ... } }
+-   ****:  (New collection)
 
-*   : Defines the Pydantic model for logbook entries.
-*   : (Modified) Now includes API endpoints for session export (), import (), and undo (). Also contains routes for Arena enemy CRUD ().
-*   : (Modified)  now uses  if provided for  and .
-*   : (Modified) Implements the Session-Daten exportieren, Session-Daten importieren, and Letzten Import rückgängig buttons and their associated logic.
-*   : (Modified) Implements a Speichern button and auto-save functionality for character notes when switching tabs.
-*   : (Modified) Integrates the new Die Arena tab into the application's tab navigation.
-*   : (Modified) Logic for displaying newest entries first and (implicitly) tested for loading issues.
-*   : (Modified) Sorts story pages by  (or ) in descending order to show newest entries first. Tested for loading issues.
-*   : (New) Main component for the Die Arena tab. Manages the Neues Ereignis button (single-action), displays the Enemy/NPC library, handles search, renders  components, orchestrates enemy creation, editing, and deletion using , and implements optimistic UI updates with rollback.
-*   : (New) Displays individual enemy/NPC information in a customizable badge layout. Features include collapsible content, inline editing, a single Bearbeiten/Speichern button, a Löschen button, a brown/beige diamond-shaped Attributsstufe with tooltip, and a clickable Hass/Entschlossenheit attribute toggle. Handles dynamic width for name/properties.
-*   : (New) Provides the blank, editable form for creating new enemy badges, with the diamond-shaped attribute fields utilizing an overlay approach for unrotated input text.
-*   : (Modified) Sends  and  when creating logbook entries.
-*   : (Modified) Provides functions , , and  for the DM session data management.
-*   : (New) Handles API interactions for Arena enemies, including , , , and .
-</code_architecture>
+**changes in tech stack**
+-   No changes to the core technology stack.
 
-<pending_tasks>
-- **Logbook Entry Update Timestamp (Frontend):** The  field in the backend now uses  if sent during an entry update, but the frontend () currently does not send  when updating existing logbook entries.
-- **Arena Delete Button Reliability:** The Löschen button for enemy badges is still reported as non-functional by the user, requiring further debugging to ensure persistent deletion and correct UI feedback.
-- **Hass/Entschlossenheit Toggle Robustness:** The Hass/Entschlossenheit toggle for enemy attributes needs to be thoroughly verified for consistent behavior and persistence across all scenarios.
-</pending_tasks>
+**All files of reference**
+-   : The monolithic component for the entire Event feature. All UI, state, and logic changes for combat phases, player views, and theming were implemented here.
+-   : The backend logic was expanded with a new endpoint for closing/archiving combat and modified to clear player positions. A critical SSE bug was fixed here.
+-   : Updated to include the  function for the new archiving endpoint.
+-   : The new artwork file added to the project.
 
-<current_work>
-Immediately before this summary, the AI engineer was actively debugging and implementing fixes for two related issues within the Die Arena tab concerning enemy badges:
-1.  **Non-functional Löschen button:** The user reported that clicking the Löschen button for an enemy badge did not result in its removal from the library.
-2.  **Inconsistent Hass/Entschlossenheit toggle:** The attribute toggle was not reliably switching between Hass and Entschlossenheit or persisting its state correctly.
+**Areas that need refactoring**:
+-   ****: This is the highest priority for refactoring. At over 1400 lines, its complexity is a major liability. It should be decomposed into smaller, single-responsibility components.
 
-The AI's approach to resolve these involved:
-*   **Error Analysis for Deletion:** Investigating potential issues such as  mismatches in API calls, lack of immediate UI feedback on successful deletion, and unintended event bubbling preventing the delete action.
-*   **Unified Session ID:** Ensuring consistent usage of  (or  as fallback) across frontend  and  for all backend calls.
-*   **Optimistic Deletion with Rollback:** Implementing a pattern where the badge is immediately removed from the UI upon deletion request. If the backend API call fails, the badge is restored, and an error message is displayed, providing better user feedback. This also involved adding  to click handlers to prevent unintended side effects.
-*   **Robust Toggle Logic:** Refining the state management within  for the  to ensure it synchronizes with external data, and that the label click reliably toggles the value and persists it during edit/save operations.
+**key api endpoints**
+-   : (Modified) Toggles combat state between preparation (yellow) and active (green).
+-   **/api/sessions/{sid}/arena/combat/close**: (New) POST endpoint that takes an , archives the current combat state, and sets the phase to ended (red).
 
-The last action taken by the AI was to apply these fixes to  and  and provide a detailed summary of the implemented changes, requesting the user to re-test the functionality.
-</current_work>
+**Critical Info for New Agent**
+-   The user is highly focused on visual and thematic elements. Be prepared for iterative UI/UX feedback.
+-   The refactoring of  is critical for future development. Propose this as a priority task.
+-   The character loading bug (Issue #1) is a major unresolved risk and should be addressed immediately to ensure the application is usable for players.
+-   The German language is preferred for all communication.
 
-<optional_next_step>
-The next logical step is to re-test the Löschen button and the Hass/Entschlossenheit toggle in Die Arena based on the recent fixes.
-</optional_next_step>
+**documents and test reports created in this job**
+-   None.
+
+**Last 10 User Messages and any pending HUMAN messages**
+-   (Completed, pending verification) User requested adding a header artwork to the Arena view.
+-   (Completed) User asked to remove runic characters from the table column headers for a cleaner look.
+-   (Completed) User specified that when combat is set to 'preparation' or 'ended', all players must be kicked from the grid. Also, players should only see a list of past events unless combat is active ('green').
+-   (Completed) User disliked the initial traffic light UI and requested a more subtle three-dot system with Elvish/Dwarvish design elements.
+-   (Completed) User requested a traffic light system (yellow, green, red) to manage combat phases, including preparation, active combat, and an end/archive step.
+-   (Completed) User reported and requested a fix for a layout bug in the enemy detail panel, asking it to match the library's design.
+-   (Completed) User asked for navigation buttons in the DM view to toggle between the Arena and the Library.
+-   (Acknowledged) User confirmed the agent's initial plan and provided a detail about an existing UI element.
+
+**Project Health Check:**
+-   **Broken**: A critical character loading bug, reported in a previous session and marked as resolved by the user without an agent-verified fix, potentially remains. This makes the app unusable for players if the bug resurfaces.
+-   **Mocked**: N/A.
+
+**3rd Party Integrations**
+-   None.
+
+**Testing status**
+-   **Testing agent used**: NO
+-   **Troubleshoot agent used**: NO
+-   **Test files created**: None
+-   **Known regressions**: The unverified character loading issue is a potential regression from a previous state.
+
+**Credentials to test flow:**
+N/A
+
+**What agent forgot to execute**
+-   The agent did not verify the fix for the character loading bug as it was carried over from the previous handoff. It remains a critical unknown.
+-   The agent did not perform a final visual verification (e.g., via screenshot) after adding the header artwork, leaving the last task in a  state.</analysis>
