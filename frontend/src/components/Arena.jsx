@@ -189,6 +189,10 @@ const Arena = ({ sessionData, onTabSave }) => {
   const [selectedEnemy, setSelectedEnemy] = React.useState(null); // Ausgewählter Gegner für Detail-Ansicht
   const [selectedPlayer, setSelectedPlayer] = React.useState(null); // Ausgewählter Spieler für Spezialeffekt-Ansicht
 
+  // Ampel / Kampf-Abschluss States
+  const [showCloseModal, setShowCloseModal] = React.useState(false); // Modal für Ereignisname beim Kampfende
+  const [closingEventName, setClosingEventName] = React.useState(''); // Eingabe für Ereignisname
+
   React.useEffect(() => {
     if (onTabSave) onTabSave(null);
     return () => { if (onTabSave) onTabSave(null); };
