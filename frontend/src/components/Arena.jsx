@@ -499,12 +499,21 @@ const Arena = ({ sessionData, onTabSave }) => {
     if (!sid) return;
     
     try {
-      // Nur die editierbaren Felder senden
+      // Alle editierbaren Felder senden
       const updateData = {
+        name: updatedEnemy.name,
+        klassifizierung: updatedEnemy.klassifizierung,
+        eigenschaften: updatedEnemy.eigenschaften,
+        attributsstufe: updatedEnemy.attributsstufe,
         displayName: updatedEnemy.displayName,
         ausdauer: updatedEnemy.ausdauer,
+        macht: updatedEnemy.macht,
         hassEntschlossenheit: updatedEnemy.hassEntschlossenheit,
+        hassEntschlossenheitType: updatedEnemy.hassEntschlossenheitType,
+        parade: updatedEnemy.parade,
+        ruestung: updatedEnemy.ruestung,
         kampffaehigkeiten: updatedEnemy.kampffaehigkeiten,
+        grausameFaehigkeiten: updatedEnemy.grausameFaehigkeiten,
       };
       
       const updated = await ArenaService.updateActiveEnemy(sid, updatedEnemy.id, updateData);
