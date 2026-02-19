@@ -842,10 +842,10 @@ const Arena = ({ sessionData, onTabSave }) => {
                 )}
               </div>
               
-              {/* DM: 2 Spalten / Spieler: 1 Spalte (Spezialeffekt) */}
+              {/* DM: Volle Breite / Spieler: Volle Breite (Spezialeffekt) */}
               {sessionData?.role === 'dm' ? (
-                <div className="grid grid-cols-2 gap-4 mt-6">
-                  {/* DM: Linke Spalte - Gegner-Detail oder Spieler-Spezialeffekt */}
+                <div className="mt-6">
+                  {/* DM: Detail-Ansicht - Gegner-Detail oder Spieler-Spezialeffekt */}
                   <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border-2 border-blue-400 rounded-lg p-4">
                     <h3 className="font-bold text-blue-900 mb-3 text-lg flex items-center gap-2">
                       <span className="text-xl">👁️</span> {selectedEnemy ? 'Gegner-Detail' : selectedPlayer ? 'Spieler-Spezialeffekt' : 'Detail-Ansicht'}
