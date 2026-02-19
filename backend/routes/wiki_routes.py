@@ -1,9 +1,9 @@
 from fastapi import APIRouter, HTTPException, Depends, Request
 from fastapi.responses import FileResponse, StreamingResponse
 from pathlib import Path
-from typing import List
+from typing import List, Dict, Any
 from motor.motor_asyncio import AsyncIOMotorDatabase
-from models.wiki import WikiDocument, WikiDocumentResponse
+from models.wiki import WikiDocument, WikiDocumentResponse, WikiTopic, WikiArticle
 from datetime import datetime, timezone
 import httpx
 import uuid
@@ -123,6 +123,10 @@ async def get_database():
 async def test_wiki_routes():
     """Test endpoint to verify routes are working"""
     return {"message": "Wiki routes are working"}
+
+# =============================
+# PDF Documents (Existing)
+# =============================
 
 @router.post("/upload-by-url")
 async def upload_document_by_url(
@@ -262,3 +266,57 @@ async def delete_document(doc_id: str, db: AsyncIOMotorDatabase = Depends(get_da
     await db.wiki_documents.delete_one({'id': doc_id})
     
     return {"message": "Dokument gelöscht", "id": doc_id}
+
+# =============================
+# Wiki Topics & Articles (New)
+# =============================
+
+@router.get("/topics", response_model=List[WikiTopic])
+async def get_topics(db: AsyncIOMotorDatabase = Depends(get_database)):
+    topics = await db.wiki_topics.find({}).sort("order", 1).to_list(length=None)
+    return [WikiTopic(**t) for t in topics]
+
+@router.post("/topics", response_model=WikiTopic)
+async def create_topic(topic: WikiTopic, db: AsyncIOMotorDatabase = Depends(get_database)):
+    doc = topic.dict()
+    await db.wiki_topics.insert_one(doc)
+    return topic
+
+@router.delete("/topics/{topic_id}")
+async def delete_topic(topic_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    res = await db.wiki_topics.delete_one({"id": topic_id})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Topic not found")
+    # Delete associated articles
+    await db.wiki_articles.delete_many({"topic_id": topic_id})
+    return {"message": "Topic deleted"}
+
+@router.get("/topics/{topic_id}/articles", response_model=List[WikiArticle])
+async def get_articles(topic_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    articles = await db.wiki_articles.find({"topic_id": topic_id}).sort("order", 1).to_list(length=None)
+    return [WikiArticle(**a) for a in articles]
+
+@router.post("/articles", response_model=WikiArticle)
+async def create_article(article: WikiArticle, db: AsyncIOMotorDatabase = Depends(get_database)):
+    doc = article.dict()
+    await db.wiki_articles.insert_one(doc)
+    return article
+
+@router.put("/articles/{article_id}", response_model=WikiArticle)
+async def update_article(article_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    update_data = {k: v for k, v in payload.items() if k in WikiArticle.__fields__}
+    update_data["updated_at"] = datetime.now(timezone.utc)
+    
+    res = await db.wiki_articles.update_one({"id": article_id}, {"$set": update_data})
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Article not found")
+        
+    updated = await db.wiki_articles.find_one({"id": article_id})
+    return WikiArticle(**updated)
+
+@router.delete("/articles/{article_id}")
+async def delete_article(article_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    res = await db.wiki_articles.delete_one({"id": article_id})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Article not found")
+    return {"message": "Article deleted"}
