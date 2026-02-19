@@ -1354,6 +1354,43 @@ const Arena = ({ sessionData, onTabSave }) => {
           </div>
         </div>
       )}
+
+      {/* ===== MODAL: Ereignisname beim Kampfende ===== */}
+      {showCloseModal && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl shadow-2xl border-2 border-amber-400 w-full max-w-md mx-4 p-6">
+            <h3 className="text-xl font-bold text-amber-900 mb-2 flex items-center gap-2">
+              🏁 Kampf beenden
+            </h3>
+            <p className="text-sm text-gray-600 mb-4">
+              Gib dem Ereignis einen Namen. Es wird anschließend im Archiv gespeichert.
+            </p>
+            <input
+              type="text"
+              autoFocus
+              value={closingEventName}
+              onChange={(e) => setClosingEventName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && closeCombatAndArchive()}
+              placeholder="z. B. Kampf bei den Ruinen, Hinterhalt im Wald..."
+              className="w-full px-4 py-2 border-2 border-amber-300 rounded-lg text-sm outline-none focus:border-amber-500 mb-4"
+            />
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => { setShowCloseModal(false); setClosingEventName(''); }}
+                className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 text-sm hover:bg-gray-50"
+              >
+                Abbrechen
+              </button>
+              <button
+                onClick={closeCombatAndArchive}
+                className="px-5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-sm"
+              >
+                Archivieren & Beenden
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
