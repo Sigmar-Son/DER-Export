@@ -632,8 +632,7 @@ async def close_combat_and_archive(session_id: str, payload: Dict[str, Any], db:
     )
 
     # SSE Broadcast
-    from services.sse_service import broadcast_event
-    await broadcast_event(session_id, {
+    await sse_service.broadcast_to_session(session_id, {
         "type": "arena_combat_closed",
         "sessionId": session_id,
         "eventName": event_name,
@@ -700,8 +699,7 @@ async def add_enemy_to_arena(session_id: str, payload: Dict[str, Any], db: Async
     doc.pop('_id', None)
     
     # SSE Broadcast für Echtzeit-Sync
-    from services.sse_service import broadcast_event
-    await broadcast_event(session_id, {
+    await sse_service.broadcast_to_session(session_id, {
         "type": "arena_enemy_added",
         "sessionId": session_id,
         "enemy": doc
@@ -736,8 +734,7 @@ async def update_active_enemy(session_id: str, enemy_id: str, payload: Dict[str,
     doc.pop('_id', None)
     
     # SSE Broadcast für Echtzeit-Sync
-    from services.sse_service import broadcast_event
-    await broadcast_event(session_id, {
+    await sse_service.broadcast_to_session(session_id, {
         "type": "arena_enemy_updated",
         "sessionId": session_id,
         "enemy": doc
@@ -753,8 +750,7 @@ async def remove_enemy_from_arena(session_id: str, enemy_id: str, db: AsyncIOMot
         raise HTTPException(status_code=404, detail='Aktiver Gegner nicht gefunden')
     
     # SSE Broadcast für Echtzeit-Sync
-    from services.sse_service import broadcast_event
-    await broadcast_event(session_id, {
+    await sse_service.broadcast_to_session(session_id, {
         "type": "arena_enemy_removed",
         "sessionId": session_id,
         "enemyId": enemy_id
@@ -789,8 +785,7 @@ async def update_combat_positions(session_id: str, payload: Dict[str, Any], db: 
     )
     
     # SSE Broadcast für Echtzeit-Sync
-    from services.sse_service import broadcast_event
-    await broadcast_event(session_id, {
+    await sse_service.broadcast_to_session(session_id, {
         "type": "arena_positions_updated",
         "sessionId": session_id,
         "positions": positions,
