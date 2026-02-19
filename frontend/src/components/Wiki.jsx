@@ -41,6 +41,7 @@ const Wiki = ({ sessionData }) => {
       setPdfDoc(selectedTopic);
       setArticles([]);
       setSelectedArticle(null);
+      setPdfLoading(true);
     }
   }, [selectedTopic]);
 
