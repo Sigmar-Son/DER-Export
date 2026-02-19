@@ -149,6 +149,10 @@ async def export_session(session_id: str, db: AsyncIOMotorDatabase = Depends(get
     arena_active = await db.arena_active_enemies.find({"sessionId": session_id}).to_list(length=None)
     arena_status = await db.arena_combat_status.find_one({"sessionId": session_id})
 
+    # Include Global Wiki Content in Export
+    wiki_topics = await db.wiki_topics.find({}).to_list(length=None)
+    wiki_articles = await db.wiki_articles.find({}).to_list(length=None)
+
     payload: Dict[str, Any] = {
         "meta": {
             "version": 1,
@@ -163,6 +167,8 @@ async def export_session(session_id: str, db: AsyncIOMotorDatabase = Depends(get
         "arenaEnemies": [await _serialize_doc(x) for x in arena_enemies],
         "arenaActiveEnemies": [await _serialize_doc(x) for x in arena_active],
         "arenaCombatStatus": await _serialize_doc(arena_status) if arena_status else None,
+        "wikiTopics": [await _serialize_doc(x) for x in wiki_topics],
+        "wikiArticles": [await _serialize_doc(x) for x in wiki_articles],
     }
 
     filename = f"session-{session_id}-backup-{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}.json"
@@ -313,6 +319,11 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
     try:
         if mode == "replace":
             await _archive_current_data(session_id, db, batch_id)
+            # For Wiki: Since it's global, we might not want to archive global data per session import.
+            # But the user wants "Library" to be part of export.
+            # Strategy: Import Wiki Topics/Articles if they don't exist (by ID).
+            # If they exist, maybe update? Or skip?
+            # Let's use Upsert based on ID.
 
         session_data = payload.get("session") or {}
         existing = await db.sessions.find_one({"id": session_id})
@@ -440,6 +451,26 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
             }
             await db.arena_combat_status.insert_one(doc)
 
+        # Import Wiki Content (Global)
+        wiki_topics = payload.get("wikiTopics", [])
+        for topic in wiki_topics:
+            topic_id = topic.get("id")
+            if topic_id:
+                # Upsert global topic
+                topic["createdAt"] = _parse_datetime(topic.get("createdAt")) or now
+                topic.pop("_id", None)
+                await db.wiki_topics.update_one({"id": topic_id}, {"$set": topic}, upsert=True)
+        
+        wiki_articles = payload.get("wikiArticles", [])
+        for article in wiki_articles:
+            article_id = article.get("id")
+            if article_id:
+                # Upsert global article
+                article["createdAt"] = _parse_datetime(article.get("createdAt")) or now
+                article["updatedAt"] = _parse_datetime(article.get("updatedAt")) or now
+                article.pop("_id", None)
+                await db.wiki_articles.update_one({"id": article_id}, {"$set": article}, upsert=True)
+
         await db.session_imports.update_one({"sessionId": session_id, "batchId": batch_id}, {"$set": {"status": "completed", "finishedAt": datetime.now(timezone.utc)}})
 
         return {
@@ -453,6 +484,8 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
                 "arenaEnemies": len(arena),
                 "arenaActiveEnemies": len(arena_active),
                 "arenaCombatStatus": 1 if arena_status else 0,
+                "wikiTopics": len(wiki_topics),
+                "wikiArticles": len(wiki_articles),
             }
         }
 
@@ -473,11 +506,15 @@ async def undo_last_import(session_id: str, db: AsyncIOMotorDatabase = Depends(g
 
     del_counts = await _delete_imported(db, batch_id)
     res_counts = await _restore_archived(session_id, db, batch_id)
+    
+    # Note: Global Wiki content is NOT undone currently because it's shared/global and upserted.
+    # Restoring it would require tracking previous state of global wiki, which is complex.
+    # For now, we only undo session-specific data.
 
     await db.session_imports.update_one({"sessionId": session_id, "batchId": batch_id}, {"$set": {"status": "undone", "undoneAt": datetime.now(timezone.utc)}})
 
     return {
-        "message": "Letzter Import rückgängig gemacht",
+        "message": "Letzter Import rückgängig gemacht (Globale Wiki-Daten bleiben erhalten)",
         "batchId": batch_id,
         "deleted": del_counts,
         "restored": res_counts,
@@ -804,4 +841,3 @@ async def update_combat_positions(session_id: str, payload: Dict[str, Any], db: 
     })
     
     return {"sessionId": session_id, "positions": positions, "updatedAt": now.isoformat()}
-
