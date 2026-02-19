@@ -66,6 +66,24 @@ export class ArenaService {
     }
   }
 
+  static async closeCombatAndArchive(sessionId, eventName) {
+    try {
+      const res = await http.post(`/sessions/${sessionId}/arena/combat/close`, { eventName });
+      return res.data;
+    } catch (e) {
+      throw new Error(extractErrorMessage(e, 'Kampf konnte nicht archiviert werden.'));
+    }
+  }
+
+  static async listArchives(sessionId) {
+    try {
+      const res = await http.get(`/sessions/${sessionId}/arena/archives`);
+      return res.data;
+    } catch (e) {
+      throw new Error(extractErrorMessage(e, 'Archiv konnte nicht geladen werden.'));
+    }
+  }
+
   // ===== Aktive Arena-Gegner (im Kampf) =====
   static async getActiveEnemies(sessionId) {
     try {
