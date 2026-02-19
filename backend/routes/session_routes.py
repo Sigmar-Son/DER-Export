@@ -588,6 +588,71 @@ async def end_combat(session_id: str, db: AsyncIOMotorDatabase = Depends(get_dat
     )
     return {"sessionId": session_id, "combatActive": False, "updatedAt": now.isoformat()}
 
+@router.post("/{session_id}/arena/combat/close")
+async def close_combat_and_archive(session_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Beendet den Kampf, archiviert ihn unter einem Ereignis-Namen und setzt die Arena zurück"""
+    now = datetime.now(timezone.utc)
+    event_name = payload.get("eventName", "Unbenanntes Ereignis").strip() or "Unbenanntes Ereignis"
+
+    # Snapshot der aktiven Gegner
+    active_enemies = await db.arena_active_enemies.find({"sessionId": session_id}).to_list(length=None)
+    for e in active_enemies:
+        e.pop('_id', None)
+
+    # Snapshot der Positionen
+    positions_doc = await db.arena_combat_positions.find_one({"sessionId": session_id})
+    positions = positions_doc.get("positions", {}) if positions_doc else {}
+
+    # Archiv-Eintrag erstellen
+    archive_doc = {
+        "id": str(uuid.uuid4()),
+        "sessionId": session_id,
+        "eventName": event_name,
+        "archivedAt": now,
+        "enemies": active_enemies,
+        "positions": positions,
+    }
+    await db.arena_archives.insert_one(archive_doc)
+    archive_doc.pop('_id', None)
+
+    # Arena zurücksetzen: aktive Gegner & Positionen löschen
+    await db.arena_active_enemies.delete_many({"sessionId": session_id})
+    await db.arena_combat_positions.update_one(
+        {"sessionId": session_id},
+        {"$set": {"positions": {}, "updatedAt": now}},
+        upsert=True
+    )
+
+    # Kampf-Status auf inaktiv setzen
+    await db.arena_combat_status.update_one(
+        {"sessionId": session_id},
+        {"$set": {"sessionId": session_id, "combatActive": False, "updatedAt": now}},
+        upsert=True
+    )
+
+    # SSE Broadcast
+    from services.sse_service import broadcast_event
+    await broadcast_event(session_id, {
+        "type": "arena_combat_closed",
+        "sessionId": session_id,
+        "eventName": event_name,
+        "archiveId": archive_doc["id"],
+    })
+
+    return {"message": "Kampf archiviert und Arena zurückgesetzt", "archive": archive_doc}
+
+@router.get("/{session_id}/arena/archives")
+async def list_arena_archives(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Listet alle archivierten Kämpfe für die Session"""
+    docs = await db.arena_archives.find({"sessionId": session_id}).sort("archivedAt", -1).to_list(length=None)
+    out = []
+    for d in docs:
+        d.pop('_id', None)
+        if isinstance(d.get("archivedAt"), datetime):
+            d["archivedAt"] = d["archivedAt"].isoformat()
+        out.append(d)
+    return out
+
 # =============================
 # Arena Active Enemies (im Kampf)
 # =============================
