@@ -328,6 +328,9 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
           {activeTab === 'arena' && (
             <Arena sessionData={sessionData} onTabSave={handleTabSaveRegistration} />
           )}
+          {activeTab === 'wiki' && (
+            <Wiki sessionData={sessionData} />
+          )}
           {activeTab === 'story' && sessionData?.role === 'dm' && (
             <Story sessionData={sessionData} onTabSave={handleTabSaveRegistration} />
           )}
