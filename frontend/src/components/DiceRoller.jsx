@@ -262,6 +262,21 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                 </span>
               )}
             </button>
+            <button
+              onClick={(e) => {
+                e.preventDefault();
+                handleTabSwitch('wiki');
+                if (sessionData?.role === 'dm') setDmViewPlayer(null);
+              }}
+              className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
+                activeTab === 'wiki'
+                  ? 'text-amber-200 border-b-2 border-amber-400 bg-amber-900/30'
+                  : 'text-amber-300 hover:text-amber-200 hover:bg-amber-900/20'
+              }`}
+            >
+              <BookOpen className="w-4 h-4" />
+              Regeln
+            </button>
             {sessionData?.role === 'dm' && (
               <button
                 onClick={(e) => {
