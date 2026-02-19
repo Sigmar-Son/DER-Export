@@ -1207,8 +1207,6 @@ const Arena = ({ sessionData, onTabSave }) => {
                 </div>
               )}
             </div>
-            {/* Ende des combatActive-Ternary für Spieler */}
-            )}
           ) : (
             // Bibliothek-Ansicht (nur für DM)
             <div>
