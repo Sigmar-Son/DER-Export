@@ -675,15 +675,17 @@ const Arena = ({ sessionData, onTabSave }) => {
             <div className="space-y-4">
 
               {/* ── Arena Artwork ── */}
-              <div className="relative w-full rounded-xl overflow-hidden mb-3 select-none" style={{ maxHeight: 220 }}>
+              <div className="relative w-full rounded-xl overflow-hidden mb-4 select-none shadow-lg border border-amber-900/30 group" style={{ maxHeight: 240 }}>
                 <img
                   src="https://customer-assets.emergentagent.com/job_4906c2fb-edc0-4f6b-bba0-693c9ca060c4/artifacts/h080i1js_ChatGPT%20Image%2019.%20Feb.%202026%2C%2017_26_44.png"
                   alt="Arena Artwork"
-                  className="w-full object-cover object-center"
-                  style={{ maxHeight: 220 }}
+                  className="w-full object-cover object-center transform group-hover:scale-105 transition-transform duration-1000"
+                  style={{ maxHeight: 240 }}
                 />
-                {/* Gradient-Übergang nach unten */}
-                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-amber-50/90 pointer-events-none" />
+                {/* Vignette & Fade */}
+                <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-amber-50 pointer-events-none" />
+                {/* Inner Border/Glow */}
+                <div className="absolute inset-0 ring-1 ring-inset ring-amber-400/20 rounded-xl pointer-events-none" />
               </div>
 
               {/* ── Elvischer Titel-Banner ── */}
