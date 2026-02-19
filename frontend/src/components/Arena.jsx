@@ -586,7 +586,12 @@ const Arena = ({ sessionData, onTabSave }) => {
               {view === 'library' ? 'Event - Bibliothek' : 'Event'}
             </CardTitle>
             <div className="flex items-center gap-3">
-              {/* DM Navigation - Nur im Library-View */}
+              {/* DM Navigation */}
+              {sessionData?.role === 'dm' && view === 'arena' && (
+                <Button onClick={() => { setView('library'); loadEnemies(); }} className="bg-amber-700 hover:bg-amber-800 text-white text-sm">
+                  Zur Bibliothek
+                </Button>
+              )}
               {sessionData?.role === 'dm' && view === 'library' && (
                 <Button onClick={() => setView('arena')} className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm">
                   Zur Arena
