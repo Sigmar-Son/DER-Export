@@ -724,6 +724,7 @@ const Arena = ({ sessionData, onTabSave }) => {
                   <p className="text-amber-600 text-sm">Warte bis der Spielleiter die Arena öffnet.</p>
                 </div>
               ) : (
+              <>
               <div className="bg-white rounded-lg border-2 border-amber-300 p-4">
                 {/* Table Header */}
                 <div className="grid grid-cols-5 gap-2 mb-2 font-bold text-amber-900 text-center border-b-2 border-amber-400 pb-2">
