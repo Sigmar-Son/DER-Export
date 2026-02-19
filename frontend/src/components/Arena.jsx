@@ -670,12 +670,60 @@ const Arena = ({ sessionData, onTabSave }) => {
           </div>
         </CardHeader>
         <CardContent>
+          {/* ===== AMPEL-STATUSLEISTE ===== */}
+          {view === 'arena' && (
+            <div className={`flex items-center justify-between rounded-lg px-4 py-3 mb-4 border-2 ${
+              combatActive
+                ? 'bg-green-50 border-green-400'
+                : 'bg-yellow-50 border-yellow-400'
+            }`}>
+              <div className="flex items-center gap-3">
+                {/* Ampel-Kreis */}
+                <div className={`w-5 h-5 rounded-full shadow-inner border-2 ${
+                  combatActive
+                    ? 'bg-green-500 border-green-700 shadow-green-300'
+                    : 'bg-yellow-400 border-yellow-600 shadow-yellow-200'
+                }`} />
+                <div>
+                  <div className={`font-bold text-sm ${combatActive ? 'text-green-800' : 'text-yellow-800'}`}>
+                    {combatActive ? 'Arena geöffnet' : 'Arena vorbereitung'}
+                  </div>
+                  <div className={`text-xs ${combatActive ? 'text-green-600' : 'text-yellow-600'}`}>
+                    {combatActive
+                      ? 'Spieler können Positionen wählen'
+                      : 'Spieler können die Arena noch nicht betreten'}
+                  </div>
+                </div>
+              </div>
+              {/* DM-Button zum Starten/Beenden */}
+              {sessionData?.role === 'dm' && (
+                <button
+                  onClick={combatActive ? () => setShowCloseModal(true) : startCombat}
+                  className={`px-4 py-2 rounded-lg font-bold text-sm text-white transition-colors ${
+                    combatActive
+                      ? 'bg-red-600 hover:bg-red-700'
+                      : 'bg-green-600 hover:bg-green-700'
+                  }`}
+                >
+                  {combatActive ? 'Kampf beenden' : 'Kampf eröffnen'}
+                </button>
+              )}
+            </div>
+          )}
+
           {view === 'arena' ? (
             // Arena = Combat Table
             <div className="space-y-4">
               <h2 className="text-2xl font-bold text-amber-900 mb-4 text-center">Arena</h2>
-              
-              {/* Combat Table */}
+
+              {/* Spieler sehen nur die Wartemeldung, wenn Kampf noch nicht eröffnet */}
+              {!combatActive && sessionData?.role !== 'dm' ? (
+                <div className="text-center py-16">
+                  <div className="w-12 h-12 rounded-full bg-yellow-400 border-4 border-yellow-600 mx-auto mb-4 shadow-lg" />
+                  <p className="text-amber-800 font-bold text-lg mb-2">Der Kampf wurde noch nicht eröffnet</p>
+                  <p className="text-amber-600 text-sm">Warte bis der Spielleiter die Arena öffnet.</p>
+                </div>
+              ) : (
               <div className="bg-white rounded-lg border-2 border-amber-300 p-4">
                 {/* Table Header */}
                 <div className="grid grid-cols-5 gap-2 mb-2 font-bold text-amber-900 text-center border-b-2 border-amber-400 pb-2">
