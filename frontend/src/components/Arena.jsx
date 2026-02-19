@@ -670,58 +670,78 @@ const Arena = ({ sessionData, onTabSave }) => {
           </div>
         </CardHeader>
         <CardContent>
-          {/* ===== AMPEL-STATUSLEISTE ===== */}
-          {view === 'arena' && (
-            <div className={`flex items-center justify-between rounded-lg px-4 py-3 mb-4 border-2 ${
-              combatActive
-                ? 'bg-green-50 border-green-400'
-                : 'bg-yellow-50 border-yellow-400'
-            }`}>
-              <div className="flex items-center gap-3">
-                {/* Ampel-Kreis */}
-                <div className={`w-5 h-5 rounded-full shadow-inner border-2 ${
-                  combatActive
-                    ? 'bg-green-500 border-green-700 shadow-green-300'
-                    : 'bg-yellow-400 border-yellow-600 shadow-yellow-200'
-                }`} />
-                <div>
-                  <div className={`font-bold text-sm ${combatActive ? 'text-green-800' : 'text-yellow-800'}`}>
-                    {combatActive ? 'Arena geöffnet' : 'Arena vorbereitung'}
-                  </div>
-                  <div className={`text-xs ${combatActive ? 'text-green-600' : 'text-yellow-600'}`}>
-                    {combatActive
-                      ? 'Spieler können Positionen wählen'
-                      : 'Spieler können die Arena noch nicht betreten'}
-                  </div>
-                </div>
-              </div>
-              {/* DM-Button zum Starten/Beenden */}
-              {sessionData?.role === 'dm' && (
-                <button
-                  onClick={combatActive ? () => setShowCloseModal(true) : startCombat}
-                  className={`px-4 py-2 rounded-lg font-bold text-sm text-white transition-colors ${
-                    combatActive
-                      ? 'bg-red-600 hover:bg-red-700'
-                      : 'bg-green-600 hover:bg-green-700'
-                  }`}
-                >
-                  {combatActive ? 'Kampf beenden' : 'Kampf eröffnen'}
-                </button>
-              )}
-            </div>
-          )}
-
           {view === 'arena' ? (
             // Arena = Combat Table
             <div className="space-y-4">
-              <h2 className="text-2xl font-bold text-amber-900 mb-4 text-center">Arena</h2>
 
-              {/* Spieler sehen nur die Wartemeldung, wenn Kampf noch nicht eröffnet */}
+              {/* ── Elvischer Titel-Banner ── */}
+              <div className="flex flex-col items-center mb-2 select-none">
+                <div className="text-amber-500/60 text-xs tracking-[0.35em] font-light mb-0.5">✦ ᚨ ᚱ ᛖ ᚾ ᚨ ✦</div>
+                <h2 className="text-2xl font-bold text-amber-900 leading-tight">Arena</h2>
+                <div className="flex items-center gap-1 mt-0.5 text-amber-400/50 text-[10px] tracking-widest">
+                  <span>◈</span><span className="w-12 border-t border-amber-300/60 inline-block" /><span>◆</span><span className="w-12 border-t border-amber-300/60 inline-block" /><span>◈</span>
+                </div>
+              </div>
+
+              {/* ── Drei-Punkte-Phasenindikator ── */}
+              {view === 'arena' && (
+                <div className="flex items-center justify-center gap-0 mb-1">
+                  {/* Dekoratives Element links */}
+                  <span className="text-amber-300/70 text-xs mr-3 tracking-widest">✧</span>
+
+                  {/* Punkt 1 – Vorbereitung (gelb) */}
+                  <button
+                    onClick={sessionData?.role === 'dm' && combatActive ? endCombat : undefined}
+                    disabled={sessionData?.role !== 'dm' || !combatActive}
+                    title={sessionData?.role === 'dm' ? 'Vorbereitung' : ''}
+                    className={`w-4 h-4 rounded-full border-2 transition-all duration-300 focus:outline-none ${
+                      !combatActive
+                        ? 'bg-yellow-400 border-yellow-600 shadow-[0_0_8px_2px_rgba(234,179,8,0.5)] scale-125'
+                        : 'bg-amber-100/60 border-amber-300/50'
+                    } ${sessionData?.role === 'dm' && combatActive ? 'cursor-pointer hover:scale-110' : 'cursor-default'}`}
+                  />
+
+                  {/* Verbindungslinie */}
+                  <div className="w-10 border-t border-amber-300/50 mx-1" />
+
+                  {/* Punkt 2 – Kampf aktiv (grün) */}
+                  <button
+                    onClick={sessionData?.role === 'dm' && !combatActive ? startCombat : undefined}
+                    disabled={sessionData?.role !== 'dm' || combatActive}
+                    title={sessionData?.role === 'dm' ? 'Kampf eröffnen' : ''}
+                    className={`w-4 h-4 rounded-full border-2 transition-all duration-300 focus:outline-none ${
+                      combatActive
+                        ? 'bg-green-500 border-green-700 shadow-[0_0_8px_2px_rgba(34,197,94,0.5)] scale-125'
+                        : 'bg-amber-100/60 border-amber-300/50'
+                    } ${sessionData?.role === 'dm' && !combatActive ? 'cursor-pointer hover:scale-110' : 'cursor-default'}`}
+                  />
+
+                  {/* Verbindungslinie */}
+                  <div className="w-10 border-t border-amber-300/50 mx-1" />
+
+                  {/* Punkt 3 – Kampf beendet (rot) */}
+                  <button
+                    onClick={sessionData?.role === 'dm' && combatActive ? () => setShowCloseModal(true) : undefined}
+                    disabled={sessionData?.role !== 'dm' || !combatActive}
+                    title={sessionData?.role === 'dm' ? 'Kampf beenden & archivieren' : ''}
+                    className={`w-4 h-4 rounded-full border-2 transition-all duration-300 focus:outline-none ${
+                      showCloseModal
+                        ? 'bg-red-500 border-red-700 shadow-[0_0_8px_2px_rgba(239,68,68,0.5)] scale-125'
+                        : 'bg-amber-100/60 border-amber-300/50'
+                    } ${sessionData?.role === 'dm' && combatActive ? 'cursor-pointer hover:bg-red-200 hover:border-red-400' : 'cursor-default'}`}
+                  />
+
+                  {/* Dekoratives Element rechts */}
+                  <span className="text-amber-300/70 text-xs ml-3 tracking-widest">✧</span>
+                </div>
+              )}
+
+              {/* Spieler sehen Wartemeldung mit elvischem Stil */}
               {!combatActive && sessionData?.role !== 'dm' ? (
-                <div className="text-center py-16">
-                  <div className="w-12 h-12 rounded-full bg-yellow-400 border-4 border-yellow-600 mx-auto mb-4 shadow-lg" />
-                  <p className="text-amber-800 font-bold text-lg mb-2">Der Kampf wurde noch nicht eröffnet</p>
-                  <p className="text-amber-600 text-sm">Warte bis der Spielleiter die Arena öffnet.</p>
+                <div className="text-center py-14 select-none">
+                  <div className="text-amber-400/70 text-2xl mb-3 tracking-[0.5em]">✦ ◈ ✦</div>
+                  <p className="text-amber-700 font-semibold text-base italic">Noch wartet die Arena...</p>
+                  <div className="text-amber-400/50 text-xs mt-2 tracking-widest">ᚹ ᚨ ᚱ ᛏ ᛖ</div>
                 </div>
               ) : (
               <>
