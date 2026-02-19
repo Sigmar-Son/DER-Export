@@ -674,6 +674,18 @@ const Arena = ({ sessionData, onTabSave }) => {
             // Arena = Combat Table
             <div className="space-y-4">
 
+              {/* ── Arena Artwork ── */}
+              <div className="relative w-full rounded-xl overflow-hidden mb-3 select-none" style={{ maxHeight: 220 }}>
+                <img
+                  src="https://customer-assets.emergentagent.com/job_4906c2fb-edc0-4f6b-bba0-693c9ca060c4/artifacts/h080i1js_ChatGPT%20Image%2019.%20Feb.%202026%2C%2017_26_44.png"
+                  alt="Arena Artwork"
+                  className="w-full object-cover object-center"
+                  style={{ maxHeight: 220 }}
+                />
+                {/* Gradient-Übergang nach unten */}
+                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-amber-50/90 pointer-events-none" />
+              </div>
+
               {/* ── Elvischer Titel-Banner ── */}
               <div className="flex flex-col items-center mb-2 select-none">
                 <div className="text-amber-500/60 text-xs tracking-[0.35em] font-light mb-0.5">✦ ᚨ ᚱ ᛖ ᚾ ᚨ ✦</div>
