@@ -3,6 +3,7 @@ from typing import List, Dict, Any, Optional
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from models.session import SessionCreate, SessionResponse, SessionDetail, UserProfileCreate, UserProfile
 from services.session_service import SessionService
+from services.sse_service import sse_service
 import os
 from motor.motor_asyncio import AsyncIOMotorClient
 import logging
