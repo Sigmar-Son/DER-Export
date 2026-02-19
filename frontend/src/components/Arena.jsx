@@ -422,7 +422,6 @@ const Arena = ({ sessionData, onTabSave }) => {
   const startCombat = async () => {
     const sid = sessionData?.sessionId || sessionData?.id;
     if (!sid) return;
-    
     try {
       await ArenaService.startCombat(sid);
       setCombatActive(true);
@@ -436,7 +435,6 @@ const Arena = ({ sessionData, onTabSave }) => {
   const endCombat = async () => {
     const sid = sessionData?.sessionId || sessionData?.id;
     if (!sid) return;
-    
     try {
       await ArenaService.endCombat(sid);
       setCombatActive(false);
@@ -444,6 +442,26 @@ const Arena = ({ sessionData, onTabSave }) => {
     } catch (e) {
       console.error('Fehler beim Beenden des Kampfes:', e);
       toast({ title: 'Fehler', description: e.message || 'Kampf konnte nicht beendet werden', variant: 'destructive' });
+    }
+  };
+
+  // Kampf schließen & archivieren (wird aus Modal heraus aufgerufen)
+  const closeCombatAndArchive = async () => {
+    const sid = sessionData?.sessionId || sessionData?.id;
+    if (!sid) return;
+    try {
+      await ArenaService.closeCombatAndArchive(sid, closingEventName);
+      setCombatActive(false);
+      setArenaEnemies([]);
+      setCombatPositions({});
+      setSelectedEnemy(null);
+      setSelectedPlayer(null);
+      setShowCloseModal(false);
+      setClosingEventName('');
+      toast({ title: 'Ereignis gespeichert', description: `"${closingEventName || 'Unbenanntes Ereignis'}" wurde archiviert.` });
+    } catch (e) {
+      console.error('Fehler beim Archivieren des Kampfes:', e);
+      toast({ title: 'Fehler', description: e.message || 'Kampf konnte nicht archiviert werden', variant: 'destructive' });
     }
   };
 
