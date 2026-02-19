@@ -300,7 +300,6 @@ const Wiki = ({ sessionData }) => {
                 className="w-full h-full border-0"
                 title={selectedTopic.title}
                 onLoad={() => setPdfLoading(false)}
-                onLoadStart={() => setPdfLoading(true)}
               />
             </CardContent>
           </Card>
