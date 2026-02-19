@@ -8,134 +8,157 @@ import EnemyBadge from './EnemyBadge';
 import EnemyBadgeEditor from './EnemyBadgeEditor';
 import ArenaEnemyCard from './ArenaEnemyCard';
 
-// Editierbares Gegner-Detail für Arena (basiert auf EnemyBadge-Layout)
+// Editierbares Gegner-Detail für Arena – identisches Layout wie EnemyBadge (ausgeklappt)
 const ArenaEnemyDetail = ({ enemy, onUpdate, onClose }) => {
   const [form, setForm] = React.useState({ ...enemy });
-  
+
   React.useEffect(() => {
     setForm({ ...enemy });
   }, [enemy]);
-  
+
   const setField = (k, v) => setForm((p) => ({ ...p, [k]: v }));
-  
+
   const toggleHassEntschlossenheit = () => {
     setForm((p) => {
       const nextType = p.hassEntschlossenheitType === 'Hass' ? 'Entschlossenheit' : 'Hass';
       return { ...p, hassEntschlossenheitType: nextType };
     });
   };
-  
+
   const handleBlur = () => {
-    // Auto-save beim Verlassen eines Feldes
     if (JSON.stringify(form) !== JSON.stringify(enemy)) {
       onUpdate(form);
     }
   };
-  
-  const StatEdit = ({ label, value, fieldKey, onLabelClick }) => (
+
+  // Rauten-Kachel mit editierbarem Input (identisch zu StatInput in EnemyBadge)
+  const StatInput = ({ label, fieldKey, onLabelClick }) => (
     <div className="flex flex-col items-center text-[10px] gap-1">
-      <button 
-        type="button" 
-        onClick={onLabelClick} 
-        className="text-amber-800 font-semibold uppercase tracking-wide hover:underline"
-      >
+      <button type="button" onClick={onLabelClick} className="text-amber-800 font-semibold uppercase tracking-wide hover:underline">
         {label}
       </button>
-      <input
-        type="text"
-        value={value}
-        onChange={(e) => setField(fieldKey, e.target.value)}
-        onBlur={handleBlur}
-        className="w-12 h-8 rounded border border-amber-400 bg-amber-50 text-center text-[11px] font-bold text-amber-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
-      />
+      <div className="relative" style={{ width: 36, height: 36 }}>
+        <div className="absolute inset-0 rotate-45 border-2 border-amber-700 bg-amber-100 rounded-sm pointer-events-none" />
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+          <input
+            type="text"
+            value={form[fieldKey] || ''}
+            onChange={(e) => setField(fieldKey, e.target.value)}
+            onBlur={handleBlur}
+            className="w-10 text-center bg-transparent outline-none text-amber-900 font-extrabold text-[14px] leading-none"
+          />
+        </div>
+      </div>
     </div>
   );
-  
+
+  // Kleine Raute für Attributsstufe (identisch zu AttribDiamond in EnemyBadge)
+  const AttribDiamond = () => (
+    <div className="ml-2" title="Attributsstufe">
+      <div className="relative" style={{ width: 30, height: 30 }}>
+        <div className="absolute inset-0 rotate-45 border-2 border-amber-700 bg-amber-100 rounded-sm pointer-events-none" />
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center">
+          <input
+            type="text"
+            value={form.attributsstufe || ''}
+            onChange={(e) => setField('attributsstufe', e.target.value)}
+            onBlur={handleBlur}
+            className="w-8 text-center bg-transparent outline-none text-amber-900 font-extrabold text-[12px] leading-none"
+            style={{ textAlign: 'center' }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="bg-gradient-to-b from-amber-50 to-yellow-50 border-2 border-amber-400 rounded-lg p-3 relative">
+    <div className="p-2 rounded-lg border-2 border-amber-400 bg-gradient-to-br from-amber-50/95 to-amber-100/90 shadow relative">
       {/* Close Button */}
       <button
         onClick={onClose}
-        className="absolute top-2 right-2 text-gray-500 hover:text-gray-700 font-bold text-xl"
+        className="absolute top-2 right-2 text-gray-500 hover:text-gray-700 font-bold text-xl z-10"
         title="Schließen"
       >
         ×
       </button>
-      
-      {/* Header */}
-      <div className="mb-3">
-        <input
-          type="text"
-          value={form.name || ''}
-          onChange={(e) => setField('name', e.target.value)}
-          onBlur={handleBlur}
-          className="text-lg font-bold text-amber-900 w-full bg-transparent border-b-2 border-amber-300 focus:border-amber-500 outline-none mb-1"
-          placeholder="Name"
-        />
-        <input
-          type="text"
-          value={form.klassifizierung || ''}
-          onChange={(e) => setField('klassifizierung', e.target.value)}
-          onBlur={handleBlur}
-          className="text-sm text-amber-700 w-full bg-transparent border-b border-amber-200 focus:border-amber-400 outline-none"
-          placeholder="Klassifizierung"
-        />
+
+      {/* Header: Name + [Klassifizierung] + Attributsstufe-Raute (inline) */}
+      <div className="flex items-start justify-between mb-2 pr-6">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline gap-1 flex-wrap">
+            <input
+              type="text"
+              value={form.name || ''}
+              onChange={(e) => setField('name', e.target.value)}
+              onBlur={handleBlur}
+              className="text-sm font-extrabold text-amber-900 bg-transparent outline-none border-b border-amber-300 focus:border-amber-500"
+              style={{ maxWidth: '50%' }}
+              placeholder="Name"
+            />
+            <input
+              type="text"
+              value={form.klassifizierung || ''}
+              onChange={(e) => setField('klassifizierung', e.target.value)}
+              onBlur={handleBlur}
+              placeholder="[Klassifizierung]"
+              className="text-xs text-amber-600 bg-transparent outline-none border-b border-amber-200 focus:border-amber-400"
+              style={{ width: '130px' }}
+            />
+            <div className="transform translate-y-[4px]">
+              <AttribDiamond />
+            </div>
+          </div>
+          {/* Eigenschaften unter dem Namen */}
+          <input
+            type="text"
+            value={form.eigenschaften || ''}
+            onChange={(e) => setField('eigenschaften', e.target.value)}
+            onBlur={handleBlur}
+            className="mt-0.5 w-full text-[11px] text-amber-700 bg-transparent outline-none border-b border-amber-200 focus:border-amber-400"
+            placeholder="Eigenschaften"
+          />
+        </div>
       </div>
-      
-      {/* Stats Grid */}
-      <div className="grid grid-cols-6 gap-2 mb-3 bg-white/50 p-2 rounded border border-amber-300">
-        <StatEdit label="Eigenschaften" value={form.eigenschaften || ''} fieldKey="eigenschaften" />
-        <StatEdit label="Attributsstufe" value={form.attributsstufe || ''} fieldKey="attributsstufe" />
-        <StatEdit label="Ausdauer" value={form.ausdauer || ''} fieldKey="ausdauer" />
-        <StatEdit label="Macht" value={form.macht || ''} fieldKey="macht" />
-        <StatEdit 
-          label={form.hassEntschlossenheitType || 'Entschlossenheit'} 
-          value={form.hassEntschlossenheit || ''} 
+
+      {/* Stats-Reihe: 5 Rauten – Ausdauer | Macht | Entschl./Hass | Parade | Rüstung */}
+      <div className="grid grid-cols-5 gap-3 mb-2 justify-items-center">
+        <StatInput label="Ausdauer" fieldKey="ausdauer" />
+        <StatInput label="Macht" fieldKey="macht" />
+        <StatInput
+          label={form.hassEntschlossenheitType === 'Hass' ? 'Hass' : 'Entschlossenheit'}
           fieldKey="hassEntschlossenheit"
           onLabelClick={toggleHassEntschlossenheit}
         />
-        <StatEdit label="Parade" value={form.parade || ''} fieldKey="parade" />
+        <StatInput label="Parade" fieldKey="parade" />
+        <StatInput label="Rüstung" fieldKey="ruestung" />
       </div>
-      
-      {/* Rüstung */}
-      <div className="mb-2">
-        <div className="text-[10px] text-amber-800 font-semibold uppercase mb-1">Rüstung</div>
-        <input
-          type="text"
-          value={form.ruestung || ''}
-          onChange={(e) => setField('ruestung', e.target.value)}
-          onBlur={handleBlur}
-          className="w-full px-2 py-1 text-xs bg-amber-50 border border-amber-300 rounded focus:ring-2 focus:ring-amber-500 outline-none"
-          placeholder="Rüstung..."
-        />
-      </div>
-      
+
       {/* Kampffähigkeiten */}
       <div className="mb-2">
-        <div className="text-[10px] text-amber-800 font-semibold uppercase mb-1">Kampffähigkeiten</div>
+        <div className="text-amber-800 font-semibold text-xs mb-1">Kampffähigkeiten</div>
         <textarea
           value={form.kampffaehigkeiten || ''}
           onChange={(e) => setField('kampffaehigkeiten', e.target.value)}
           onBlur={handleBlur}
-          className="w-full px-2 py-1 text-xs bg-amber-50 border border-amber-300 rounded resize-none focus:ring-2 focus:ring-amber-500 outline-none"
-          rows={2}
-          placeholder="Kampffähigkeiten..."
+          className="w-full h-20 p-2 text-sm border border-amber-200 rounded bg-white resize-none outline-none focus:ring-1 focus:ring-amber-400"
+          placeholder="z. B. Kurzschwert 3 (3/16), Bogen 2 (3/14, Durchstoßen)"
         />
       </div>
-      
+
+      <div className="h-px w-full bg-amber-300 my-2" />
+
       {/* Grausame Fähigkeiten */}
-      <div className="mb-2">
-        <div className="text-[10px] text-amber-800 font-semibold uppercase mb-1">Grausame Fähigkeiten</div>
+      <div>
+        <div className="text-amber-800 font-semibold text-xs mb-1">Grausame Fähigkeiten</div>
         <textarea
           value={form.grausameFaehigkeiten || ''}
           onChange={(e) => setField('grausameFaehigkeiten', e.target.value)}
           onBlur={handleBlur}
-          className="w-full px-2 py-1 text-xs bg-amber-50 border border-amber-300 rounded resize-none focus:ring-2 focus:ring-amber-500 outline-none"
-          rows={2}
-          placeholder="Grausame Fähigkeiten..."
+          className="w-full h-20 p-2 text-sm border border-amber-200 rounded bg-white resize-none outline-none focus:ring-1 focus:ring-amber-400"
+          placeholder="Freitext"
         />
       </div>
-      
+
       <div className="text-[9px] text-amber-600 italic mt-2">
         Änderungen wirken sich nur auf diesen Kampf aus, nicht auf die Bibliotheks-Vorlage.
       </div>
