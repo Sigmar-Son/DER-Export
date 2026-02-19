@@ -752,11 +752,11 @@ const Arena = ({ sessionData, onTabSave }) => {
                 </div>
                 {/* Table Header */}
                 <div className="grid grid-cols-5 gap-2 mb-2 font-bold text-amber-900 text-center border-b border-amber-300/70 pb-2 text-sm">
-                  <div className="flex flex-col items-center gap-0.5"><span className="text-[9px] text-amber-400/60 tracking-widest select-none">ᚠ</span>Fernkampf</div>
-                  <div className="flex flex-col items-center gap-0.5"><span className="text-[9px] text-amber-400/60 tracking-widest select-none">ᛞ</span>Defensiv</div>
-                  <div className="flex flex-col items-center gap-0.5"><span className="text-[9px] text-amber-400/60 tracking-widest select-none">ᛒ</span>Bereitschaft</div>
-                  <div className="flex flex-col items-center gap-0.5"><span className="text-[9px] text-amber-400/60 tracking-widest select-none">ᛟ</span>Offensiv</div>
-                  <div className="flex flex-col items-center gap-0.5"><span className="text-[9px] text-amber-400/60 tracking-widest select-none">ᚷ</span>Gegner</div>
+                  <div>Fernkampf</div>
+                  <div>Defensiv</div>
+                  <div>Bereitschaft</div>
+                  <div>Offensiv</div>
+                  <div>Gegner</div>
                 </div>
                 
                 {/* Table Rows - Dynamisch basierend auf arenaEnemies */}
