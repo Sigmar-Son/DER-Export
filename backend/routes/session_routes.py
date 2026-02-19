@@ -648,10 +648,19 @@ async def update_active_enemy(session_id: str, enemy_id: str, payload: Dict[str,
     """Aktualisiert einen aktiven Arena-Gegner (inline edits)"""
     now = datetime.now(timezone.utc)
     update = {
+        'name': payload.get('name', ''),
+        'klassifizierung': payload.get('klassifizierung', ''),
+        'eigenschaften': payload.get('eigenschaften', ''),
+        'attributsstufe': payload.get('attributsstufe', ''),
         'displayName': payload.get('displayName', ''),
         'ausdauer': payload.get('ausdauer', ''),
+        'macht': payload.get('macht', ''),
         'hassEntschlossenheit': payload.get('hassEntschlossenheit', ''),
+        'hassEntschlossenheitType': payload.get('hassEntschlossenheitType', 'Entschlossenheit'),
+        'parade': payload.get('parade', ''),
+        'ruestung': payload.get('ruestung', ''),
         'kampffaehigkeiten': payload.get('kampffaehigkeiten', ''),
+        'grausameFaehigkeiten': payload.get('grausameFaehigkeiten', ''),
         'updatedAt': now,
     }
     await db.arena_active_enemies.update_one({'sessionId': session_id, 'id': enemy_id}, {'$set': update})
