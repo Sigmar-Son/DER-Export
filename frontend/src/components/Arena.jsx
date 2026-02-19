@@ -745,14 +745,18 @@ const Arena = ({ sessionData, onTabSave }) => {
                 </div>
               ) : (
               <>
-              <div className="bg-white rounded-lg border-2 border-amber-300 p-4">
+              <div className="bg-white/80 rounded-lg border border-amber-300/70 p-4 shadow-inner">
+                {/* Elvischer Trennstrich über dem Header */}
+                <div className="flex items-center justify-center gap-1 mb-3 text-amber-400/60 text-[10px] tracking-[0.3em] select-none">
+                  <span>◈</span><span className="flex-1 border-t border-amber-200" /><span>✦</span><span className="flex-1 border-t border-amber-200" /><span>◈</span>
+                </div>
                 {/* Table Header */}
-                <div className="grid grid-cols-5 gap-2 mb-2 font-bold text-amber-900 text-center border-b-2 border-amber-400 pb-2">
-                  <div>Fernkampf</div>
-                  <div>Defensiv</div>
-                  <div>Bereitschaft</div>
-                  <div>Offensiv</div>
-                  <div>Gegner</div>
+                <div className="grid grid-cols-5 gap-2 mb-2 font-bold text-amber-900 text-center border-b border-amber-300/70 pb-2 text-sm">
+                  <div className="flex flex-col items-center gap-0.5"><span className="text-[9px] text-amber-400/60 tracking-widest select-none">ᚠ</span>Fernkampf</div>
+                  <div className="flex flex-col items-center gap-0.5"><span className="text-[9px] text-amber-400/60 tracking-widest select-none">ᛞ</span>Defensiv</div>
+                  <div className="flex flex-col items-center gap-0.5"><span className="text-[9px] text-amber-400/60 tracking-widest select-none">ᛒ</span>Bereitschaft</div>
+                  <div className="flex flex-col items-center gap-0.5"><span className="text-[9px] text-amber-400/60 tracking-widest select-none">ᛟ</span>Offensiv</div>
+                  <div className="flex flex-col items-center gap-0.5"><span className="text-[9px] text-amber-400/60 tracking-widest select-none">ᚷ</span>Gegner</div>
                 </div>
                 
                 {/* Table Rows - Dynamisch basierend auf arenaEnemies */}
