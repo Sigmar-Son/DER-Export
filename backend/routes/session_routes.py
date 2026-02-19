@@ -580,13 +580,24 @@ async def start_combat(session_id: str, db: AsyncIOMotorDatabase = Depends(get_d
 
 @router.post("/{session_id}/arena/combat/end")
 async def end_combat(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Beendet den Kampf (verbirgt Arena für Spieler)"""
+    """Setzt Arena auf Vorbereitung zurück – leert alle Spieler-Positionen und sendet SSE"""
     now = datetime.now(timezone.utc)
     await db.arena_combat_status.update_one(
         {"sessionId": session_id},
         {"$set": {"sessionId": session_id, "combatActive": False, "updatedAt": now}},
         upsert=True
     )
+    # Positionen leeren → alle Spieler werden gekickt
+    await db.arena_combat_positions.update_one(
+        {"sessionId": session_id},
+        {"$set": {"positions": {}, "updatedAt": now}},
+        upsert=True
+    )
+    # SSE: alle Clients über Reset informieren
+    await sse_service.broadcast_to_session(session_id, {
+        "type": "arena_combat_reset",
+        "sessionId": session_id,
+    })
     return {"sessionId": session_id, "combatActive": False, "updatedAt": now.isoformat()}
 
 @router.post("/{session_id}/arena/combat/close")
