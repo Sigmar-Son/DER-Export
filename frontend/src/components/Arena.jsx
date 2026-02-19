@@ -716,26 +716,15 @@ const Arena = ({ sessionData, onTabSave }) => {
                       <span className="text-xl">👁️</span> {selectedEnemy ? 'Gegner-Detail' : selectedPlayer ? 'Spieler-Spezialeffekt' : 'Detail-Ansicht'}
                     </h3>
                     {selectedEnemy ? (
-                      // Gegner-Detail anzeigen
-                      <div className="bg-white/70 rounded-lg p-3 border-2 border-blue-300">
-                        <h4 className="font-bold text-blue-900 mb-2">{selectedEnemy.name}</h4>
-                        {selectedEnemy.klassifizierung && (
-                          <p className="text-sm text-gray-600 mb-2">Klassifizierung: <span className="font-semibold">{selectedEnemy.klassifizierung}</span></p>
-                        )}
-                        <div className="space-y-2 text-xs">
-                          {selectedEnemy.eigenschaften && <p><strong>Eigenschaften:</strong> {selectedEnemy.eigenschaften}</p>}
-                          {selectedEnemy.attributsstufe && <p><strong>Attributsstufe:</strong> {selectedEnemy.attributsstufe}</p>}
-                          {selectedEnemy.ausdauer && <p><strong>Ausdauer:</strong> {selectedEnemy.ausdauer}</p>}
-                          {selectedEnemy.macht && <p><strong>Macht:</strong> {selectedEnemy.macht}</p>}
-                          {selectedEnemy.hassEntschlossenheit && (
-                            <p><strong>{selectedEnemy.hassEntschlossenheitType || 'Entschlossenheit'}:</strong> {selectedEnemy.hassEntschlossenheit}</p>
-                          )}
-                          {selectedEnemy.parade && <p><strong>Parade:</strong> {selectedEnemy.parade}</p>}
-                          {selectedEnemy.ruestung && <p><strong>Rüstung:</strong> {selectedEnemy.ruestung}</p>}
-                          {selectedEnemy.kampffaehigkeiten && <p><strong>Kampffähigkeiten:</strong> {selectedEnemy.kampffaehigkeiten}</p>}
-                          {selectedEnemy.grausameFaehigkeiten && <p><strong>Grausame Fähigkeiten:</strong> {selectedEnemy.grausameFaehigkeiten}</p>}
-                        </div>
-                      </div>
+                      // Gegner-Detail anzeigen (editierbar, EnemyBadge-Layout)
+                      <ArenaEnemyDetail 
+                        enemy={selectedEnemy} 
+                        onUpdate={(updatedEnemy) => {
+                          updateArenaEnemy(updatedEnemy);
+                          setSelectedEnemy(updatedEnemy);
+                        }}
+                        onClose={() => setSelectedEnemy(null)}
+                      />
                     ) : selectedPlayer ? (
                       // Spieler-Spezialeffekt anzeigen (selbe Logik wie rechts)
                       (() => {
