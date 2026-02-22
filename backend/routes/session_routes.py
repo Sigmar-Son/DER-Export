@@ -191,6 +191,7 @@ async def export_session(session_id: str, db: AsyncIOMotorDatabase = Depends(get
         "arenaCombatStatus": await _serialize_doc(arena_status) if arena_status else None,
         "wikiTopics": [await _serialize_doc(x) for x in wiki_topics],
         "wikiArticles": [await _serialize_doc(x) for x in wiki_articles],
+        "wikiDocuments": serialized_wiki_docs,
     }
 
     filename = f"session-{session_id}-backup-{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}.json"
