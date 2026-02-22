@@ -444,20 +444,19 @@ const Wiki = ({ sessionData }) => {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col h-full">
+      <div className="flex-1 min-w-0 overflow-auto">
         {selectedTopic?.isRulebook ? (
-          // Image Gallery Viewer
-          <Card className="bg-black border-zinc-800 shadow-lg h-full flex flex-col overflow-hidden">
-            <CardHeader className="py-2 px-4 border-b border-zinc-800 bg-zinc-900 shrink-0 flex flex-row justify-between items-center">
-              <CardTitle className="text-zinc-100 text-lg flex items-center gap-2">
+          // Image Gallery Viewer — fixed A4 box, scrollable
+          <div className="flex flex-col items-center">
+            {/* Sticky Navigation Header */}
+            <div className="sticky top-0 z-10 w-full max-w-[240mm] bg-zinc-900 border border-zinc-800 rounded-t-lg py-2 px-4 flex justify-between items-center">
+              <div className="text-zinc-100 text-lg flex items-center gap-2 font-semibold">
                 <BookOpen className="w-5 h-5 text-amber-500" />
                 {selectedTopic.title}
                 <span className="text-xs text-zinc-500 ml-2 font-normal">
                     (Seite {currentImageIndex + 1} von {selectedTopic.pages?.length || 0})
                 </span>
-              </CardTitle>
-              
-              {/* Navigation Controls */}
+              </div>
               <div className="flex gap-2">
                   <Button 
                     variant="outline" 
@@ -465,6 +464,7 @@ const Wiki = ({ sessionData }) => {
                     onClick={() => setCurrentImageIndex(prev => Math.max(0, prev - 1))}
                     disabled={currentImageIndex === 0}
                     className="text-zinc-300 border-zinc-700 hover:bg-zinc-800"
+                    data-testid="rulebook-prev-btn"
                   >
                       <ChevronLeft className="w-4 h-4 mr-1" /> Zurück
                   </Button>
@@ -474,29 +474,36 @@ const Wiki = ({ sessionData }) => {
                     onClick={() => setCurrentImageIndex(prev => Math.min((selectedTopic.pages?.length || 1) - 1, prev + 1))}
                     disabled={currentImageIndex >= (selectedTopic.pages?.length || 1) - 1}
                     className="text-zinc-300 border-zinc-700 hover:bg-zinc-800"
+                    data-testid="rulebook-next-btn"
                   >
                       Weiter <ChevronRight className="w-4 h-4 ml-1" />
                   </Button>
               </div>
-            </CardHeader>
-            <CardContent className="flex-1 p-0 relative h-full bg-zinc-900 overflow-auto flex justify-center">
-                {selectedTopic.pages && selectedTopic.pages.length > 0 ? (
-                    <div className="py-8">
-                        <img 
-                            src={`${process.env.REACT_APP_BACKEND_URL}/api/wiki/images/${selectedTopic.pages[currentImageIndex]?.file_path}`} 
-                            alt={`Seite ${currentImageIndex + 1}`}
-                            className="shadow-2xl bg-white"
-                            style={{ width: '210mm', minHeight: '297mm', objectFit: 'contain' }}
-                        />
-                    </div>
-                ) : (
-                    <div className="text-zinc-500 flex flex-col items-center justify-center h-full">
-                        <ImageIcon className="w-12 h-12 mb-2 opacity-20" />
-                        <p>Keine Bilder in diesem Regelwerk.</p>
-                    </div>
-                )}
-            </CardContent>
-          </Card>
+            </div>
+            {/* A4-sized Content Box */}
+            {selectedTopic.pages && selectedTopic.pages.length > 0 ? (
+                <div
+                  className="bg-white shadow-2xl border-x border-b border-zinc-800 rounded-b-lg"
+                  style={{ width: '210mm' }}
+                  data-testid="rulebook-a4-box"
+                >
+                    <img 
+                        src={`${process.env.REACT_APP_BACKEND_URL}/api/wiki/images/${selectedTopic.pages[currentImageIndex]?.file_path}`} 
+                        alt={`Seite ${currentImageIndex + 1}`}
+                        className="block w-full"
+                        style={{ minHeight: '297mm', objectFit: 'contain' }}
+                        data-testid="rulebook-page-image"
+                    />
+                </div>
+            ) : (
+                <div className="text-zinc-500 flex flex-col items-center justify-center py-24" style={{ width: '210mm' }}>
+                    <ImageIcon className="w-12 h-12 mb-2 opacity-20" />
+                    <p>Keine Bilder in diesem Regelwerk.</p>
+                </div>
+            )}
+            {/* Bottom spacer */}
+            <div className="h-8 shrink-0" />
+          </div>
         ) : selectedTopic ? (
           // Topic & Articles View
           <div className="flex h-full gap-4">
