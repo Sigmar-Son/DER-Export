@@ -1,118 +1,19 @@
-from fastapi import APIRouter, HTTPException, Depends, Request
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi import APIRouter, HTTPException, Depends, Request, UploadFile, File, Form
+from fastapi.responses import FileResponse
 from pathlib import Path
 from typing import List, Dict, Any
 from motor.motor_asyncio import AsyncIOMotorDatabase
-from models.wiki import WikiDocument, WikiDocumentResponse, WikiTopic, WikiArticle
+from models.wiki import WikiDocument, WikiDocumentResponse, WikiTopic, WikiArticle, WikiPage
 from datetime import datetime, timezone
-import httpx
 import uuid
 import os
-import fitz  # PyMuPDF
-import io
+import shutil
 
 router = APIRouter(prefix="/wiki", tags=["wiki"])
 
-# Upload directory for wiki documents
-WIKI_UPLOAD_DIR = Path("/app/backend/uploads/wiki")
-WIKI_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-
-def compress_pdf(input_path: Path, output_path: Path, quality: int = 50) -> bool:
-    """Compress PDF using PyMuPDF with quality reduction"""
-    try:
-        doc = fitz.open(input_path)
-        
-        # Create new PDF with compression
-        new_doc = fitz.open()
-        
-        for page_num in range(len(doc)):
-            page = doc.load_page(page_num)
-            
-            # Render page as image with reduced DPI for compression
-            pix = page.get_pixmap(matrix=fitz.Matrix(0.8, 0.8))  # 80% scale = smaller file
-            
-            # Convert to PDF page
-            img_pdf = fitz.open("pdf", pix.pdf_tobytes())
-            new_doc.insert_pdf(img_pdf)
-            img_pdf.close()
-        
-        # Save compressed PDF
-        new_doc.save(output_path, deflate=True, clean=True)
-        new_doc.close()
-        doc.close()
-        
-        return True
-        
-    except Exception as e:
-        print(f"PDF compression failed: {e}")
-        return False
-
-def create_range_response(file_path: Path, range_header: str = None):
-    """Create streaming response with range support for large files"""
-    file_size = file_path.stat().st_size
-    
-    if range_header:
-        # Parse range header (e.g., "bytes=0-1023")
-        try:
-            range_match = range_header.replace('bytes=', '').split('-')
-            start = int(range_match[0]) if range_match[0] else 0
-            end = int(range_match[1]) if range_match[1] else file_size - 1
-            
-            if start >= file_size:
-                start = file_size - 1
-            if end >= file_size:
-                end = file_size - 1
-                
-            content_length = end - start + 1
-            
-            def range_generator():
-                with open(file_path, 'rb') as f:
-                    f.seek(start)
-                    remaining = content_length
-                    chunk_size = 64 * 1024  # 64KB chunks
-                    
-                    while remaining > 0:
-                        chunk_size = min(chunk_size, remaining)
-                        chunk = f.read(chunk_size)
-                        if not chunk:
-                            break
-                        remaining -= len(chunk)
-                        yield chunk
-            
-            headers = {
-                'Content-Range': f'bytes {start}-{end}/{file_size}',
-                'Accept-Ranges': 'bytes',
-                'Content-Length': str(content_length),
-                'Content-Type': 'application/pdf'
-            }
-            
-            return StreamingResponse(
-                range_generator(),
-                status_code=206,
-                headers=headers
-            )
-            
-        except (ValueError, IndexError):
-            pass  # Fall back to full file response
-    
-    # Full file response with chunked streaming
-    def file_generator():
-        with open(file_path, 'rb') as f:
-            chunk_size = 64 * 1024  # 64KB chunks
-            while True:
-                chunk = f.read(chunk_size)
-                if not chunk:
-                    break
-                yield chunk
-    
-    headers = {
-        'Content-Length': str(file_size),
-        'Accept-Ranges': 'bytes',
-        'Content-Type': 'application/pdf',
-        'Cache-Control': 'public, max-age=3600'
-    }
-    
-    return StreamingResponse(file_generator(), headers=headers)
+# Upload directory for wiki images
+WIKI_IMAGES_DIR = Path("/app/backend/uploads/wiki/images")
+WIKI_IMAGES_DIR.mkdir(parents=True, exist_ok=True)
 
 async def get_database():
     """Get database connection"""
@@ -125,151 +26,87 @@ async def test_wiki_routes():
     return {"message": "Wiki routes are working"}
 
 # =============================
-# PDF Documents (Existing)
+# Image Galleries (Rulebooks)
 # =============================
 
-@router.post("/upload-by-url")
-async def upload_document_by_url(
-    title: str,
-    url: str,
-    compress: bool = True,
+@router.post("/rulebooks")
+async def create_rulebook(
+    title: str = Form(...),
+    files: List[UploadFile] = File(...),
     db: AsyncIOMotorDatabase = Depends(get_database)
 ):
-    """Upload a PDF document from URL with optional compression"""
+    """Upload multiple images to create a rulebook"""
+    
+    doc_id = str(uuid.uuid4())
+    pages = []
     
     try:
-        # Download PDF from URL
-        async with httpx.AsyncClient() as client:
-            response = await client.get(url)
-            if response.status_code != 200:
-                raise HTTPException(status_code=400, detail="Fehler beim Herunterladen der PDF")
-            
+        for idx, file in enumerate(files):
             # Validate content type
-            content_type = response.headers.get('content-type', '').lower()
-            if 'pdf' not in content_type:
-                raise HTTPException(status_code=400, detail="Nur PDF-Dateien sind erlaubt")
-        
-        # Generate unique ID and filename
-        doc_id = str(uuid.uuid4())
-        original_filename = f"{doc_id}_original.pdf"
-        compressed_filename = f"{doc_id}.pdf"
-        
-        original_path = WIKI_UPLOAD_DIR / original_filename
-        final_path = WIKI_UPLOAD_DIR / compressed_filename
-        
-        # Save original PDF file
-        with open(original_path, 'wb') as f:
-            f.write(response.content)
-        
-        original_size = len(response.content)
-        final_size = original_size
-        compression_ratio = 0
-        
-        # Compress PDF if requested and file is large
-        if compress and original_size > 5 * 1024 * 1024:  # Compress if > 5MB
-            print(f"Compressing PDF: {original_size / (1024*1024):.2f}MB -> ", end="")
+            if not file.content_type.startswith("image/"):
+                continue # Skip non-images
+                
+            # Generate filename
+            file_ext = file.filename.split(".")[-1]
+            page_id = str(uuid.uuid4())
+            filename = f"{doc_id}_{page_id}.{file_ext}"
+            file_path = WIKI_IMAGES_DIR / filename
             
-            if compress_pdf(original_path, final_path):
-                compressed_size = final_path.stat().st_size
-                compression_ratio = ((original_size - compressed_size) / original_size) * 100
-                final_size = compressed_size
+            # Save file
+            with open(file_path, "wb") as buffer:
+                shutil.copyfileobj(file.file, buffer)
                 
-                print(f"{compressed_size / (1024*1024):.2f}MB ({compression_ratio:.1f}% reduction)")
-                
-                # Remove original file if compression successful
-                original_path.unlink()
-            else:
-                print("failed, using original")
-                # Use original file if compression failed
-                original_path.rename(final_path)
-        else:
-            # Use original file without compression
-            original_path.rename(final_path)
-        
-        # Create document record
+            pages.append(WikiPage(
+                id=page_id,
+                file_path=str(filename), # Store only filename relative to image dir
+                order=idx
+            ))
+            
+        if not pages:
+            raise HTTPException(status_code=400, detail="Keine gültigen Bilder hochgeladen")
+            
         document_data = {
             'id': doc_id,
             'title': title,
-            'file_path': str(final_path),
-            'file_type': 'pdf',
-            'original_size': original_size,
-            'compressed_size': final_size,
-            'compression_ratio': compression_ratio,
+            'pages': [p.dict() for p in pages],
+            'file_type': 'image_gallery',
             'created_at': datetime.now(timezone.utc)
         }
         
         await db.wiki_documents.insert_one(document_data)
         
-        size_info = f" (komprimiert von {original_size/(1024*1024):.1f}MB auf {final_size/(1024*1024):.1f}MB)" if compression_ratio > 0 else f" ({final_size/(1024*1024):.1f}MB)"
-        
-        return {
-            "message": f"PDF '{title}' erfolgreich hochgeladen{size_info}", 
-            "id": doc_id,
-            "original_size_mb": round(original_size / (1024*1024), 2),
-            "final_size_mb": round(final_size / (1024*1024), 2),
-            "compression_ratio": round(compression_ratio, 1)
-        }
+        # Return response compatible model
+        document_data.pop('_id', None)
+        return WikiDocumentResponse(**document_data)
         
     except Exception as e:
-        # Clean up files if database operation failed
-        for file_path in [original_path, final_path]:
-            if 'file_path' in locals() and file_path.exists():
-                file_path.unlink()
-        raise HTTPException(status_code=500, detail=f"Fehler beim Speichern: {str(e)}")
+        print(f"Upload error: {e}")
+        raise HTTPException(status_code=500, detail=f"Fehler beim Upload: {str(e)}")
 
 @router.get("/documents", response_model=List[WikiDocumentResponse])
 async def get_documents(db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Get all wiki documents"""
-    
+    """Get all rulebooks"""
     documents = await db.wiki_documents.find({}).sort("title", 1).to_list(length=None)
-    
-    # Remove MongoDB _id field and format response
     response_docs = []
     for doc in documents:
         doc.pop('_id', None)
+        # Ensure compatibility with old PDF docs if any exist (though user asked to delete them)
+        if 'pages' not in doc: 
+            doc['pages'] = []
         response_docs.append(WikiDocumentResponse(**doc))
-    
     return response_docs
 
-@router.get("/documents/{doc_id}/file")
-async def get_document_file(doc_id: str, request: Request, db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Serve PDF file with range support for efficient streaming"""
-    
-    document = await db.wiki_documents.find_one({'id': doc_id})
-    if not document:
-        raise HTTPException(status_code=404, detail="Dokument nicht gefunden")
-    
-    file_path = Path(document['file_path'])
+@router.get("/images/{filename}")
+async def get_wiki_image(filename: str):
+    """Serve a wiki image"""
+    file_path = WIKI_IMAGES_DIR / filename
     if not file_path.exists():
-        raise HTTPException(status_code=404, detail="Datei nicht gefunden")
-    
-    # Get range header for partial content support
-    range_header = request.headers.get('range')
-    
-    # Use optimized streaming response
-    return create_range_response(file_path, range_header)
+        raise HTTPException(status_code=404, detail="Bild nicht gefunden")
+    return FileResponse(file_path)
 
-@router.delete("/documents/{doc_id}")
-async def delete_document(doc_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Delete a wiki document"""
-    
-    document = await db.wiki_documents.find_one({'id': doc_id})
-    if not document:
-        raise HTTPException(status_code=404, detail="Dokument nicht gefunden")
-    
-    # Delete file
-    file_path = Path(document['file_path'])
-    if file_path.exists():
-        file_path.unlink()
-    
-    # Delete from database
-    await db.wiki_documents.delete_one({'id': doc_id})
-    
-    return {"message": "Dokument gelöscht", "id": doc_id}
 @router.put("/documents/{doc_id}")
 async def rename_document(doc_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Rename a wiki document"""
-    
+    """Rename a rulebook"""
     title = payload.get("title")
     if not title:
         raise HTTPException(status_code=400, detail="Title is required")
@@ -280,11 +117,35 @@ async def rename_document(doc_id: str, payload: Dict[str, Any], db: AsyncIOMotor
         
     updated = await db.wiki_documents.find_one({"id": doc_id})
     updated.pop('_id', None)
+    if 'pages' not in updated: updated['pages'] = []
     return WikiDocumentResponse(**updated)
 
+@router.delete("/documents/{doc_id}")
+async def delete_document(doc_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Delete a rulebook and its images"""
+    document = await db.wiki_documents.find_one({'id': doc_id})
+    if not document:
+        raise HTTPException(status_code=404, detail="Dokument nicht gefunden")
+    
+    # Delete image files
+    if 'pages' in document:
+        for page in document['pages']:
+            # Handle both dict and object (if pydantic) - coming from mongo it's dict
+            file_name = page.get('file_path') if isinstance(page, dict) else page.file_path
+            if file_name:
+                file_path = WIKI_IMAGES_DIR / file_name
+                if file_path.exists():
+                    try:
+                        file_path.unlink()
+                    except Exception as e:
+                        print(f"Error deleting file {file_path}: {e}")
+
+    # Delete from database
+    await db.wiki_documents.delete_one({'id': doc_id})
+    return {"message": "Regelwerk gelöscht", "id": doc_id}
 
 # =============================
-# Wiki Topics & Articles (New)
+# Wiki Topics & Articles
 # =============================
 
 @router.get("/topics", response_model=List[WikiTopic])
