@@ -531,6 +531,7 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
                 "arenaCombatStatus": 1 if arena_status else 0,
                 "wikiTopics": len(wiki_topics),
                 "wikiArticles": len(wiki_articles),
+                "wikiDocuments": len(wiki_documents),
             }
         }
 
