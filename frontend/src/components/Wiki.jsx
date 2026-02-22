@@ -479,15 +479,18 @@ const Wiki = ({ sessionData }) => {
                   </Button>
               </div>
             </CardHeader>
-            <CardContent className="flex-1 p-0 relative h-full bg-zinc-950 flex items-center justify-center overflow-auto">
+            <CardContent className="flex-1 p-0 relative h-full bg-zinc-900 overflow-auto flex justify-center">
                 {selectedTopic.pages && selectedTopic.pages.length > 0 ? (
-                    <img 
-                        src={`${process.env.REACT_APP_BACKEND_URL}/api/wiki/images/${selectedTopic.pages[currentImageIndex]?.file_path}`} 
-                        alt={`Seite ${currentImageIndex + 1}`}
-                        className="max-w-full max-h-full object-contain"
-                    />
+                    <div className="py-8">
+                        <img 
+                            src={`${process.env.REACT_APP_BACKEND_URL}/api/wiki/images/${selectedTopic.pages[currentImageIndex]?.file_path}`} 
+                            alt={`Seite ${currentImageIndex + 1}`}
+                            className="shadow-2xl bg-white"
+                            style={{ width: '210mm', minHeight: '297mm', objectFit: 'contain' }}
+                        />
+                    </div>
                 ) : (
-                    <div className="text-zinc-500 flex flex-col items-center">
+                    <div className="text-zinc-500 flex flex-col items-center justify-center h-full">
                         <ImageIcon className="w-12 h-12 mb-2 opacity-20" />
                         <p>Keine Bilder in diesem Regelwerk.</p>
                     </div>
