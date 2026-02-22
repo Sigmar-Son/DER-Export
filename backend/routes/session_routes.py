@@ -479,7 +479,6 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
         for topic in wiki_topics:
             topic_id = topic.get("id")
             if topic_id:
-                # Upsert global topic
                 topic["createdAt"] = _parse_datetime(topic.get("createdAt")) or now
                 topic.pop("_id", None)
                 await db.wiki_topics.update_one({"id": topic_id}, {"$set": topic}, upsert=True)
@@ -488,11 +487,34 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
         for article in wiki_articles:
             article_id = article.get("id")
             if article_id:
-                # Upsert global article
                 article["createdAt"] = _parse_datetime(article.get("createdAt")) or now
                 article["updatedAt"] = _parse_datetime(article.get("updatedAt")) or now
                 article.pop("_id", None)
                 await db.wiki_articles.update_one({"id": article_id}, {"$set": article}, upsert=True)
+
+        # Import Wiki Documents (Rulebooks with images)
+        wiki_images_dir = Path("/app/backend/uploads/wiki/images")
+        wiki_images_dir.mkdir(parents=True, exist_ok=True)
+        wiki_documents = payload.get("wikiDocuments", [])
+        for wdoc in wiki_documents:
+            doc_id = wdoc.get("id")
+            if not doc_id:
+                continue
+            # Restore image files from base64
+            clean_pages = []
+            for page in wdoc.get("pages", []):
+                img_data = page.pop("image_data", None)
+                fp = page.get("file_path", "")
+                if img_data and fp:
+                    try:
+                        (wiki_images_dir / fp).write_bytes(base64.b64decode(img_data))
+                    except Exception as e:
+                        logger.warning(f"Failed to restore image {fp}: {e}")
+                clean_pages.append(page)
+            wdoc["pages"] = clean_pages
+            wdoc["createdAt"] = _parse_datetime(wdoc.get("createdAt")) or now
+            wdoc.pop("_id", None)
+            await db.wiki_documents.update_one({"id": doc_id}, {"$set": wdoc}, upsert=True)
 
         await db.session_imports.update_one({"sessionId": session_id, "batchId": batch_id}, {"$set": {"status": "completed", "finishedAt": datetime.now(timezone.utc)}})
 
