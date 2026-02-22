@@ -444,7 +444,7 @@ const Wiki = ({ sessionData }) => {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 overflow-auto">
+      <div className="flex-1 min-w-0 h-full overflow-auto">
         {selectedTopic?.isRulebook ? (
           // Image Gallery Viewer — fixed A4 box, scrollable
           <div className="flex flex-col items-center">
