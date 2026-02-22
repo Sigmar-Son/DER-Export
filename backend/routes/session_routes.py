@@ -154,6 +154,26 @@ async def export_session(session_id: str, db: AsyncIOMotorDatabase = Depends(get
     # Include Global Wiki Content in Export
     wiki_topics = await db.wiki_topics.find({}).to_list(length=None)
     wiki_articles = await db.wiki_articles.find({}).to_list(length=None)
+    wiki_documents = await db.wiki_documents.find({}).to_list(length=None)
+
+    # Encode wiki images as base64 for portable export
+    wiki_images_dir = Path("/app/backend/uploads/wiki/images")
+    serialized_wiki_docs = []
+    for doc in wiki_documents:
+        sdoc = await _serialize_doc(doc)
+        pages_with_data = []
+        for page in sdoc.get("pages", []):
+            fp = page.get("file_path", "")
+            img_path = wiki_images_dir / fp
+            img_b64 = None
+            if img_path.exists():
+                try:
+                    img_b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
+                except Exception:
+                    pass
+            pages_with_data.append({**page, "image_data": img_b64})
+        sdoc["pages"] = pages_with_data
+        serialized_wiki_docs.append(sdoc)
 
     payload: Dict[str, Any] = {
         "meta": {
