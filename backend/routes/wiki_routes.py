@@ -266,6 +266,22 @@ async def delete_document(doc_id: str, db: AsyncIOMotorDatabase = Depends(get_da
     await db.wiki_documents.delete_one({'id': doc_id})
     
     return {"message": "Dokument gelöscht", "id": doc_id}
+@router.put("/documents/{doc_id}")
+async def rename_document(doc_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Rename a wiki document"""
+    
+    title = payload.get("title")
+    if not title:
+        raise HTTPException(status_code=400, detail="Title is required")
+        
+    res = await db.wiki_documents.update_one({"id": doc_id}, {"$set": {"title": title}})
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Document not found")
+        
+    updated = await db.wiki_documents.find_one({"id": doc_id})
+    updated.pop('_id', None)
+    return WikiDocumentResponse(**updated)
+
 
 # =============================
 # Wiki Topics & Articles (New)
