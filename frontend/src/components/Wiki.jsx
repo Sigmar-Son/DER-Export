@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
-import { BookOpen, Map, FileText, Loader2, ChevronRight, Plus, Edit, Trash2, Save, X, Pencil } from 'lucide-react';
+import { BookOpen, Map, FileText, Loader2, ChevronRight, Plus, Edit, Trash2, Save, X, Pencil, Image as ImageIcon, ChevronLeft } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
 
 const Wiki = ({ sessionData }) => {
@@ -12,10 +12,12 @@ const Wiki = ({ sessionData }) => {
   const [selectedTopic, setSelectedTopic] = useState(null);
   const [articles, setArticles] = useState([]);
   const [selectedArticle, setSelectedArticle] = useState(null);
-  const [pdfDoc, setPdfDoc] = useState(null);
+  
+  // Image Gallery State
+  const [galleryDoc, setGalleryDoc] = useState(null);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
   
   const [loading, setLoading] = useState(true);
-  const [pdfLoading, setPdfLoading] = useState(false);
   
   // Edit States
   const [isEditing, setIsEditing] = useState(false);
@@ -26,9 +28,13 @@ const Wiki = ({ sessionData }) => {
   const [newArticleName, setNewArticleName] = useState('');
   const [isCreatingArticle, setIsCreatingArticle] = useState(false);
   
-  // Renaming PDF
-  const [renamingPdfId, setRenamingPdfId] = useState(null);
-  const [pdfRenameTitle, setPdfRenameTitle] = useState('');
+  // Upload & Rename
+  const [renamingDocId, setRenamingDocId] = useState(null);
+  const [docRenameTitle, setDocRenameTitle] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef(null);
+  const [uploadTitle, setUploadTitle] = useState('');
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
 
   const isDM = sessionData?.role === 'dm';
 
@@ -37,25 +43,25 @@ const Wiki = ({ sessionData }) => {
   }, []);
 
   useEffect(() => {
-    if (selectedTopic && !selectedTopic.isPdf) {
+    if (selectedTopic && !selectedTopic.isRulebook) {
       loadArticles(selectedTopic.id);
-      setPdfDoc(null);
+      setGalleryDoc(null);
       setSelectedArticle(null);
-    } else if (selectedTopic && selectedTopic.isPdf) {
-      setPdfDoc(selectedTopic);
+    } else if (selectedTopic && selectedTopic.isRulebook) {
+      setGalleryDoc(selectedTopic);
+      setCurrentImageIndex(0);
       setArticles([]);
       setSelectedArticle(null);
-      setPdfLoading(true);
     }
   }, [selectedTopic]);
 
   const loadInitialData = async () => {
     setLoading(true);
     try {
-      // Load PDF Documents
-      const pdfRes = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/wiki/documents`);
-      const pdfs = await pdfRes.json();
-      setDocuments(pdfs);
+      // Load Rulebooks (formerly PDF Documents, now Image Galleries)
+      const docRes = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/wiki/documents`);
+      const docs = await docRes.json();
+      setDocuments(docs);
 
       // Load Topics
       const topicRes = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/wiki/topics`);
@@ -64,10 +70,10 @@ const Wiki = ({ sessionData }) => {
 
       // Select first item if available and nothing selected
       if (!selectedTopic) {
-        if (pdfs.length > 0) {
-          // Prefer "Reisen" pdf if exists as default
-          const reisen = pdfs.find(d => d.title.toLowerCase().includes('reisen'));
-          setSelectedTopic(reisen ? { ...reisen, isPdf: true } : { ...pdfs[0], isPdf: true });
+        if (docs.length > 0) {
+          // Prefer "Reisen" rulebook if exists as default
+          const reisen = docs.find(d => d.title.toLowerCase().includes('reisen'));
+          setSelectedTopic(reisen ? { ...reisen, isRulebook: true } : { ...docs[0], isRulebook: true });
         } else if (topicList.length > 0) {
           setSelectedTopic(topicList[0]);
         }
@@ -92,6 +98,8 @@ const Wiki = ({ sessionData }) => {
       console.error('Error loading articles:', e);
     }
   };
+
+  // --- Topic Management ---
 
   const handleCreateTopic = async () => {
     if (!newTopicName.trim()) return;
@@ -126,6 +134,8 @@ const Wiki = ({ sessionData }) => {
     }
   };
 
+  // --- Article Management ---
+
   const handleCreateArticle = async () => {
     if (!newArticleName.trim() || !selectedTopic) return;
     try {
@@ -145,7 +155,6 @@ const Wiki = ({ sessionData }) => {
         setSelectedArticle(created);
         setNewArticleName('');
         setIsCreatingArticle(false);
-        // Automatically start editing
         setEditTitle(created.title);
         setEditContent(created.content);
         setIsEditing(true);
@@ -193,13 +202,55 @@ const Wiki = ({ sessionData }) => {
     }
   };
 
-  const handleRenamePdf = async (docId) => {
-    if (!pdfRenameTitle.trim()) return;
+  // --- Rulebook (Image Gallery) Management ---
+
+  const handleUploadRulebook = async () => {
+    if (!uploadTitle.trim() || !fileInputRef.current?.files?.length) {
+        toast({ title: "Fehler", description: "Titel und Bilder erforderlich", variant: "destructive" });
+        return;
+    }
+
+    setIsUploading(true);
+    const formData = new FormData();
+    formData.append('title', uploadTitle);
+    
+    // Append all selected files
+    Array.from(fileInputRef.current.files).forEach(file => {
+        formData.append('files', file);
+    });
+
+    try {
+        const res = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/wiki/rulebooks`, {
+            method: 'POST',
+            body: formData
+        });
+
+        if (res.ok) {
+            const newDoc = await res.json();
+            setDocuments([...documents, newDoc]);
+            setUploadTitle('');
+            if (fileInputRef.current) fileInputRef.current.value = '';
+            setIsUploadModalOpen(false);
+            toast({ title: "Erfolg", description: "Regelwerk hochgeladen" });
+        } else {
+            const err = await res.json();
+            toast({ title: "Fehler", description: err.detail || "Upload fehlgeschlagen", variant: "destructive" });
+        }
+    } catch (e) {
+        console.error(e);
+        toast({ title: "Fehler", description: "Netzwerkfehler", variant: "destructive" });
+    } finally {
+        setIsUploading(false);
+    }
+  };
+
+  const handleRenameDoc = async (docId) => {
+    if (!docRenameTitle.trim()) return;
     try {
       const res = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/wiki/documents/${docId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: pdfRenameTitle })
+        body: JSON.stringify({ title: docRenameTitle })
       });
       if (res.ok) {
         const updated = await res.json();
@@ -207,8 +258,8 @@ const Wiki = ({ sessionData }) => {
         if (selectedTopic?.id === docId) {
           setSelectedTopic({ ...selectedTopic, title: updated.title });
         }
-        setRenamingPdfId(null);
-        toast({ title: "Umbenannt", description: "Dokumenttitel aktualisiert" });
+        setRenamingDocId(null);
+        toast({ title: "Umbenannt", description: "Titel aktualisiert" });
       }
     } catch (e) {
       console.error(e);
@@ -216,14 +267,14 @@ const Wiki = ({ sessionData }) => {
     }
   };
 
-  const handleDeletePdf = async (docId, e) => {
+  const handleDeleteDoc = async (docId, e) => {
     e.stopPropagation();
-    if (!window.confirm("PDF Dokument wirklich löschen?")) return;
+    if (!window.confirm("Regelwerk und alle Bilder wirklich löschen?")) return;
     try {
       await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/wiki/documents/${docId}`, { method: 'DELETE' });
       setDocuments(documents.filter(d => d.id !== docId));
       if (selectedTopic?.id === docId) setSelectedTopic(null);
-      toast({ title: "Gelöscht", description: "Dokument entfernt" });
+      toast({ title: "Gelöscht", description: "Regelwerk entfernt" });
     } catch (e) {
       console.error(e);
     }
@@ -242,7 +293,7 @@ const Wiki = ({ sessionData }) => {
 
   return (
     <div className="w-full h-full flex gap-4 h-[calc(100vh-140px)]">
-      {/* Sidebar - Topics & PDFs */}
+      {/* Sidebar - Topics & Rulebooks */}
       <div className="w-64 flex-shrink-0 flex flex-col gap-4">
         <Card className="bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-200 shadow-lg flex-1 overflow-hidden flex flex-col">
           <CardHeader className="py-3 px-4 bg-amber-100/50 border-b border-amber-200">
@@ -276,13 +327,13 @@ const Wiki = ({ sessionData }) => {
                   <button
                     onClick={() => setSelectedTopic(topic)}
                     className={`w-full text-left px-3 py-2 rounded-md text-sm font-medium transition-colors flex items-center justify-between ${
-                      selectedTopic?.id === topic.id && !selectedTopic?.isPdf
+                      selectedTopic?.id === topic.id && !selectedTopic?.isRulebook
                         ? 'bg-amber-200 text-amber-900 shadow-sm'
                         : 'text-amber-700 hover:bg-amber-100 hover:text-amber-900'
                     }`}
                   >
                     <span className="truncate">{topic.title}</span>
-                    {selectedTopic?.id === topic.id && !selectedTopic?.isPdf && <ChevronRight className="w-4 h-4 text-amber-600" />}
+                    {selectedTopic?.id === topic.id && !selectedTopic?.isRulebook && <ChevronRight className="w-4 h-4 text-amber-600" />}
                   </button>
                   {isDM && (
                     <button 
@@ -300,47 +351,80 @@ const Wiki = ({ sessionData }) => {
             {/* Divider */}
             <div className="h-px bg-amber-200 my-2" />
 
-            {/* PDFs */}
+            {/* Rulebooks (Image Galleries) */}
             <div>
-              <h4 className="text-xs font-bold text-amber-800/70 uppercase mb-2 px-2">Regelwerke (PDF)</h4>
+              <div className="flex justify-between items-center mb-2 px-2">
+                <h4 className="text-xs font-bold text-amber-800/70 uppercase">Regelwerke (Bilder)</h4>
+                {isDM && (
+                    <button onClick={() => setIsUploadModalOpen(!isUploadModalOpen)} className="text-amber-700 hover:text-amber-900" title="Neues Regelwerk">
+                        <Plus className="w-3 h-3" />
+                    </button>
+                )}
+              </div>
+
+              {/* Upload Modal (Inline) */}
+              {isUploadModalOpen && (
+                  <div className="bg-white p-2 rounded border border-amber-200 mb-2 shadow-sm">
+                      <Input 
+                          value={uploadTitle} 
+                          onChange={(e) => setUploadTitle(e.target.value)} 
+                          placeholder="Titel..." 
+                          className="h-7 text-xs mb-2"
+                      />
+                      <input 
+                          type="file" 
+                          multiple 
+                          accept="image/*"
+                          ref={fileInputRef}
+                          className="text-xs w-full mb-2 text-slate-500"
+                      />
+                      <div className="flex gap-2">
+                          <Button size="sm" onClick={handleUploadRulebook} disabled={isUploading} className="h-7 text-xs bg-green-600 hover:bg-green-700 w-full">
+                              {isUploading ? <Loader2 className="w-3 h-3 animate-spin" /> : "Upload"}
+                          </Button>
+                          <Button size="sm" onClick={() => setIsUploadModalOpen(false)} variant="ghost" className="h-7 px-2"><X className="w-3 h-3" /></Button>
+                      </div>
+                  </div>
+              )}
+
               <div className="space-y-1">
                 {documents.map((doc) => (
                   <div key={doc.id} className="group relative">
-                    {renamingPdfId === doc.id ? (
+                    {renamingDocId === doc.id ? (
                       <div className="flex gap-1 px-1 mb-1">
                         <Input 
-                          value={pdfRenameTitle} 
-                          onChange={(e) => setPdfRenameTitle(e.target.value)} 
+                          value={docRenameTitle} 
+                          onChange={(e) => setDocRenameTitle(e.target.value)} 
                           className="h-7 text-xs"
                           autoFocus
                         />
-                        <Button size="sm" onClick={() => handleRenamePdf(doc.id)} className="h-7 px-2 bg-green-600 hover:bg-green-700"><Save className="w-3 h-3" /></Button>
-                        <Button size="sm" onClick={() => setRenamingPdfId(null)} variant="ghost" className="h-7 px-2"><X className="w-3 h-3" /></Button>
+                        <Button size="sm" onClick={() => handleRenameDoc(doc.id)} className="h-7 px-2 bg-green-600 hover:bg-green-700"><Save className="w-3 h-3" /></Button>
+                        <Button size="sm" onClick={() => setRenamingDocId(null)} variant="ghost" className="h-7 px-2"><X className="w-3 h-3" /></Button>
                       </div>
                     ) : (
                       <>
                         <button
-                          onClick={() => setSelectedTopic({ ...doc, isPdf: true })}
+                          onClick={() => setSelectedTopic({ ...doc, isRulebook: true })}
                           className={`w-full text-left px-3 py-2 rounded-md text-sm font-medium transition-colors flex items-center justify-between ${
-                            selectedTopic?.id === doc.id && selectedTopic?.isPdf
+                            selectedTopic?.id === doc.id && selectedTopic?.isRulebook
                               ? 'bg-amber-200 text-amber-900 shadow-sm'
                               : 'text-amber-700 hover:bg-amber-100 hover:text-amber-900'
                           }`}
                         >
                           <span className="truncate pr-4">{doc.title}</span>
-                          <FileText className="w-3 h-3 text-amber-500 flex-shrink-0 ml-2" />
+                          <ImageIcon className="w-3 h-3 text-amber-500 flex-shrink-0 ml-2" />
                         </button>
                         {isDM && (
                           <div className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 flex gap-1 bg-amber-50/80 rounded">
                             <button 
-                              onClick={(e) => { e.stopPropagation(); setRenamingPdfId(doc.id); setPdfRenameTitle(doc.title); }}
+                              onClick={(e) => { e.stopPropagation(); setRenamingDocId(doc.id); setDocRenameTitle(doc.title); }}
                               className="text-amber-500 hover:text-amber-700 p-1"
                               title="Umbenennen"
                             >
                               <Pencil className="w-3 h-3" />
                             </button>
                             <button 
-                              onClick={(e) => handleDeletePdf(doc.id, e)}
+                              onClick={(e) => handleDeleteDoc(doc.id, e)}
                               className="text-red-400 hover:text-red-600 p-1"
                               title="Löschen"
                             >
@@ -361,23 +445,53 @@ const Wiki = ({ sessionData }) => {
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col h-full">
-        {selectedTopic?.isPdf ? (
-          // PDF Viewer
-          <Card className="bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-200 shadow-lg h-full flex flex-col overflow-hidden">
-            <CardHeader className="py-2 px-4 border-b border-amber-200 bg-white/50 shrink-0">
-              <CardTitle className="text-amber-900 text-lg flex items-center gap-2">
-                <FileText className="w-5 h-5" />
+        {selectedTopic?.isRulebook ? (
+          // Image Gallery Viewer
+          <Card className="bg-black border-zinc-800 shadow-lg h-full flex flex-col overflow-hidden">
+            <CardHeader className="py-2 px-4 border-b border-zinc-800 bg-zinc-900 shrink-0 flex flex-row justify-between items-center">
+              <CardTitle className="text-zinc-100 text-lg flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-amber-500" />
                 {selectedTopic.title}
-                {pdfLoading && <Loader2 className="w-4 h-4 animate-spin text-amber-600 ml-2" />}
+                <span className="text-xs text-zinc-500 ml-2 font-normal">
+                    (Seite {currentImageIndex + 1} von {selectedTopic.pages?.length || 0})
+                </span>
               </CardTitle>
+              
+              {/* Navigation Controls */}
+              <div className="flex gap-2">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => setCurrentImageIndex(prev => Math.max(0, prev - 1))}
+                    disabled={currentImageIndex === 0}
+                    className="text-zinc-300 border-zinc-700 hover:bg-zinc-800"
+                  >
+                      <ChevronLeft className="w-4 h-4 mr-1" /> Zurück
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => setCurrentImageIndex(prev => Math.min((selectedTopic.pages?.length || 1) - 1, prev + 1))}
+                    disabled={currentImageIndex >= (selectedTopic.pages?.length || 1) - 1}
+                    className="text-zinc-300 border-zinc-700 hover:bg-zinc-800"
+                  >
+                      Weiter <ChevronRight className="w-4 h-4 ml-1" />
+                  </Button>
+              </div>
             </CardHeader>
-            <CardContent className="flex-1 p-0 relative h-full">
-              <iframe
-                src={`${process.env.REACT_APP_BACKEND_URL}/api/wiki/documents/${selectedTopic.id}/file#view=FitH`}
-                className="w-full h-full border-0 absolute inset-0"
-                title={selectedTopic.title}
-                onLoad={() => setPdfLoading(false)}
-              />
+            <CardContent className="flex-1 p-0 relative h-full bg-zinc-950 flex items-center justify-center overflow-auto">
+                {selectedTopic.pages && selectedTopic.pages.length > 0 ? (
+                    <img 
+                        src={`${process.env.REACT_APP_BACKEND_URL}/api/wiki/images/${selectedTopic.pages[currentImageIndex]?.file_path}`} 
+                        alt={`Seite ${currentImageIndex + 1}`}
+                        className="max-w-full max-h-full object-contain"
+                    />
+                ) : (
+                    <div className="text-zinc-500 flex flex-col items-center">
+                        <ImageIcon className="w-12 h-12 mb-2 opacity-20" />
+                        <p>Keine Bilder in diesem Regelwerk.</p>
+                    </div>
+                )}
             </CardContent>
           </Card>
         ) : selectedTopic ? (
