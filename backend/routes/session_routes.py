@@ -10,6 +10,8 @@ import logging
 from datetime import datetime, timezone
 import uuid
 import json
+import base64
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
