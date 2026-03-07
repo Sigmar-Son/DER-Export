@@ -29,11 +29,11 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 - Auto-save on tab switch
 
 ### Arena / Event System
-- **Event Architecture**: Browser-tab strip directly below main navigation
-- **Persistent tabs**: Active events shown as tabs on ALL main tabs (not just Event tab)
-- **Parallel events**: Multiple Kampf and Reise events can be active simultaneously
-- **DM creates events**: "+ Neu" dropdown in tab strip → Neuer Kampf / Neue Reise
-- **Session Events collection**: `session_events` stores persistent event state
+- **Event Architecture (Mar 2026)**: Browser-tab strip below main nav, only visible on Event tab
+- **Event creation**: Hover over "Event" tab → Dropdown: "Neues Event" (submenu Kampf/Reise) | "Event Historie"
+- **Event tabs**: Show active/preparation events sorted oldest-first; DM can close via "×" (hover)
+- **Reise placeholder**: Shows "in Vorbereitung" until requirements are defined
+- **Event Historie**: Shows all archived events with type, name, and timestamp
 - Enemy badge system (create, edit, deploy to combat)
 - Grid-based arena with hero positioning
 - Header artwork image

@@ -4,7 +4,7 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Separator } from './ui/separator';
-import { Dice6, Users, Zap, Shield, AlertTriangle, Target, ScrollText, BookOpen, Feather, Swords, MapPin, Plus } from 'lucide-react';
+import { Dice6, Users, Zap, Shield, AlertTriangle, Target, ScrollText, BookOpen, Feather, Swords, MapPin, ChevronRight, Clock } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
 import { DiceService } from '../services/diceService';
 import { SessionService } from '../services/sessionService';
@@ -33,7 +33,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const [showArenaNotification, setShowArenaNotification] = useState(false); // Ausrufezeichen für Arena
   const [activeEvents, setActiveEvents] = useState([]);
   const [selectedEventId, setSelectedEventId] = useState(null);
-  const [showNewEventDropdown, setShowNewEventDropdown] = useState(false);
+  const [eventDropdownOpen, setEventDropdownOpen] = useState(false);
   
   // Auto-save system for tab switching
   const [currentTabSaveFunc, setCurrentTabSaveFunc] = useState(null);
@@ -172,7 +172,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const handleCreateEventTab = async (type) => {
     const sid = sessionData?.sessionId || sessionData?.id;
     if (!sid) return;
-    setShowNewEventDropdown(false);
+    setEventDropdownOpen(false);
     try {
       const res = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/sessions/${sid}/events`, {
         method: 'POST',
@@ -188,6 +188,28 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
     }
   };
 
+  const handleArchiveEvent = async (e, eventId) => {
+    e.stopPropagation();
+    const sid = sessionData?.sessionId || sessionData?.id;
+    if (!sid) return;
+    const ev = activeEvents.find(evt => evt.id === eventId);
+    try {
+      await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/sessions/${sid}/events/${eventId}/archive`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eventName: ev?.eventName || '' }),
+      });
+      const remaining = activeEvents.filter(evt => evt.id !== eventId);
+      setActiveEvents(remaining);
+      if (selectedEventId === eventId) {
+        const sorted = [...remaining].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+        setSelectedEventId(sorted.length > 0 ? sorted[0].id : null);
+      }
+    } catch (err) {
+      console.error('Fehler beim Archivieren:', err);
+    }
+  };
+
   const handleEventArchived = useCallback(() => {
     setSelectedEventId(null);
     loadActiveEvents();
@@ -195,6 +217,14 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
 
   // Events laden wenn Session sich ändert
   useEffect(() => { loadActiveEvents(); }, [loadActiveEvents]);
+
+  // Ältestes Event automatisch auswählen wenn Event-Tab geöffnet wird
+  useEffect(() => {
+    if (activeTab === 'arena' && activeEvents.length > 0 && !selectedEventId) {
+      const sorted = [...activeEvents].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+      setSelectedEventId(sorted[0].id);
+    }
+  }, [activeTab, activeEvents, selectedEventId]);
 
   const rollDice = async () => {
     if (isRolling || !sessionData?.sessionId) return;
@@ -288,7 +318,11 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               <Users className="w-4 h-4" />
               Charakterbogen {sessionData?.role === 'dm' && dmViewPlayer && `(${dmViewPlayer.ingameName})`}
             </button>
-            <div className="relative">
+            <div
+              className="relative"
+              onMouseEnter={() => setEventDropdownOpen(true)}
+              onMouseLeave={() => setEventDropdownOpen(false)}
+            >
               <button
                 onClick={(e) => {
                   e.preventDefault();
@@ -311,6 +345,44 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                   </span>
                 )}
               </button>
+              {/* DM Hover-Dropdown */}
+              {sessionData?.role === 'dm' && eventDropdownOpen && (
+                <div className="absolute left-0 top-full flex flex-col bg-amber-950 border border-amber-700 rounded-b-lg shadow-xl z-50 min-w-[180px]">
+                  {/* Neues Event mit Untermenü */}
+                  <div className="relative group/newevent border-b border-amber-800">
+                    <button className="w-full px-4 py-2.5 text-left text-sm text-amber-200 hover:bg-amber-800/60 flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-2">
+                        <span className="text-amber-400 text-xs font-bold">+</span> Neues Event
+                      </span>
+                      <ChevronRight className="w-3 h-3 text-amber-500" />
+                    </button>
+                    <div className="absolute left-full top-0 hidden group-hover/newevent:flex flex-col bg-amber-950 border border-amber-700 rounded-r shadow-xl z-50 min-w-[140px]">
+                      <button
+                        onClick={() => handleCreateEventTab('kampf')}
+                        className="px-4 py-2.5 text-left text-sm text-amber-200 hover:bg-amber-800 flex items-center gap-2 border-b border-amber-800"
+                        data-testid="create-kampf-tab"
+                      >
+                        <Swords className="w-3.5 h-3.5 text-red-400" /> Kampf
+                      </button>
+                      <button
+                        onClick={() => handleCreateEventTab('reise')}
+                        className="px-4 py-2.5 text-left text-sm text-amber-200 hover:bg-amber-800 flex items-center gap-2"
+                        data-testid="create-reise-tab"
+                      >
+                        <MapPin className="w-3.5 h-3.5 text-emerald-400" /> Reise
+                      </button>
+                    </div>
+                  </div>
+                  {/* Event Historie */}
+                  <button
+                    onClick={() => { setEventDropdownOpen(false); setSelectedEventId(null); handleTabSwitch('arena'); }}
+                    className="px-4 py-2.5 text-left text-sm text-amber-200 hover:bg-amber-800/60 flex items-center gap-2"
+                    data-testid="event-historie-btn"
+                  >
+                    <Clock className="w-3.5 h-3.5 text-amber-400" /> Event Historie
+                  </button>
+                </div>
+              )}
             </div>
             <button
               onClick={(e) => {
@@ -349,62 +421,43 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
           </div>
         </div>
 
-        {/* Event Tab Strip – Browser-Stil, direkt unter den Hauptreitern */}
-        {(activeEvents.length > 0 || activeTab === 'arena') && (
+        {/* Event Tab Strip – nur sichtbar im Event-Reiter */}
+        {activeTab === 'arena' && (
           <div className="flex items-stretch border-b border-amber-700/60 bg-amber-950/40 mb-4 overflow-x-auto">
-            {activeEvents.map(ev => (
-              <button
-                key={ev.id}
-                onClick={() => { setSelectedEventId(ev.id); handleTabSwitch('arena'); }}
-                className={`group/tab flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium border-r border-amber-800/40 transition-all whitespace-nowrap ${
-                  selectedEventId === ev.id
-                    ? 'bg-amber-900/60 text-amber-100 border-b-2 border-b-amber-400 -mb-px'
-                    : 'text-amber-500 hover:text-amber-200 hover:bg-amber-900/30'
-                }`}
-                data-testid={`event-tab-${ev.id}`}
-              >
-                {ev.eventType === 'kampf'
-                  ? <Swords className="w-3 h-3 text-red-400 flex-shrink-0" />
-                  : <MapPin className="w-3 h-3 text-emerald-400 flex-shrink-0" />
-                }
-                <span className="max-w-[120px] truncate">
-                  {ev.eventName || (ev.eventType === 'kampf' ? 'Kampf' : 'Reise')}
-                </span>
-              </button>
-            ))}
+            {[...activeEvents]
+              .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
+              .map(ev => (
+                <button
+                  key={ev.id}
+                  onClick={() => setSelectedEventId(ev.id)}
+                  className={`group/tab flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium border-r border-amber-800/40 transition-all whitespace-nowrap ${
+                    selectedEventId === ev.id
+                      ? 'bg-amber-900/60 text-amber-100 border-b-2 border-b-amber-400 -mb-px'
+                      : 'text-amber-500 hover:text-amber-200 hover:bg-amber-900/30'
+                  }`}
+                  data-testid={`event-tab-${ev.id}`}
+                >
+                  {ev.eventType === 'kampf'
+                    ? <Swords className="w-3 h-3 text-red-400 flex-shrink-0" />
+                    : <MapPin className="w-3 h-3 text-emerald-400 flex-shrink-0" />
+                  }
+                  <span className="max-w-[120px] truncate">
+                    {ev.eventName || (ev.eventType === 'kampf' ? 'Kampf' : 'Reise')}
+                  </span>
+                  {sessionData?.role === 'dm' && (
+                    <span
+                      onClick={(e) => handleArchiveEvent(e, ev.id)}
+                      className="ml-1 opacity-0 group-hover/tab:opacity-100 text-amber-600 hover:text-red-400 transition-opacity leading-none"
+                      data-testid={`event-close-${ev.id}`}
+                      title="Event abschließen"
+                    >×</span>
+                  )}
+                </button>
+              ))}
             {activeEvents.length === 0 && (
               <span className="px-4 py-1.5 text-amber-700 text-xs italic self-center">
-                Keine aktiven Events
+                Keine aktiven Events — über "Event" Menü ein neues erstellen
               </span>
-            )}
-            {sessionData?.role === 'dm' && (
-              <div className="relative ml-auto flex-shrink-0">
-                <button
-                  onClick={() => setShowNewEventDropdown(v => !v)}
-                  className="flex items-center gap-1 px-3 py-1.5 text-amber-500 hover:text-amber-200 hover:bg-amber-900/30 text-xs transition-colors border-l border-amber-800/40 h-full"
-                  data-testid="new-event-btn"
-                >
-                  <Plus className="w-3 h-3" /> Neu
-                </button>
-                {showNewEventDropdown && (
-                  <div className="absolute right-0 top-full flex flex-col bg-amber-950 border border-amber-700 rounded-b shadow-xl z-50 min-w-[160px]">
-                    <button
-                      onClick={() => handleCreateEventTab('kampf')}
-                      className="px-4 py-2.5 text-left text-xs text-amber-200 hover:bg-amber-800 flex items-center gap-2 border-b border-amber-800"
-                      data-testid="create-kampf-tab"
-                    >
-                      <Swords className="w-3.5 h-3.5 text-red-400" /> Neuer Kampf
-                    </button>
-                    <button
-                      onClick={() => handleCreateEventTab('reise')}
-                      className="px-4 py-2.5 text-left text-xs text-amber-200 hover:bg-amber-800 flex items-center gap-2"
-                      data-testid="create-reise-tab"
-                    >
-                      <MapPin className="w-3.5 h-3.5 text-emerald-400" /> Neue Reise
-                    </button>
-                  </div>
-                )}
-              </div>
             )}
           </div>
         )}
@@ -440,6 +493,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               sessionData={sessionData}
               onTabSave={handleTabSaveRegistration}
               selectedEventId={selectedEventId}
+              selectedEvent={activeEvents.find(e => e.id === selectedEventId) || null}
               onArchived={handleEventArchived}
             />
           )}

@@ -5,11 +5,19 @@ import { MapPin, Swords } from 'lucide-react';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
-/**
- * EventHub – rendert den Inhalt eines ausgewählten Events oder die Archiv-Übersicht.
- * Die Tab-Verwaltung (welches Event aktiv ist) liegt beim Parent (DiceRoller).
- */
-const EventHub = ({ sessionData, onTabSave, selectedEventId, onArchived }) => {
+const ReisePlaceholder = ({ sessionData, onTabSave }) => (
+  <div className="flex flex-col items-center justify-center h-64 gap-4 text-center p-8">
+    <div className="w-16 h-16 rounded-full bg-emerald-900/40 flex items-center justify-center">
+      <MapPin className="w-8 h-8 text-emerald-400" />
+    </div>
+    <div>
+      <h2 className="text-xl font-bold text-amber-900 mb-1">Reise</h2>
+      <p className="text-amber-600 text-sm">Die Reise-Ansicht ist in Vorbereitung.</p>
+    </div>
+  </div>
+);
+
+const EventHub = ({ sessionData, onTabSave, selectedEventId, selectedEvent, onArchived }) => {
   const sid = sessionData?.sessionId || sessionData?.id;
   const [archives, setArchives] = useState([]);
   const [loadingArchives, setLoadingArchives] = useState(false);
@@ -30,7 +38,6 @@ const EventHub = ({ sessionData, onTabSave, selectedEventId, onArchived }) => {
     }
   }, [sid]);
 
-  // Archive laden wenn keine Event-Auswahl (Übersicht)
   useEffect(() => {
     if (!selectedEventId) loadArchives();
   }, [selectedEventId, loadArchives]);
@@ -40,8 +47,11 @@ const EventHub = ({ sessionData, onTabSave, selectedEventId, onArchived }) => {
     loadArchives();
   }, [onArchived, loadArchives]);
 
-  // Event ausgewählt → Arena anzeigen
+  // Event ausgewählt
   if (selectedEventId) {
+    if (selectedEvent?.eventType === 'reise') {
+      return <ReisePlaceholder sessionData={sessionData} onTabSave={onTabSave} />;
+    }
     return (
       <div className="w-full h-full">
         <Arena
@@ -54,17 +64,17 @@ const EventHub = ({ sessionData, onTabSave, selectedEventId, onArchived }) => {
     );
   }
 
-  // Kein Event ausgewählt → Vergangene Events anzeigen
+  // Kein Event → Event Historie
   return (
     <div className="p-4 space-y-4">
       <h3 className="text-amber-900 font-bold text-sm uppercase tracking-wider">
-        Vergangene Events
+        Event Historie
       </h3>
       {loadingArchives ? (
         <div className="text-amber-600 text-sm py-4 text-center">Lade...</div>
       ) : archives.length === 0 ? (
         <div className="text-amber-600 text-sm py-8 text-center">
-          Keine vergangenen Events vorhanden.
+          Keine abgeschlossenen Events vorhanden.
         </div>
       ) : (
         <div className="space-y-2">
