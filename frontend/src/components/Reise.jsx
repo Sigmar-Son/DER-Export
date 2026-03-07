@@ -5,11 +5,17 @@ import { toast } from '../hooks/use-toast';
 const API = process.env.REACT_APP_BACKEND_URL;
 
 /* ─────────────────────────────────────────────
-   Nadel-Indikator (dezent, umschließt die Perle vertikal)
+   Perlen-Fassung (elegant, umschließt die Perle)
 ───────────────────────────────────────────── */
-const NeedleIndicator = ({ isDragging }) => {
+const PearlSetting = ({ isDragging, size = 20 }) => {
   const color = isDragging ? '#92400e' : '#b45309';
-  const glowColor = isDragging ? 'rgba(146,64,14,0.5)' : 'rgba(180,83,9,0.3)';
+  const lightColor = isDragging ? '#d97706' : '#f59e0b';
+  const glowOpacity = isDragging ? 0.6 : 0.3;
+  
+  // Skalierung basierend auf Perlengröße
+  const scale = size / 20;
+  const svgSize = 44 * scale;
+  const center = svgSize / 2;
   
   return (
     <div 
@@ -18,26 +24,87 @@ const NeedleIndicator = ({ isDragging }) => {
         left: '50%',
         top: '50%',
         transform: 'translate(-50%, -50%)',
+        filter: `drop-shadow(0 0 ${isDragging ? 4 : 2}px rgba(180,83,9,${glowOpacity}))`,
       }}
     >
-      {/* Vertikale Nadel mit Spitzen oben und unten */}
-      <svg width="8" height="52" viewBox="0 0 8 52" style={{ overflow: 'visible' }}>
-        {/* Obere Spitze */}
+      <svg 
+        width={svgSize} 
+        height={svgSize} 
+        viewBox={`0 0 ${svgSize} ${svgSize}`}
+        style={{ overflow: 'visible' }}
+      >
+        {/* Obere Fassung - eleganter Bogen */}
         <path 
-          d="M4 0 L6 8 L4 6 L2 8 Z" 
-          fill={color}
-          style={{ filter: `drop-shadow(0 0 2px ${glowColor})` }}
+          d={`
+            M ${center - 14*scale} ${center - 4*scale}
+            Q ${center - 14*scale} ${center - 14*scale}, ${center} ${center - 14*scale}
+            Q ${center + 14*scale} ${center - 14*scale}, ${center + 14*scale} ${center - 4*scale}
+          `}
+          fill="none"
+          stroke={color}
+          strokeWidth={1.5 * scale}
+          strokeLinecap="round"
         />
-        {/* Oberer Strich */}
-        <line x1="4" y1="6" x2="4" y2="18" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
-        {/* Lücke für Perle (18-34) */}
-        {/* Unterer Strich */}
-        <line x1="4" y1="34" x2="4" y2="46" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
-        {/* Untere Spitze */}
+        
+        {/* Untere Fassung - eleganter Bogen */}
         <path 
-          d="M4 52 L6 44 L4 46 L2 44 Z" 
-          fill={color}
-          style={{ filter: `drop-shadow(0 0 2px ${glowColor})` }}
+          d={`
+            M ${center - 14*scale} ${center + 4*scale}
+            Q ${center - 14*scale} ${center + 14*scale}, ${center} ${center + 14*scale}
+            Q ${center + 14*scale} ${center + 14*scale}, ${center + 14*scale} ${center + 4*scale}
+          `}
+          fill="none"
+          stroke={color}
+          strokeWidth={1.5 * scale}
+          strokeLinecap="round"
+        />
+        
+        {/* Linke Verzierung - kleine Raute */}
+        <path 
+          d={`
+            M ${center - 18*scale} ${center}
+            L ${center - 21*scale} ${center - 3*scale}
+            L ${center - 24*scale} ${center}
+            L ${center - 21*scale} ${center + 3*scale}
+            Z
+          `}
+          fill={lightColor}
+          stroke={color}
+          strokeWidth={0.5 * scale}
+        />
+        
+        {/* Rechte Verzierung - kleine Raute */}
+        <path 
+          d={`
+            M ${center + 18*scale} ${center}
+            L ${center + 21*scale} ${center - 3*scale}
+            L ${center + 24*scale} ${center}
+            L ${center + 21*scale} ${center + 3*scale}
+            Z
+          `}
+          fill={lightColor}
+          stroke={color}
+          strokeWidth={0.5 * scale}
+        />
+        
+        {/* Obere Verzierung - kleines Ornament */}
+        <circle 
+          cx={center} 
+          cy={center - 17*scale} 
+          r={2 * scale}
+          fill={lightColor}
+          stroke={color}
+          strokeWidth={0.5 * scale}
+        />
+        
+        {/* Untere Verzierung - kleines Ornament */}
+        <circle 
+          cx={center} 
+          cy={center + 17*scale} 
+          r={2 * scale}
+          fill={lightColor}
+          stroke={color}
+          strokeWidth={0.5 * scale}
         />
       </svg>
     </div>
@@ -143,13 +210,13 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
       {days.map((day, i) => (
         <React.Fragment key={day.id}>
           {i > 0 && <Connector />}
-          {/* Perle + Nadel-Container */}
+          {/* Perle + Fassung-Container */}
           <div 
             className="relative flex flex-col items-center flex-shrink-0"
             onMouseDown={showCompassFor === day.id && isDM ? handleMouseDown : undefined}
             style={{ cursor: showCompassFor === day.id && isDM ? (isDragging ? 'grabbing' : 'grab') : 'default' }}
           >
-            {/* Nadel – umschließt die Perle */}
+            {/* Fassung – umschließt die Perle */}
             <div
               className={`absolute transition-opacity ${isDragging ? 'duration-75' : 'duration-200'}`}
               style={{
@@ -157,7 +224,10 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
                 pointerEvents: 'none',
               }}
             >
-              <NeedleIndicator isDragging={isDragging && showCompassFor === day.id} />
+              <PearlSetting 
+                isDragging={isDragging && showCompassFor === day.id} 
+                size={currentDayId === day.id ? 20 : 15}
+              />
             </div>
 
             {/* Perle */}
