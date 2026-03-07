@@ -763,12 +763,9 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
             {/* Zweiter Wurf (nicht gewertet) - nur bei bevorzugt/benachteiligt */}
             {secondRollW12 !== null && lastRollType !== 'normal' && (
               <div className="flex items-center gap-1">
-                <span className="text-amber-400 text-xs">
-                  {lastRollType === 'bevorzugt' ? '>' : '<'}
-                </span>
                 <div 
                   className="w-8 h-8 flex items-center justify-center text-sm rounded border
-                    border-amber-200 bg-amber-50/50 text-amber-400 line-through"
+                    border-red-300 bg-red-50/50 text-red-500 font-bold"
                   title="Nicht gewerteter Wurf"
                 >
                   {secondRollW12}
