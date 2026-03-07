@@ -571,7 +571,10 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
       text: 'Gelingt dem Ziel der Wurf, so kommt die Gemeinschaft schneller voran. Beispielsweise entdeckte der Späher einen kürzeren Pfad, der Kundschafter hat den Weg schnell und effizient erkundet, oder eine ergiebige Jagd hat die Gemeinschaft nicht zum Anhalten gezwungen.',
       zitat: '„Wir könnten ein Viertel der Entfernung sparen, wenn wir von hier, wo wir stehen, schnurgerade zur Fähre laufen."'
     }; // Abkürzung
-    if (roll === 10) return { text: '', zitat: '' }; // Zufallsbegegnung
+    if (roll === 10) return {
+      text: 'Die Helden begegnen jemandem, der ihnen unter den gegebenen Umständen von Nutzen ist. Es könnte nicht mehr sein als eine glückliche Begegnung mit anderen Reisenden, oder freundliche Bewohner des bereisten Gebietes könnten die Gemeinschaft mit Nahrung, Wasser oder besonders guten Wegbeschreibungen versorgen. Doch kann der Spielleiter auch die Gelegenheit ergreifen und eine bedeutungsvollere Begebenheit erschaffen, in der ein wichtiger Charakter eine Rolle spielt, wie beispielsweise ein Gönner.',
+      zitat: '„Aber das ist verhütet worden – weil ich an einem Frühlingsabend Thorin Eichenschild in Bree traf. Eine Zufallsbegegnung, wie wir in Mittelerde sagen."'
+    }; // Zufallsbegegnung
     return { text: '', zitat: '' }; // Erfreulicher Anblick
   };
 
