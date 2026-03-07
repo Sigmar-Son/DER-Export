@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { ChevronLeft, ChevronRight, Crown, Target, Eye, Compass, Footprints, Plus, Minus, Scroll, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Crown, Target, Eye, Compass, Footprints, Plus, Minus, Scroll } from 'lucide-react';
 import { DiceService } from '../services/diceService';
 import { toast } from '../hooks/use-toast';
 
@@ -511,107 +511,98 @@ const ReisendeBadges = ({ roles, exhaustion, onChangeExhaustion, isDM, sessionDa
 };
 
 /* ─────────────────────────────────────────────
-   Ereignisse-Komponente
+   Ereignisse-Komponente (mit Würfelsystem)
 ───────────────────────────────────────────── */
-const Ereignisse = ({ ereignisse, onAddEreignis, onDeleteEreignis, isDM, currentDay }) => {
-  const [newEreignis, setNewEreignis] = useState('');
-  const [isAdding, setIsAdding] = useState(false);
+const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
+  const [lastRoll, setLastRoll] = useState(null);
+  const [isRolling, setIsRolling] = useState(false);
 
-  const handleAdd = () => {
-    if (!newEreignis.trim()) return;
-    onAddEreignis({
-      id: Date.now().toString(),
-      text: newEreignis.trim(),
-      day: currentDay,
-      createdAt: new Date().toISOString()
-    });
-    setNewEreignis('');
-    setIsAdding(false);
+  const rollW6 = () => {
+    if (!isDM) return;
+    setIsRolling(true);
+    
+    // Animation: mehrere schnelle "Würfe" vor dem Endergebnis
+    let count = 0;
+    const interval = setInterval(() => {
+      setLastRoll(Math.floor(Math.random() * 6) + 1);
+      count++;
+      if (count >= 8) {
+        clearInterval(interval);
+        const finalResult = Math.floor(Math.random() * 6) + 1;
+        setLastRoll(finalResult);
+        setIsRolling(false);
+        
+        // Ereignis speichern
+        onAddEreignis({
+          id: Date.now().toString(),
+          type: 'w6',
+          result: finalResult,
+          createdAt: new Date().toISOString()
+        });
+      }
+    }, 80);
   };
 
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleAdd();
-    } else if (e.key === 'Escape') {
-      setIsAdding(false);
-      setNewEreignis('');
-    }
-  };
+  // Zeige die letzten Würfe aus den Ereignissen
+  const recentRolls = (ereignisse || [])
+    .filter(e => e.type === 'w6')
+    .slice(-5)
+    .reverse();
 
   return (
-    <div className="space-y-3">
-      {/* Ereignis-Liste */}
-      {ereignisse && ereignisse.length > 0 ? (
-        <div className="space-y-2">
-          {ereignisse.map((ereignis) => (
-            <div 
-              key={ereignis.id}
-              className="flex items-start gap-2 px-3 py-2 bg-white/50 rounded-lg border border-amber-100"
+    <div className="space-y-4">
+      {/* Würfel-Bereich */}
+      <div className="flex items-center justify-center gap-6">
+        {/* W6 Würfel-Button (nur DM) */}
+        {isDM && (
+          <button
+            onClick={rollW6}
+            disabled={isRolling}
+            className={`
+              w-16 h-16 rounded-xl border-2 border-amber-400 bg-gradient-to-br from-amber-50 to-amber-100
+              flex items-center justify-center text-2xl font-bold text-amber-800
+              hover:from-amber-100 hover:to-amber-200 hover:border-amber-500
+              active:scale-95 transition-all shadow-md
+              ${isRolling ? 'animate-pulse' : ''}
+            `}
+            title="W6 würfeln"
+          >
+            W6
+          </button>
+        )}
+
+        {/* Ausgabebox */}
+        <div className="flex flex-col items-center">
+          <div 
+            className={`
+              w-20 h-20 rounded-xl border-2 bg-white/80 shadow-inner
+              flex items-center justify-center text-4xl font-bold
+              ${lastRoll ? 'border-amber-400 text-amber-800' : 'border-amber-200 text-amber-300'}
+              ${isRolling ? 'animate-bounce' : ''}
+            `}
+          >
+            {lastRoll || '?'}
+          </div>
+          <span className="text-xs text-amber-500 mt-1">Ergebnis</span>
+        </div>
+      </div>
+
+      {/* Letzte Würfe */}
+      {recentRolls.length > 0 && (
+        <div className="flex items-center justify-center gap-2 pt-2 border-t border-amber-100">
+          <span className="text-xs text-amber-400 mr-2">Letzte:</span>
+          {recentRolls.map((roll, i) => (
+            <div
+              key={roll.id}
+              className={`
+                w-8 h-8 rounded-lg border flex items-center justify-center text-sm font-semibold
+                ${i === 0 ? 'border-amber-400 bg-amber-100 text-amber-800' : 'border-amber-200 bg-amber-50/50 text-amber-500'}
+              `}
             >
-              <Scroll className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-amber-900">{ereignis.text}</p>
-                {ereignis.day && (
-                  <span className="text-xs text-amber-400">Tag {ereignis.day}</span>
-                )}
-              </div>
-              {isDM && (
-                <button
-                  onClick={() => onDeleteEreignis(ereignis.id)}
-                  className="text-amber-300 hover:text-red-500 transition-colors flex-shrink-0"
-                  title="Ereignis löschen"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
+              {roll.result}
             </div>
           ))}
         </div>
-      ) : (
-        <p className="text-center text-amber-400 text-sm italic py-2">
-          Noch keine Ereignisse
-        </p>
-      )}
-
-      {/* Neues Ereignis hinzufügen (nur DM) */}
-      {isDM && (
-        <>
-          {isAdding ? (
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={newEreignis}
-                onChange={(e) => setNewEreignis(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="Was ist passiert?"
-                autoFocus
-                className="flex-1 px-3 py-2 text-sm bg-white/80 border border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-300 text-amber-900 placeholder-amber-300"
-              />
-              <button
-                onClick={handleAdd}
-                disabled={!newEreignis.trim()}
-                className="px-3 py-2 bg-amber-500 text-white rounded-lg text-sm hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                Hinzufügen
-              </button>
-              <button
-                onClick={() => { setIsAdding(false); setNewEreignis(''); }}
-                className="px-3 py-2 bg-amber-100 text-amber-700 rounded-lg text-sm hover:bg-amber-200 transition-colors"
-              >
-                Abbrechen
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={() => setIsAdding(true)}
-              className="w-full px-3 py-2 border border-dashed border-amber-300 rounded-lg text-sm text-amber-500 hover:border-amber-400 hover:text-amber-600 hover:bg-amber-50 transition-colors flex items-center justify-center gap-2"
-            >
-              <Plus className="w-4 h-4" />
-              Ereignis hinzufügen
-            </button>
-          )}
-        </>
       )}
     </div>
   );
@@ -716,16 +707,6 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
     setEreignisse(updated);
     saveField({ ereignisse: updated });
   };
-
-  const handleDeleteEreignis = (ereignisId) => {
-    if (!isDM) return;
-    const updated = ereignisse.filter(e => e.id !== ereignisId);
-    setEreignisse(updated);
-    saveField({ ereignisse: updated });
-  };
-
-  // Aktueller Tag-Nummer für Ereignisse
-  const currentDayNumber = days.find(d => d.id === currentDayId)?.number || 1;
 
   const handleStart = async () => {
     if (!isDM || status !== 'vorbereitung') return;
@@ -904,9 +885,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
             <Ereignisse
               ereignisse={ereignisse}
               onAddEreignis={handleAddEreignis}
-              onDeleteEreignis={handleDeleteEreignis}
               isDM={isDM}
-              currentDay={currentDayNumber}
             />
           </div>
         )}
