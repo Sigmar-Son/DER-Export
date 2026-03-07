@@ -181,11 +181,11 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
                   onChange={e => setStartPoint(e.target.value)}
                   onBlur={handleStartPointBlur}
                   placeholder="Wo beginnt die Reise?"
-                  className="w-full px-3 py-2 text-sm bg-white/80 border border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-300 text-amber-900 placeholder-amber-300"
+                  className="w-full max-w-sm px-3 py-2 text-sm bg-white/80 border border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-300 text-amber-900 placeholder-amber-300"
                   data-testid="reise-startpoint-input"
                 />
               ) : (
-                <p className="text-sm text-amber-800 px-3 py-2 bg-white/50 rounded-lg border border-amber-100 min-h-[2.25rem]">
+                <p className="text-sm text-amber-800 px-3 py-2 bg-white/50 rounded-lg border border-amber-100 min-h-[2.25rem] max-w-sm">
                   {startPoint || <span className="text-amber-300 italic">Noch nicht festgelegt</span>}
                 </p>
               )}
@@ -202,7 +202,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
                 onChange={e => setDestination(e.target.value)}
                 onBlur={handleDestinationBlur}
                 placeholder="Wohin führt die Reise?"
-                className="w-full px-3 py-2 text-sm bg-white/80 border border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-300 text-amber-900 placeholder-amber-300"
+                className="w-full max-w-sm px-3 py-2 text-sm bg-white/80 border border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-300 text-amber-900 placeholder-amber-300"
                 data-testid="reise-destination-input"
               />
             </div>
