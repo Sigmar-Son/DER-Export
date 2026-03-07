@@ -273,50 +273,64 @@ const ReiseRollen = ({ roles, onAssignRole, currentPlayerId, currentPlayerName, 
   
   const getPlayerName = (playerId) => {
     if (!playerId) return null;
-    const player = players.find(p => p.odooUserId === playerId || p.odooUserId?.toString() === playerId?.toString());
+    const playerIdStr = String(playerId);
+    const player = players.find(p => 
+      String(p.odooUserId) === playerIdStr || 
+      String(p.odooUserId) === playerIdStr
+    );
     return player?.ingameName || player?.name || 'Unbekannt';
   };
 
+  // Rollen-Datenstruktur: { roleId: [playerId1, playerId2, ...] }
+  const getAssignedPlayers = (roleId) => {
+    const assigned = roles?.[roleId];
+    if (!assigned) return [];
+    // Unterstütze beide Formate: Array oder einzelner Wert (Rückwärtskompatibilität)
+    return Array.isArray(assigned) ? assigned.map(String) : [String(assigned)];
+  };
+
+  const currentPlayerIdStr = String(currentPlayerId);
+
   const handleRoleClick = (roleId) => {
-    if (isDM) return; // DM kann keine Rolle übernehmen
+    if (isDM) return;
     
-    const currentAssignment = roles?.[roleId];
+    const assignedPlayers = getAssignedPlayers(roleId);
+    const isAssignedToMe = assignedPlayers.includes(currentPlayerIdStr);
     
-    // Wenn Spieler bereits diese Rolle hat -> abmelden
-    if (currentAssignment === currentPlayerId) {
-      onAssignRole(roleId, null);
-    } 
-    // Wenn Rolle frei ist -> anmelden
-    else if (!currentAssignment) {
-      onAssignRole(roleId, currentPlayerId);
+    if (isAssignedToMe) {
+      // Spieler abmelden
+      const newAssigned = assignedPlayers.filter(id => id !== currentPlayerIdStr);
+      onAssignRole(roleId, newAssigned.length > 0 ? newAssigned : null);
+    } else {
+      // Spieler anmelden (mehrere erlaubt)
+      onAssignRole(roleId, [...assignedPlayers, currentPlayerIdStr]);
     }
-    // Rolle ist von jemand anderem besetzt -> nichts tun
   };
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
       {REISE_ROLES.map(role => {
-        const assignedPlayerId = roles?.[role.id];
-        const assignedPlayerName = getPlayerName(assignedPlayerId);
-        const isAssignedToMe = assignedPlayerId === currentPlayerId;
-        const isOccupied = !!assignedPlayerId;
+        const assignedPlayers = getAssignedPlayers(role.id);
+        const assignedNames = assignedPlayers.map(id => getPlayerName(id)).filter(Boolean);
+        const isAssignedToMe = assignedPlayers.includes(currentPlayerIdStr);
+        const hasAssignments = assignedPlayers.length > 0;
         
         return (
           <button
             key={role.id}
             onClick={() => handleRoleClick(role.id)}
-            disabled={isDM || (isOccupied && !isAssignedToMe)}
+            disabled={isDM}
             className={`
               relative p-3 rounded-lg border-2 transition-all duration-200 text-left
               ${isAssignedToMe 
                 ? 'border-amber-500 bg-amber-100 shadow-md' 
-                : isOccupied 
-                  ? 'border-amber-200 bg-amber-50/50 cursor-default'
+                : hasAssignments 
+                  ? 'border-amber-300 bg-amber-50/70 hover:border-amber-400'
                   : 'border-amber-200 bg-white/60 hover:border-amber-400 hover:bg-amber-50'
               }
-              ${isDM ? 'cursor-default' : ''}
+              ${isDM ? 'cursor-default' : 'cursor-pointer'}
             `}
-            title={isDM ? role.description : (isOccupied && !isAssignedToMe ? `Besetzt von ${assignedPlayerName}` : role.description)}
+            title={role.description}
             data-testid={`role-${role.id}`}
           >
             {/* Icon */}
@@ -325,10 +339,14 @@ const ReiseRollen = ({ roles, onAssignRole, currentPlayerId, currentPlayerName, 
             {/* Rollenname */}
             <div className="font-semibold text-amber-900 text-sm">{role.name}</div>
             
-            {/* Zugewiesener Spieler oder Beschreibung */}
-            {assignedPlayerName ? (
-              <div className={`text-xs mt-1 ${isAssignedToMe ? 'text-amber-700 font-medium' : 'text-amber-600'}`}>
-                {isAssignedToMe ? '✓ Du' : assignedPlayerName}
+            {/* Zugewiesene Spieler */}
+            {hasAssignments ? (
+              <div className="text-xs mt-1 space-y-0.5">
+                {assignedPlayers.map((playerId, i) => (
+                  <div key={i} className={`${playerId === currentPlayerIdStr ? 'text-amber-700 font-medium' : 'text-amber-600'}`}>
+                    {playerId === currentPlayerIdStr ? '✓ Du' : assignedNames[i] || 'Unbekannt'}
+                  </div>
+                ))}
               </div>
             ) : (
               <div className="text-xs text-amber-400 mt-1 italic">Frei</div>
@@ -353,28 +371,33 @@ const ReisendeBadges = ({ roles, exhaustion, onChangeExhaustion, isDM, sessionDa
   
   const getPlayerName = (playerId) => {
     if (!playerId) return null;
-    const player = players.find(p => p.odooUserId === playerId || p.odooUserId?.toString() === playerId?.toString());
+    const playerIdStr = String(playerId);
+    const player = players.find(p => String(p.odooUserId) === playerIdStr);
     return player?.ingameName || player?.name || 'Unbekannt';
   };
 
-  const getRoleForPlayer = (playerId) => {
-    for (const [roleId, assignedId] of Object.entries(roles || {})) {
-      if (assignedId === playerId) {
-        return REISE_ROLES.find(r => r.id === roleId);
+  // Sammle alle Spieler mit einer Rolle (unterstützt Arrays)
+  const travelers = [];
+  for (const [roleId, assigned] of Object.entries(roles || {})) {
+    if (!assigned) continue;
+    const playerIds = Array.isArray(assigned) ? assigned.map(String) : [String(assigned)];
+    const role = REISE_ROLES.find(r => r.id === roleId);
+    
+    for (const playerId of playerIds) {
+      // Prüfe ob Spieler schon in der Liste (kann mehrere Rollen haben)
+      const existing = travelers.find(t => t.playerId === playerId);
+      if (existing) {
+        existing.roles.push(role);
+      } else {
+        travelers.push({
+          playerId,
+          playerName: getPlayerName(playerId),
+          roles: [role],
+          exhaustionLevel: exhaustion?.[playerId] || 0,
+        });
       }
     }
-    return null;
-  };
-
-  // Sammle alle Spieler mit einer Rolle
-  const travelers = Object.entries(roles || {})
-    .filter(([_, playerId]) => playerId)
-    .map(([roleId, playerId]) => ({
-      playerId,
-      playerName: getPlayerName(playerId),
-      role: REISE_ROLES.find(r => r.id === roleId),
-      exhaustionLevel: exhaustion?.[playerId] || 0,
-    }));
+  }
 
   if (travelers.length === 0) {
     return (
@@ -386,14 +409,18 @@ const ReisendeBadges = ({ roles, exhaustion, onChangeExhaustion, isDM, sessionDa
 
   return (
     <div className="flex flex-wrap gap-3 justify-center">
-      {travelers.map(({ playerId, playerName, role, exhaustionLevel }) => (
+      {travelers.map(({ playerId, playerName, roles: playerRoles, exhaustionLevel }) => (
         <div
           key={playerId}
           className="flex items-center gap-2 bg-white/70 border border-amber-200 rounded-lg px-3 py-2 shadow-sm"
           data-testid={`traveler-badge-${playerId}`}
         >
-          {/* Rollen-Icon */}
-          {role && <role.Icon className={`w-4 h-4 ${role.color}`} />}
+          {/* Rollen-Icons */}
+          <div className="flex gap-1">
+            {playerRoles.map((role, i) => role && (
+              <role.Icon key={i} className={`w-4 h-4 ${role.color}`} title={role.name} />
+            ))}
+          </div>
           
           {/* Spielername */}
           <span className="font-medium text-amber-900 text-sm">{playerName}</span>
@@ -525,19 +552,9 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
     saveField({ currentDayId: id });
   };
 
-  const handleAssignRole = (roleId, playerId) => {
-    const newRoles = { ...roles };
-    
-    // Entferne Spieler von anderen Rollen (ein Spieler kann nur eine Rolle haben)
-    if (playerId) {
-      for (const key of Object.keys(newRoles)) {
-        if (newRoles[key] === playerId) {
-          newRoles[key] = null;
-        }
-      }
-    }
-    
-    newRoles[roleId] = playerId;
+  const handleAssignRole = (roleId, playerIds) => {
+    // playerIds ist jetzt ein Array oder null
+    const newRoles = { ...roles, [roleId]: playerIds };
     setRoles(newRoles);
     saveField({ roles: newRoles });
   };
