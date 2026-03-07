@@ -705,7 +705,7 @@ async def update_event(session_id: str, event_id: str, request: Request, db: Asy
     payload = await request.json()
     now = datetime.now(timezone.utc)
     update = {"updatedAt": now}
-    for field in ("eventName", "status", "startPoint", "destination"):
+    for field in ("eventName", "status", "startPoint", "destination", "days", "currentDayId"):
         if field in payload:
             update[field] = payload[field]
     

@@ -4,6 +4,82 @@ import { toast } from '../hooks/use-toast';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
+/* ─────────────────────────────────────────────
+   Perlenkette – Elvish pearl necklace
+───────────────────────────────────────────── */
+const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
+  const pearlStyle = (active) => ({
+    background: active
+      ? 'radial-gradient(ellipse at 32% 28%, #ffffff 0%, #fef9ec 20%, #fde68a 48%, #d97706 82%, #92400e 100%)'
+      : 'radial-gradient(ellipse at 32% 28%, #fffef5 0%, #fef9ec 28%, #fde68a 58%, #f59e0b 86%, #b45309 100%)',
+    boxShadow: active
+      ? 'inset -1px -2px 3px rgba(0,0,0,0.18), inset 1px 1px 3px rgba(255,255,255,0.95), 0 0 14px 4px rgba(251,191,36,0.55), 0 2px 5px rgba(0,0,0,0.14)'
+      : 'inset -1px -1px 2px rgba(0,0,0,0.12), inset 1px 1px 2px rgba(255,255,255,0.85), 0 1px 3px rgba(0,0,0,0.08)',
+  });
+
+  const Connector = ({ faint }) => (
+    <div className="flex items-center flex-shrink-0">
+      <div className={`h-px w-5 ${faint ? 'bg-gradient-to-r from-amber-200/40 to-transparent' : 'bg-amber-300/55'}`} />
+      <div
+        className={`w-[5px] h-[5px] rotate-45 border ${faint ? 'border-amber-200/30 bg-transparent' : 'border-amber-400/50 bg-amber-200/40'}`}
+        style={{ boxShadow: faint ? 'none' : 'inset 0 0 2px rgba(251,191,36,0.3)' }}
+      />
+      <div className={`h-px w-5 ${faint ? 'bg-gradient-to-l from-amber-200/30 to-transparent' : 'bg-amber-300/55'}`} />
+    </div>
+  );
+
+  return (
+    <div className="flex items-center justify-center py-5 select-none overflow-x-auto">
+      {/* Linker Abschluss */}
+      <span className="text-amber-400/50 flex-shrink-0 mr-1" style={{ fontSize: '11px', letterSpacing: '0.05em' }}>◈</span>
+      <div className="h-px w-4 bg-gradient-to-r from-transparent to-amber-300/55 flex-shrink-0" />
+
+      {days.map((day, i) => (
+        <React.Fragment key={day.id}>
+          {i > 0 && <Connector />}
+          <button
+            onClick={() => onSelectDay(day.id)}
+            title={`Tag ${day.number}`}
+            className="flex-shrink-0 rounded-full transition-all duration-300 focus:outline-none hover:scale-110 active:scale-95"
+            style={{
+              width:  currentDayId === day.id ? '20px' : '14px',
+              height: currentDayId === day.id ? '20px' : '14px',
+              ...pearlStyle(currentDayId === day.id),
+            }}
+            data-testid={`pearl-day-${day.id}`}
+          />
+        </React.Fragment>
+      ))}
+
+      {/* Neue Perle – nur DM */}
+      {isDM && (
+        <>
+          {days.length > 0 && <Connector faint />}
+          <button
+            onClick={onAddDay}
+            className="flex-shrink-0 rounded-full transition-all duration-300 focus:outline-none hover:scale-110"
+            title="Tag hinzufügen"
+            style={{
+              width: '14px', height: '14px',
+              background: 'transparent',
+              border: '1.5px dashed rgba(217,119,6,0.45)',
+              boxShadow: 'none',
+            }}
+            data-testid="pearl-add-day"
+          />
+        </>
+      )}
+
+      {/* Rechter Abschluss */}
+      <div className="h-px w-4 bg-gradient-to-l from-transparent to-amber-300/55 flex-shrink-0" />
+      <span className="text-amber-400/50 flex-shrink-0 ml-1" style={{ fontSize: '11px', letterSpacing: '0.05em' }}>◈</span>
+    </div>
+  );
+};
+
+/* ─────────────────────────────────────────────
+   Reise-Hauptkomponente
+───────────────────────────────────────────── */
 const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
   const sid = sessionData?.sessionId || sessionData?.id;
   const isDM = sessionData?.role === 'dm';
@@ -12,27 +88,31 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
   const [eventName, setEventName]     = useState(eventData?.eventName || '');
   const [startPoint, setStartPoint]   = useState(eventData?.startPoint || '');
   const [destination, setDestination] = useState(eventData?.destination || '');
+  const [days, setDays]               = useState(eventData?.days || []);
+  const [currentDayId, setCurrentDayId] = useState(eventData?.currentDayId || null);
   const [editingName, setEditingName] = useState(false);
   const [showCloseModal, setShowCloseModal] = useState(false);
   const [closingName, setClosingName] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving]           = useState(false);
   const nameInputRef = useRef(null);
 
-  // Sync wenn ein anderer Client Felder ändert
+  // SSE-Sync
   useEffect(() => {
     if (!sid) return;
     const es = DiceService.connectToSSE(sid, (evt) => {
       if (evt.type === 'event_updated' && evt.data?.id === eventId) {
-        if (evt.data.status !== undefined)      setStatus(evt.data.status);
-        if (evt.data.eventName !== undefined)   setEventName(evt.data.eventName);
-        if (evt.data.startPoint !== undefined)  setStartPoint(evt.data.startPoint);
-        if (evt.data.destination !== undefined) setDestination(evt.data.destination);
+        const d = evt.data;
+        if (d.status      !== undefined) setStatus(d.status);
+        if (d.eventName   !== undefined) setEventName(d.eventName);
+        if (d.startPoint  !== undefined) setStartPoint(d.startPoint);
+        if (d.destination !== undefined) setDestination(d.destination);
+        if (d.days        !== undefined) setDays(d.days);
+        if (d.currentDayId !== undefined) setCurrentDayId(d.currentDayId);
       }
     }, () => {});
     return () => { if (es) es.close(); };
   }, [sid, eventId]);
 
-  // Fokus auf Titelfeld wenn Editiermodus aktiviert
   useEffect(() => {
     if (editingName && nameInputRef.current) nameInputRef.current.focus();
   }, [editingName]);
@@ -51,28 +131,34 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
 
   const handleNameBlur = () => {
     setEditingName(false);
-    const name = eventName.trim();
-    saveField({ eventName: name });
+    saveField({ eventName: eventName.trim() });
   };
 
-  const handleStartPointBlur = () => saveField({ startPoint: startPoint.trim() });
-  const handleDestinationBlur = () => saveField({ destination: destination.trim() });
+  const handleAddDay = () => {
+    const newDay = { id: crypto.randomUUID(), number: days.length + 1 };
+    const newDays = [...days, newDay];
+    setDays(newDays);
+    setCurrentDayId(newDay.id);
+    saveField({ days: newDays, currentDayId: newDay.id });
+  };
+
+  const handleSelectDay = (id) => {
+    setCurrentDayId(id);
+    saveField({ currentDayId: id });
+  };
 
   const handleStart = async () => {
     if (!isDM || status !== 'vorbereitung') return;
     setSaving(true);
     try {
       await fetch(`${API}/api/sessions/${sid}/events/${eventId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: 'aktiv' }),
       });
       setStatus('aktiv');
     } catch {
       toast({ title: 'Fehler', description: 'Status konnte nicht geändert werden.', variant: 'destructive' });
-    } finally {
-      setSaving(false);
-    }
+    } finally { setSaving(false); }
   };
 
   const handleClose = async () => {
@@ -81,8 +167,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
     const name = closingName.trim() || eventName.trim() || 'Unbenannte Reise';
     try {
       await fetch(`${API}/api/sessions/${sid}/events/${eventId}/archive`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ eventName: name }),
       });
       toast({ title: 'Reise abgeschlossen', description: `"${name}" wurde archiviert.` });
@@ -90,9 +175,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
       if (onArchived) onArchived();
     } catch {
       toast({ title: 'Fehler', description: 'Konnte nicht archiviert werden.', variant: 'destructive' });
-    } finally {
-      setSaving(false);
-    }
+    } finally { setSaving(false); }
   };
 
   const displayName = eventName.trim() || 'Reise';
@@ -102,14 +185,11 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
       <div className="mx-4 mt-4 rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50 to-yellow-50 shadow-lg overflow-hidden">
 
         {/* ── Ampel & Titel ── */}
-        <div className="flex flex-col items-center pt-6 pb-4 px-4">
+        <div className="flex flex-col items-center pt-6 pb-2 px-4">
           <div className="text-emerald-500/60 text-xs tracking-[0.35em] font-light mb-0.5">✦ ᚱ ᛖ ᛁ ᛊ ᛖ ✦</div>
 
-          {/* Editierbarer Titel */}
           {editingName ? (
-            <input
-              ref={nameInputRef}
-              value={eventName}
+            <input ref={nameInputRef} value={eventName}
               onChange={e => setEventName(e.target.value)}
               onBlur={handleNameBlur}
               onKeyDown={e => { if (e.key === 'Enter') handleNameBlur(); if (e.key === 'Escape') { setEventName(eventData?.eventName || ''); setEditingName(false); } }}
@@ -123,9 +203,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
               title={isDM ? 'Klicken zum Bearbeiten' : ''}
               className={`text-2xl font-bold text-amber-900 leading-tight ${isDM ? 'cursor-pointer hover:text-amber-600 border-b border-transparent hover:border-amber-400 transition-colors' : ''}`}
               data-testid="reise-title"
-            >
-              {displayName}
-            </h2>
+            >{displayName}</h2>
           )}
 
           <div className="flex items-center gap-1 mt-0.5 text-emerald-400/50 text-[10px] tracking-widest">
@@ -135,8 +213,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
           {/* Ampel */}
           <div className="flex items-center justify-center gap-0 mt-3 mb-1">
             <span className="text-emerald-300/70 text-xs mr-3 tracking-widest">✧</span>
-
-            <div title="In Vorbereitung (nur DM)"
+            <div title="In Vorbereitung"
               className={`w-4 h-4 rounded-full border-2 transition-all duration-300 cursor-default ${status === 'vorbereitung' ? 'bg-yellow-400 border-yellow-600 shadow-[0_0_8px_2px_rgba(234,179,8,0.5)] scale-125' : 'bg-amber-100/60 border-amber-300/50'}`}
             />
             <div className="w-10 border-t border-amber-300/50 mx-1" />
@@ -147,18 +224,30 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
             <div className="w-10 border-t border-amber-300/50 mx-1" />
             <button onClick={isDM && status === 'aktiv' ? () => { setClosingName(displayName); setShowCloseModal(true); } : undefined}
               disabled={!isDM || status !== 'aktiv'}
-              title={isDM ? 'Reise beenden & archivieren' : ''}
+              title={isDM ? 'Reise beenden' : ''}
               className={`w-4 h-4 rounded-full border-2 transition-all duration-300 focus:outline-none ${showCloseModal ? 'bg-red-500 border-red-700 shadow-[0_0_8px_2px_rgba(239,68,68,0.5)] scale-125' : 'bg-amber-100/60 border-amber-300/50'} ${isDM && status === 'aktiv' ? 'cursor-pointer hover:bg-red-200 hover:border-red-400' : 'cursor-default'}`}
             />
             <span className="text-emerald-300/70 text-xs ml-3 tracking-widest">✧</span>
           </div>
-
-          <div className="mt-1 text-xs text-amber-500/80 tracking-wide">
+          <div className="mt-1 mb-1 text-xs text-amber-500/80 tracking-wide">
             {status === 'vorbereitung' && 'In Vorbereitung'}
             {status === 'aktiv' && 'Reise läuft'}
             {status === 'archiviert' && 'Abgeschlossen'}
           </div>
         </div>
+
+        {/* ── Perlenkette ── */}
+        {(status === 'aktiv' || isDM) && (
+          <div className="border-t border-amber-200/40 bg-gradient-to-b from-amber-50/80 to-yellow-50/60 px-4">
+            <PearlChain
+              days={days}
+              currentDayId={currentDayId}
+              onSelectDay={handleSelectDay}
+              onAddDay={handleAddDay}
+              isDM={isDM}
+            />
+          </div>
+        )}
 
         {/* ── Inhalt ── */}
         {status === 'vorbereitung' && !isDM ? (
@@ -169,42 +258,27 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
           </div>
         ) : (
           <div className="border-t border-amber-200/60 px-6 py-6 space-y-5">
-            {/* Ausgangspunkt – nur DM editierbar */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-amber-700 uppercase tracking-wider">
-                Ausgangspunkt
-              </label>
+              <label className="block text-xs font-semibold text-amber-700 uppercase tracking-wider">Ausgangspunkt</label>
               {isDM ? (
-                <input
-                  type="text"
-                  value={startPoint}
-                  onChange={e => setStartPoint(e.target.value)}
-                  onBlur={handleStartPointBlur}
+                <input type="text" value={startPoint} onChange={e => setStartPoint(e.target.value)}
+                  onBlur={() => saveField({ startPoint: startPoint.trim() })}
                   placeholder="Wo beginnt die Reise?"
                   className="w-full max-w-sm px-3 py-2 text-sm bg-white/80 border border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-300 text-amber-900 placeholder-amber-300"
-                  data-testid="reise-startpoint-input"
-                />
+                  data-testid="reise-startpoint-input" />
               ) : (
                 <p className="text-sm text-amber-800 px-3 py-2 bg-white/50 rounded-lg border border-amber-100 min-h-[2.25rem] max-w-sm">
                   {startPoint || <span className="text-amber-300 italic">Noch nicht festgelegt</span>}
                 </p>
               )}
             </div>
-
-            {/* Ziel – DM und Spieler editierbar */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-amber-700 uppercase tracking-wider">
-                Ziel
-              </label>
-              <input
-                type="text"
-                value={destination}
-                onChange={e => setDestination(e.target.value)}
-                onBlur={handleDestinationBlur}
+              <label className="block text-xs font-semibold text-amber-700 uppercase tracking-wider">Ziel</label>
+              <input type="text" value={destination} onChange={e => setDestination(e.target.value)}
+                onBlur={() => saveField({ destination: destination.trim() })}
                 placeholder="Wohin führt die Reise?"
                 className="w-full max-w-sm px-3 py-2 text-sm bg-white/80 border border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-300 text-amber-900 placeholder-amber-300"
-                data-testid="reise-destination-input"
-              />
+                data-testid="reise-destination-input" />
             </div>
           </div>
         )}
@@ -216,21 +290,14 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
           <div className="bg-amber-50 border-2 border-amber-400 rounded-xl p-6 w-full max-w-sm shadow-2xl">
             <h3 className="text-lg font-bold text-amber-900 mb-1">Reise abschließen</h3>
             <p className="text-sm text-amber-700 mb-4">Name für die Historie:</p>
-            <input
-              type="text"
-              value={closingName}
-              onChange={e => setClosingName(e.target.value)}
+            <input type="text" value={closingName} onChange={e => setClosingName(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleClose()}
               placeholder="z.B. Reise nach Mordor"
               className="w-full border border-amber-300 rounded px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-amber-400"
-              autoFocus
-              data-testid="reise-close-name-input"
-            />
+              autoFocus data-testid="reise-close-name-input" />
             <div className="flex gap-2 justify-end">
               <button onClick={() => setShowCloseModal(false)}
-                className="px-4 py-2 text-sm rounded border border-amber-300 text-amber-700 hover:bg-amber-100">
-                Abbrechen
-              </button>
+                className="px-4 py-2 text-sm rounded border border-amber-300 text-amber-700 hover:bg-amber-100">Abbrechen</button>
               <button onClick={handleClose} disabled={saving}
                 className="px-4 py-2 text-sm rounded bg-red-600 text-white hover:bg-red-700 font-semibold"
                 data-testid="reise-close-confirm-btn">
