@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -218,9 +218,12 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   // Events laden wenn Session sich ändert
   useEffect(() => { loadActiveEvents(); }, [loadActiveEvents]);
 
-  // Ältestes Event automatisch auswählen wenn Event-Tab geöffnet wird
+  // Ältestes Event automatisch auswählen wenn man ZUM Event-Reiter wechselt (nicht wenn schon drin)
+  const prevTabRef = useRef(null);
   useEffect(() => {
-    if (activeTab === 'arena' && activeEvents.length > 0 && !selectedEventId) {
+    const wasOnArena = prevTabRef.current === 'arena';
+    prevTabRef.current = activeTab;
+    if (activeTab === 'arena' && !wasOnArena && activeEvents.length > 0 && !selectedEventId) {
       const sorted = [...activeEvents].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
       setSelectedEventId(sorted[0].id);
     }

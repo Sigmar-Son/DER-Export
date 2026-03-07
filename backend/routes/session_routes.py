@@ -890,6 +890,12 @@ async def list_arena_archives(session_id: str, db: AsyncIOMotorDatabase = Depend
         out.append(d)
     return out
 
+@router.delete("/{session_id}/arena/archives/{archive_id}")
+async def delete_arena_archive(session_id: str, archive_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Löscht einen archivierten Eintrag aus der Event-Historie"""
+    await db.arena_archives.delete_one({"id": archive_id, "sessionId": session_id})
+    return {"status": "deleted"}
+
 # =============================
 # Arena Active Enemies (im Kampf)
 # =============================
