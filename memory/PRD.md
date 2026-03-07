@@ -16,7 +16,7 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 - Session export/import (JSON with base64-encoded images)
 
 ### Dice Roller
-- W6 dice system with conditions (Bevorzugt, Benachteiligt, Verzweifelt, Erschopft)
+- W6 dice system with conditions (Bevorzugt, Benachteiligt, Verzweifelt, Erschöpft)
 - Secret rolls for DM
 - Roll history per session
 
@@ -28,11 +28,15 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 - Session logbook entries by DM and players
 - Auto-save on tab switch
 
-### Arena (Event Tab)
+### Arena / Event System
+- **Event Architecture**: Browser-tab strip directly below main navigation
+- **Persistent tabs**: Active events shown as tabs on ALL main tabs (not just Event tab)
+- **Parallel events**: Multiple Kampf and Reise events can be active simultaneously
+- **DM creates events**: "+ Neu" dropdown in tab strip → Neuer Kampf / Neue Reise
+- **Session Events collection**: `session_events` stores persistent event state
 - Enemy badge system (create, edit, deploy to combat)
 - Grid-based arena with hero positioning
 - Header artwork image
-- **Needs refactoring**: Arena.jsx is 1400+ lines
 
 ### Story (DM Only)
 - Story writing tool for DM
@@ -48,11 +52,23 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 ## Data Collections
 - `sessions`, `character_overlay`, `character_notes`
 - `logbook_entries`, `stories`
-- `arena_enemies`, `arena_active_enemies`, `arena_combat_status`
+- `arena_enemies`, `arena_active_enemies`, `arena_combat_status`, `arena_combat_positions`
+- `arena_archives`, `session_events`
 - `wiki_topics`, `wiki_articles`, `wiki_documents`
 - `dice_rolls`, `session_imports`
 
-## What's Been Completed (Feb-Mar 2026)
+## Key DB Schema
+- `session_events`: `{ id, sessionId, eventType: ("kampf" | "reise"), eventName, status: ("vorbereitung" | "aktiv" | "archiviert"), createdAt, updatedAt }`
+- `arena_active_enemies`: includes `eventId` field linking to session_event
+- `arena_combat_positions`: includes `eventId` field
+
+## Key API Endpoints (Events)
+- `POST /api/sessions/{id}/events` – creates new event (kampf/reise)
+- `GET /api/sessions/{id}/events` – lists all events for session
+- `PUT /api/sessions/{id}/events/{event_id}` – updates event (name, status)
+- `POST /api/sessions/{id}/events/{event_id}/archive` – archives event + arena data
+
+## What's Been Completed (Feb–Mar 2026)
 - [x] Rules Wiki full CRUD (topics, articles, image galleries)
 - [x] JPG viewer with fixed A4 sizing (non-scaling)
 - [x] Wiki data integrated into session export/import (including base64 images)
@@ -61,20 +77,28 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 - [x] DM21 Button Layout fix (Export/Import on first row, Undo smaller on second row)
 - [x] **Arena Library Split**: Feindlich/Freundlich single-action toggle with creatureType field
 - [x] **Normalized Badge Sizing**: Fixed 480px badge width, 540px Card frame, no screen scaling
-- [x] **Badge Layout**: Attributsstufe diamond moved to right side next to Bearbeiten button, overflow fixed in edit mode
-- [x] **Friendly NPCs in Arena**: NPCs behave like players (positionable by DM), teal badges, cell highlighting during placement
-- [x] **EventHub**: New routing component for event types (Kampf/Reise)
-- [x] **Event Tab Hover Dropdown**: DM sees "Neuer Kampf" / "Neue Reise" on hover
-- [x] **Event Tab Click**: Shows active event or past events (chronological, newest first)
-- [x] **eventType field**: Added to arena_combat_status, archives, and export/import
-- [x] All testing passed (iteration_1: wiki/viewer, iteration_2: archives/layout, iteration_3: library split)
+- [x] **Badge Layout**: Attributsstufe diamond moved to right side next to Bearbeiten button
+- [x] **Friendly NPCs in Arena**: NPCs behave like players (positionable by DM), teal badges
+- [x] **Backend Bug Fix**: Removed undefined `_get_json_body()`, all event endpoints now use FastAPI Request
+- [x] **Event Tab Architecture (Mar 2026)**: Browser-style tab strip below main nav, persistent across all tabs, DM creates events via "+ Neu" dropdown, parallel events supported, SSE real-time sync
 
 ## Known Issues
 - P0: Character profiles may not load for players joining a session (S2PlayerProfiles.jsx) - UNVERIFIED
+- Minor: "Maximum update depth exceeded" React warning (pre-existing, non-functional)
 - Minor: Two "Reisen" entries in sidebar (one legacy empty PDF document)
-- Pending: Arena display scaling with screen size (arena combat view, not library)
 
 ## Backlog
-- P1: Arena.jsx refactoring (1400+ lines -> smaller components)
-- P2: Combat flow mechanics (initiative, attacks, damage)
-- P3: Drag & Drop hero positioning in Arena
+### P0
+- Implement Reise event view (content TBD by user – user needs to define requirements)
+
+### P1
+- Arena.jsx refactoring (1400+ lines → smaller components: CombatGridView, EnemyDetailsPanel)
+- Fix character profiles loading bug (S2PlayerProfiles.jsx)
+
+### P2
+- Combat flow mechanics (initiative, turn order, attacks, damage)
+- Drag & Drop hero positioning in Arena
+
+### P3
+- Event name editing (inline edit of event tab name)
+- Export/Import to include session_events collection
