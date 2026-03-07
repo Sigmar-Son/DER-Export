@@ -162,7 +162,51 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM, selectedT
 
   return (
     <div className="flex flex-col items-center py-5 select-none">
-      {/* Perlenkette */}
+      {/* Zeile 1: Nummerierung (nur ungerade Tage) */}
+      <div className="flex items-center justify-center px-4 mb-1">
+        {/* Platzhalter für linken Abschluss */}
+        <div className="flex items-center">
+          <span className="text-transparent flex-shrink-0 mr-1" style={{ fontSize: '12px' }}>◈</span>
+          <div className="w-4 flex-shrink-0" />
+        </div>
+        
+        {/* Platzhalter für Rubin am Start */}
+        {currentDayId === null && days.length > 0 && (
+          <>
+            <div className="w-[22px] h-4" />
+            <div className="w-[55px]" />
+          </>
+        )}
+        
+        {days.map((day, i) => (
+          <React.Fragment key={`num-${day.id}`}>
+            {i > 0 && <div className="w-[55px]" />}
+            <div className="w-[12px] flex items-center justify-center">
+              {day.number % 2 === 1 ? (
+                <span className="text-[10px] text-amber-500 font-medium">{day.number}</span>
+              ) : (
+                <span className="text-transparent text-[10px]">0</span>
+              )}
+            </div>
+          </React.Fragment>
+        ))}
+        
+        {/* Platzhalter für Add-Button */}
+        {isDM && (
+          <>
+            {days.length > 0 && <div className="w-[55px]" />}
+            <div className="w-[18px]" />
+          </>
+        )}
+        
+        {/* Platzhalter für rechten Abschluss */}
+        <div className="flex items-center">
+          <div className="w-4 flex-shrink-0" />
+          <span className="text-transparent flex-shrink-0 ml-1" style={{ fontSize: '12px' }}>◈</span>
+        </div>
+      </div>
+
+      {/* Zeile 2: Perlenkette */}
       <div className="flex items-center justify-center overflow-visible px-4">
         {/* Linker Abschluss */}
         <div className="flex items-center">
@@ -181,64 +225,29 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM, selectedT
         {days.map((day, i) => (
           <React.Fragment key={day.id}>
             {i > 0 && <Connector />}
-            <div className="flex flex-col items-center relative">
-              {currentDayId === day.id ? (
-                /* Rubin-Edelstein für aktiven Tag (Cursor) */
-                <button
-                  onClick={() => handlePearlClick(day.id)}
-                  className={`focus:outline-none transition-transform hover:scale-110 ${
-                    selectedTagebuchDayId === day.id ? 'ring-2 ring-amber-400 ring-offset-2 rounded-full' : ''
-                  }`}
-                  title={`Tag ${day.number} - Klicken für Tagebuch`}
-                >
-                  <RubyGem />
-                </button>
-              ) : (
-                /* Goldene Perle für andere Tage - klickbar für Tagebuch */
-                <button 
-                  onClick={() => handlePearlClick(day.id)}
-                  className={`flex-shrink-0 rounded-full transition-all hover:scale-125 focus:outline-none ${
-                    selectedTagebuchDayId === day.id ? 'ring-2 ring-amber-400 ring-offset-1' : ''
-                  }`}
-                  style={pearlStyle}
-                  title={`Tag ${day.number} - Klicken für Tagebuch`}
-                  data-testid={`pearl-day-${day.id}`}
-                />
-              )}
-              
-              {/* Reaktions-Picker (nur wenn ausgewählt) */}
-              {showReactionPicker === day.id && (
-                <div className="absolute top-full mt-1 flex gap-1 bg-white/95 border border-amber-200 rounded-lg p-1 shadow-lg z-10">
-                  {REACTION_SYMBOLS.map(r => (
-                    <button
-                      key={r.id}
-                      onClick={(e) => { e.stopPropagation(); handleReactionSelect(day.id, r.id); }}
-                      className="w-6 h-6 flex items-center justify-center hover:bg-amber-100 rounded text-sm"
-                      title={r.title}
-                    >
-                      {r.symbol}
-                    </button>
-                  ))}
-                </div>
-              )}
-              
-              {/* Nummer unter Perle (nur ungerade Tage) */}
-              {day.number % 2 === 1 && (
-                <span className="text-[9px] text-amber-500 mt-0.5 font-medium">{day.number}</span>
-              )}
-              
-              {/* Reaktionen unter der Perle */}
-              {reactions?.[day.id]?.length > 0 && (
-                <div className="flex gap-0.5 mt-0.5">
-                  {reactions[day.id].map((rId, idx) => {
-                    const symbol = REACTION_SYMBOLS.find(r => r.id === rId)?.symbol;
-                    return symbol ? (
-                      <span key={idx} className="text-[10px]">{symbol}</span>
-                    ) : null;
-                  })}
-                </div>
-              )}
-            </div>
+            {currentDayId === day.id ? (
+              /* Rubin-Edelstein für aktiven Tag (Cursor) */
+              <button
+                onClick={() => handlePearlClick(day.id)}
+                className={`focus:outline-none transition-transform hover:scale-110 flex-shrink-0 ${
+                  selectedTagebuchDayId === day.id ? 'ring-2 ring-amber-400 ring-offset-2 rounded-full' : ''
+                }`}
+                title={`Tag ${day.number} - Klicken für Tagebuch`}
+              >
+                <RubyGem />
+              </button>
+            ) : (
+              /* Goldene Perle für andere Tage - klickbar für Tagebuch */
+              <button 
+                onClick={() => handlePearlClick(day.id)}
+                className={`flex-shrink-0 rounded-full transition-all hover:scale-125 focus:outline-none ${
+                  selectedTagebuchDayId === day.id ? 'ring-2 ring-amber-400 ring-offset-1' : ''
+                }`}
+                style={pearlStyle}
+                title={`Tag ${day.number} - Klicken für Tagebuch`}
+                data-testid={`pearl-day-${day.id}`}
+              />
+            )}
           </React.Fragment>
         ))}
 
@@ -264,6 +273,72 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM, selectedT
         <div className="flex items-center">
           <div className="h-px w-4 bg-gradient-to-l from-transparent to-amber-500/60 flex-shrink-0" />
           <span className="text-amber-600/70 flex-shrink-0 ml-1" style={{ fontSize: '12px' }}>◈</span>
+        </div>
+      </div>
+
+      {/* Zeile 3: Symbole/Reaktionen */}
+      <div className="flex items-center justify-center px-4 mt-1 relative">
+        {/* Platzhalter für linken Abschluss */}
+        <div className="flex items-center">
+          <span className="text-transparent flex-shrink-0 mr-1" style={{ fontSize: '12px' }}>◈</span>
+          <div className="w-4 flex-shrink-0" />
+        </div>
+        
+        {/* Platzhalter für Rubin am Start */}
+        {currentDayId === null && days.length > 0 && (
+          <>
+            <div className="w-[22px] h-5" />
+            <div className="w-[55px]" />
+          </>
+        )}
+        
+        {days.map((day, i) => (
+          <React.Fragment key={`sym-${day.id}`}>
+            {i > 0 && <div className="w-[55px]" />}
+            <div className="w-[12px] flex flex-col items-center justify-start relative">
+              {/* Reaktions-Picker (nur wenn ausgewählt) */}
+              {showReactionPicker === day.id && (
+                <div className="absolute top-0 left-1/2 -translate-x-1/2 flex gap-1 bg-white/95 border border-amber-200 rounded-lg p-1.5 shadow-lg z-20">
+                  {REACTION_SYMBOLS.map(r => (
+                    <button
+                      key={r.id}
+                      onClick={(e) => { e.stopPropagation(); handleReactionSelect(day.id, r.id); }}
+                      className="w-7 h-7 flex items-center justify-center hover:bg-amber-100 rounded text-base"
+                      title={r.title}
+                    >
+                      {r.symbol}
+                    </button>
+                  ))}
+                </div>
+              )}
+              
+              {/* Reaktionen */}
+              {reactions?.[day.id]?.length > 0 && (
+                <div className="flex flex-col items-center">
+                  {reactions[day.id].map((rId, idx) => {
+                    const symbol = REACTION_SYMBOLS.find(r => r.id === rId)?.symbol;
+                    return symbol ? (
+                      <span key={idx} className="text-xs leading-tight">{symbol}</span>
+                    ) : null;
+                  })}
+                </div>
+              )}
+            </div>
+          </React.Fragment>
+        ))}
+        
+        {/* Platzhalter für Add-Button */}
+        {isDM && (
+          <>
+            {days.length > 0 && <div className="w-[55px]" />}
+            <div className="w-[18px]" />
+          </>
+        )}
+        
+        {/* Platzhalter für rechten Abschluss */}
+        <div className="flex items-center">
+          <div className="w-4 flex-shrink-0" />
+          <span className="text-transparent flex-shrink-0 ml-1" style={{ fontSize: '12px' }}>◈</span>
         </div>
       </div>
 
