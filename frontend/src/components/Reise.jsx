@@ -8,10 +8,20 @@ const API = process.env.REACT_APP_BACKEND_URL;
 /* ─────────────────────────────────────────────
    Perlenkette – Elvish pearl necklace mit Rubin-Edelstein
 ───────────────────────────────────────────── */
-const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM, selectedTagebuchDayId, onSelectTagebuchDay }) => {
+const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM, selectedTagebuchDayId, onSelectTagebuchDay, reactions, onAddReaction }) => {
   
   // Finde Index des aktuellen Tags (Cursor)
   const currentIndex = currentDayId ? days.findIndex(d => d.id === currentDayId) : -1;
+  
+  // Verfügbare Reaktions-Symbole
+  const REACTION_SYMBOLS = [
+    { id: 'exclamation', symbol: '❗', title: 'Wichtig' },
+    { id: 'tower', symbol: '🏰', title: 'Turm' },
+    { id: 'treasure', symbol: '💰', title: 'Schatz' },
+    { id: 'swords', symbol: '⚔️', title: 'Kampf' },
+  ];
+  
+  const [showReactionPicker, setShowReactionPicker] = useState(null); // dayId oder null
   
   const handlePrev = () => {
     if (currentIndex > 0) {
@@ -34,6 +44,12 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM, selectedT
   // Perle anklicken für Tagebuch (für alle User)
   const handlePearlClick = (dayId) => {
     onSelectTagebuchDay(dayId);
+    setShowReactionPicker(showReactionPicker === dayId ? null : dayId);
+  };
+
+  const handleReactionSelect = (dayId, reactionId) => {
+    onAddReaction(dayId, reactionId);
+    setShowReactionPicker(null);
   };
 
   // Goldene Perle Style
@@ -165,29 +181,64 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM, selectedT
         {days.map((day, i) => (
           <React.Fragment key={day.id}>
             {i > 0 && <Connector />}
-            {currentDayId === day.id ? (
-              /* Rubin-Edelstein für aktiven Tag (Cursor) */
-              <button
-                onClick={() => handlePearlClick(day.id)}
-                className={`focus:outline-none transition-transform hover:scale-110 ${
-                  selectedTagebuchDayId === day.id ? 'ring-2 ring-amber-400 ring-offset-2 rounded-full' : ''
-                }`}
-                title={`Tag ${day.number} - Klicken für Tagebuch`}
-              >
-                <RubyGem />
-              </button>
-            ) : (
-              /* Goldene Perle für andere Tage - klickbar für Tagebuch */
-              <button 
-                onClick={() => handlePearlClick(day.id)}
-                className={`flex-shrink-0 rounded-full transition-all hover:scale-125 focus:outline-none ${
-                  selectedTagebuchDayId === day.id ? 'ring-2 ring-amber-400 ring-offset-1' : ''
-                }`}
-                style={pearlStyle}
-                title={`Tag ${day.number} - Klicken für Tagebuch`}
-                data-testid={`pearl-day-${day.id}`}
-              />
-            )}
+            <div className="flex flex-col items-center relative">
+              {currentDayId === day.id ? (
+                /* Rubin-Edelstein für aktiven Tag (Cursor) */
+                <button
+                  onClick={() => handlePearlClick(day.id)}
+                  className={`focus:outline-none transition-transform hover:scale-110 ${
+                    selectedTagebuchDayId === day.id ? 'ring-2 ring-amber-400 ring-offset-2 rounded-full' : ''
+                  }`}
+                  title={`Tag ${day.number} - Klicken für Tagebuch`}
+                >
+                  <RubyGem />
+                </button>
+              ) : (
+                /* Goldene Perle für andere Tage - klickbar für Tagebuch */
+                <button 
+                  onClick={() => handlePearlClick(day.id)}
+                  className={`flex-shrink-0 rounded-full transition-all hover:scale-125 focus:outline-none ${
+                    selectedTagebuchDayId === day.id ? 'ring-2 ring-amber-400 ring-offset-1' : ''
+                  }`}
+                  style={pearlStyle}
+                  title={`Tag ${day.number} - Klicken für Tagebuch`}
+                  data-testid={`pearl-day-${day.id}`}
+                />
+              )}
+              
+              {/* Reaktions-Picker (nur wenn ausgewählt) */}
+              {showReactionPicker === day.id && (
+                <div className="absolute top-full mt-1 flex gap-1 bg-white/95 border border-amber-200 rounded-lg p-1 shadow-lg z-10">
+                  {REACTION_SYMBOLS.map(r => (
+                    <button
+                      key={r.id}
+                      onClick={(e) => { e.stopPropagation(); handleReactionSelect(day.id, r.id); }}
+                      className="w-6 h-6 flex items-center justify-center hover:bg-amber-100 rounded text-sm"
+                      title={r.title}
+                    >
+                      {r.symbol}
+                    </button>
+                  ))}
+                </div>
+              )}
+              
+              {/* Nummer unter Perle (nur ungerade Tage) */}
+              {day.number % 2 === 1 && (
+                <span className="text-[9px] text-amber-500 mt-0.5 font-medium">{day.number}</span>
+              )}
+              
+              {/* Reaktionen unter der Perle */}
+              {reactions?.[day.id]?.length > 0 && (
+                <div className="flex gap-0.5 mt-0.5">
+                  {reactions[day.id].map((rId, idx) => {
+                    const symbol = REACTION_SYMBOLS.find(r => r.id === rId)?.symbol;
+                    return symbol ? (
+                      <span key={idx} className="text-[10px]">{symbol}</span>
+                    ) : null;
+                  })}
+                </div>
+              )}
+            </div>
           </React.Fragment>
         ))}
 
@@ -1052,6 +1103,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
   const [exhaustion, setExhaustion]   = useState(eventData?.exhaustion || {});
   const [ereignisse, setEreignisse]   = useState(eventData?.ereignisse || []);
   const [tagebuch, setTagebuch]       = useState(eventData?.tagebuch || {});
+  const [reactions, setReactions]     = useState(eventData?.reactions || {}); // Reaktionen pro Tag
   const [selectedTagebuchDayId, setSelectedTagebuchDayId] = useState(null); // Separate State für Tagebuch
   const [editingName, setEditingName] = useState(false);
   const [showCloseModal, setShowCloseModal] = useState(false);
@@ -1075,6 +1127,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
         if (d.exhaustion  !== undefined) setExhaustion(d.exhaustion);
         if (d.ereignisse  !== undefined) setEreignisse(d.ereignisse);
         if (d.tagebuch    !== undefined) setTagebuch(d.tagebuch);
+        if (d.reactions   !== undefined) setReactions(d.reactions);
       }
     }, () => {});
     return () => { if (es) es.close(); };
@@ -1130,6 +1183,18 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
     const newTagebuch = { ...tagebuch, [dayId]: newContent };
     setTagebuch(newTagebuch);
     saveField({ tagebuch: newTagebuch });
+  };
+
+  const handleAddReaction = (dayId, reactionId) => {
+    const dayReactions = reactions[dayId] || [];
+    // Toggle: Wenn schon vorhanden, entfernen; sonst hinzufügen
+    const newDayReactions = dayReactions.includes(reactionId)
+      ? dayReactions.filter(r => r !== reactionId)
+      : [...dayReactions, reactionId];
+    
+    const newReactions = { ...reactions, [dayId]: newDayReactions };
+    setReactions(newReactions);
+    saveField({ reactions: newReactions });
   };
 
   const handleAssignRole = (roleId, playerIds) => {
@@ -1268,6 +1333,8 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
               isDM={isDM}
               selectedTagebuchDayId={selectedTagebuchDayId}
               onSelectTagebuchDay={setSelectedTagebuchDayId}
+              reactions={reactions}
+              onAddReaction={handleAddReaction}
             />
           </div>
         )}
