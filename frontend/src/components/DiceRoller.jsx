@@ -4,7 +4,7 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Separator } from './ui/separator';
-import { Dice6, Users, Zap, Shield, AlertTriangle, Target, ScrollText, BookOpen, Feather } from 'lucide-react';
+import { Dice6, Users, Zap, Shield, AlertTriangle, Target, ScrollText, BookOpen, Feather, Swords, MapPin } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
 import { DiceService } from '../services/diceService';
 import { SessionService } from '../services/sessionService';
@@ -14,6 +14,7 @@ import CharacterSheet from './CharacterSheet';
 import Wiki from './Wiki';
 import Story from './Story';
 import Arena from './Arena';
+import EventHub from './EventHub';
 
 const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const [numD6, setNumD6] = useState(2);
@@ -241,27 +242,49 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               <Users className="w-4 h-4" />
               Charakterbogen {sessionData?.role === 'dm' && dmViewPlayer && `(${dmViewPlayer.ingameName})`}
             </button>
-            <button
-              onClick={(e) => {
-                e.preventDefault();
-                handleTabSwitch('arena');
-                if (sessionData?.role === 'dm') setDmViewPlayer(null);
-              }}
-              className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all relative ${
-                activeTab === 'arena'
-                  ? 'text-amber-200 border-b-2 border-amber-400 bg-amber-900/30'
-                  : 'text-amber-300 hover:text-amber-200 hover:bg-amber-900/20'
-              }`}
-            >
-              <Dice6 className="w-4 h-4" />
-              Event
-              {showArenaNotification && sessionData?.role !== 'dm' && (
-                <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
-                </span>
+            <div className="relative group">
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleTabSwitch('arena');
+                  if (sessionData?.role === 'dm') setDmViewPlayer(null);
+                }}
+                className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all relative ${
+                  activeTab === 'arena'
+                    ? 'text-amber-200 border-b-2 border-amber-400 bg-amber-900/30'
+                    : 'text-amber-300 hover:text-amber-200 hover:bg-amber-900/20'
+                }`}
+                data-testid="event-tab-btn"
+              >
+                <Dice6 className="w-4 h-4" />
+                Event
+                {showArenaNotification && sessionData?.role !== 'dm' && (
+                  <span className="absolute -top-1 -right-1 flex h-3 w-3">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                  </span>
+                )}
+              </button>
+              {/* DM Hover Dropdown: Neues Event erstellen */}
+              {sessionData?.role === 'dm' && (
+                <div className="absolute left-0 top-full hidden group-hover:flex flex-col bg-amber-950 border border-amber-700 rounded-b-lg shadow-xl z-50 min-w-[180px]" data-testid="event-hover-dropdown">
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handleTabSwitch('arena'); }}
+                    className="px-4 py-2.5 text-left text-sm text-amber-200 hover:bg-amber-800 flex items-center gap-2 border-b border-amber-800"
+                    data-testid="dropdown-new-kampf"
+                  >
+                    <Swords className="w-3.5 h-3.5 text-red-400" /> Neuer Kampf
+                  </button>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handleTabSwitch('arena'); }}
+                    className="px-4 py-2.5 text-left text-sm text-amber-200 hover:bg-amber-800 flex items-center gap-2"
+                    data-testid="dropdown-new-reise"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-emerald-400" /> Neue Reise
+                  </button>
+                </div>
               )}
-            </button>
+            </div>
             <button
               onClick={(e) => {
                 e.preventDefault();
@@ -326,7 +349,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
             )
           )}
           {activeTab === 'arena' && (
-            <Arena sessionData={sessionData} onTabSave={handleTabSaveRegistration} />
+            <EventHub sessionData={sessionData} onTabSave={handleTabSaveRegistration} />
           )}
           {activeTab === 'wiki' && (
             <Wiki sessionData={sessionData} />

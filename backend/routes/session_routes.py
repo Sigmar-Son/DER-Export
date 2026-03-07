@@ -663,13 +663,26 @@ async def delete_arena_enemy(session_id: str, enemy_id: str, db: AsyncIOMotorDat
 # Arena Combat Management
 # =============================
 
+@router.post("/{session_id}/arena/combat-status/set-type")
+async def set_event_type(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Setzt den Event-Typ (kampf/reise) im Combat-Status"""
+    payload = await _get_json_body()
+    event_type = payload.get("eventType", "kampf")
+    now = datetime.now(timezone.utc)
+    await db.arena_combat_status.update_one(
+        {"sessionId": session_id},
+        {"$set": {"sessionId": session_id, "eventType": event_type, "updatedAt": now}},
+        upsert=True
+    )
+    return {"sessionId": session_id, "eventType": event_type, "updatedAt": now.isoformat()}
+
 @router.get("/{session_id}/arena/combat-status")
 async def get_combat_status(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
     """Gibt den aktuellen Kampf-Status zurück"""
     status_doc = await db.arena_combat_status.find_one({"sessionId": session_id})
     if not status_doc:
         # Standardwert: Kampf nicht aktiv
-        return {"sessionId": session_id, "combatActive": False, "updatedAt": datetime.now(timezone.utc).isoformat()}
+        return {"sessionId": session_id, "combatActive": False, "eventType": "kampf", "updatedAt": datetime.now(timezone.utc).isoformat()}
     status_doc.pop('_id', None)
     return status_doc
 
@@ -721,11 +734,16 @@ async def close_combat_and_archive(session_id: str, payload: Dict[str, Any], db:
     positions_doc = await db.arena_combat_positions.find_one({"sessionId": session_id})
     positions = positions_doc.get("positions", {}) if positions_doc else {}
 
+    # Lese aktuellen Event-Typ
+    combat_status = await db.arena_combat_status.find_one({"sessionId": session_id})
+    event_type = combat_status.get("eventType", "kampf") if combat_status else "kampf"
+
     # Archiv-Eintrag erstellen
     archive_doc = {
         "id": str(uuid.uuid4()),
         "sessionId": session_id,
         "eventName": event_name,
+        "eventType": event_type,
         "archivedAt": now,
         "enemies": active_enemies,
         "positions": positions,
@@ -741,10 +759,10 @@ async def close_combat_and_archive(session_id: str, payload: Dict[str, Any], db:
         upsert=True
     )
 
-    # Kampf-Status auf inaktiv setzen
+    # Kampf-Status auf inaktiv setzen und eventType leeren
     await db.arena_combat_status.update_one(
         {"sessionId": session_id},
-        {"$set": {"sessionId": session_id, "combatActive": False, "updatedAt": now}},
+        {"$set": {"sessionId": session_id, "combatActive": False, "eventType": "", "updatedAt": now}},
         upsert=True
     )
 

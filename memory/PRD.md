@@ -63,7 +63,10 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 - [x] **Normalized Badge Sizing**: Fixed 480px badge width, 540px Card frame, no screen scaling
 - [x] **Badge Layout**: Attributsstufe diamond moved to right side next to Bearbeiten button, overflow fixed in edit mode
 - [x] **Friendly NPCs in Arena**: NPCs behave like players (positionable by DM), teal badges, cell highlighting during placement
-- [x] **SSE Real-time Sync Fix**: Arena SSE URL corrected (/api/sse/session/{sid}), datetime serialization fixed, arena_combat_reset listener added
+- [x] **EventHub**: New routing component for event types (Kampf/Reise)
+- [x] **Event Tab Hover Dropdown**: DM sees "Neuer Kampf" / "Neue Reise" on hover
+- [x] **Event Tab Click**: Shows active event or past events (chronological, newest first)
+- [x] **eventType field**: Added to arena_combat_status, archives, and export/import
 - [x] All testing passed (iteration_1: wiki/viewer, iteration_2: archives/layout, iteration_3: library split)
 
 ## Known Issues
