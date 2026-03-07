@@ -268,17 +268,14 @@ const REISE_ROLES = [
 ];
 
 const ReiseRollen = ({ roles, onAssignRole, currentPlayerId, currentPlayerName, isDM, sessionData }) => {
-  // Spielerliste aus sessionData (profiles, nicht players!)
+  // Nur Spieler-Profile (keine DMs)
   const profiles = sessionData?.backendSession?.profiles || [];
+  const playerProfiles = profiles.filter(p => p.role === 'player');
   
   const getPlayerName = (odooUserId) => {
     if (!odooUserId) return null;
     const odooIdStr = String(odooUserId);
-    // Profile haben id (die odooUserId) und ingameName
-    const profile = profiles.find(p => 
-      String(p.id) === odooIdStr || 
-      String(p.odooUserId) === odooIdStr
-    );
+    const profile = playerProfiles.find(p => String(p.id) === odooIdStr);
     return profile?.ingameName || profile?.name || null;
   };
 
@@ -287,13 +284,15 @@ const ReiseRollen = ({ roles, onAssignRole, currentPlayerId, currentPlayerName, 
     const assigned = roles?.[roleId];
     if (!assigned) return [];
     // Unterstütze beide Formate: Array oder einzelner Wert (Rückwärtskompatibilität)
-    return Array.isArray(assigned) ? assigned.map(String) : [String(assigned)];
+    const ids = Array.isArray(assigned) ? assigned.map(String) : [String(assigned)];
+    // Filtere nur gültige Spieler (nicht DM)
+    return ids.filter(id => getPlayerName(id) !== null);
   };
 
   const currentPlayerIdStr = currentPlayerId ? String(currentPlayerId) : '';
 
   const handleRoleClick = (roleId) => {
-    if (isDM) return;
+    if (isDM) return; // DM kann keine Rolle übernehmen
     
     const assignedPlayers = getAssignedPlayers(roleId);
     const isAssignedToMe = assignedPlayers.includes(currentPlayerIdStr);
@@ -312,7 +311,7 @@ const ReiseRollen = ({ roles, onAssignRole, currentPlayerId, currentPlayerName, 
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
       {REISE_ROLES.map(role => {
         const assignedPlayers = getAssignedPlayers(role.id);
-        const isAssignedToMe = assignedPlayers.includes(currentPlayerIdStr);
+        const isAssignedToMe = !isDM && assignedPlayers.includes(currentPlayerIdStr);
         const hasAssignments = assignedPlayers.length > 0;
         
         return (
@@ -347,7 +346,7 @@ const ReiseRollen = ({ roles, onAssignRole, currentPlayerId, currentPlayerName, 
                   const isMe = odooUserId === currentPlayerIdStr;
                   return (
                     <div key={i} className={`${isMe ? 'text-amber-700 font-medium' : 'text-amber-600'}`}>
-                      {isMe ? `✓ ${currentPlayerName || 'Du'}` : (playerName || 'Spieler')}
+                      {playerName}
                     </div>
                   );
                 })}
@@ -370,16 +369,16 @@ const ReiseRollen = ({ roles, onAssignRole, currentPlayerId, currentPlayerName, 
 /* ─────────────────────────────────────────────
    Reisende-Badges mit Erschöpfung
 ───────────────────────────────────────────── */
-const ReisendeBadges = ({ roles, exhaustion, onChangeExhaustion, isDM, sessionData, currentPlayerName }) => {
+const ReisendeBadges = ({ roles, exhaustion, onChangeExhaustion, isDM, sessionData }) => {
   const profiles = sessionData?.backendSession?.profiles || [];
+  
+  // Nur Spieler-Profile (keine DMs)
+  const playerProfiles = profiles.filter(p => p.role === 'player');
   
   const getPlayerName = (odooUserId) => {
     if (!odooUserId) return null;
     const odooIdStr = String(odooUserId);
-    const profile = profiles.find(p => 
-      String(p.id) === odooIdStr || 
-      String(p.odooUserId) === odooIdStr
-    );
+    const profile = playerProfiles.find(p => String(p.id) === odooIdStr);
     return profile?.ingameName || profile?.name || null;
   };
 
@@ -391,15 +390,18 @@ const ReisendeBadges = ({ roles, exhaustion, onChangeExhaustion, isDM, sessionDa
     const role = REISE_ROLES.find(r => r.id === roleId);
     
     for (const odooUserId of playerIds) {
+      // Nur echte Spieler anzeigen (nicht DM)
+      const playerName = getPlayerName(odooUserId);
+      if (!playerName) continue; // Überspringe wenn kein Spieler-Profil gefunden
+      
       // Prüfe ob Spieler schon in der Liste (kann mehrere Rollen haben)
       const existing = travelers.find(t => t.odooUserId === odooUserId);
       if (existing) {
         existing.roles.push(role);
       } else {
-        const playerName = getPlayerName(odooUserId);
         travelers.push({
           odooUserId,
-          playerName: playerName || currentPlayerName || 'Spieler',
+          playerName,
           roles: [role],
           exhaustionLevel: exhaustion?.[odooUserId] || 0,
         });
@@ -416,11 +418,11 @@ const ReisendeBadges = ({ roles, exhaustion, onChangeExhaustion, isDM, sessionDa
   }
 
   return (
-    <div className="flex flex-wrap gap-3 justify-center">
+    <div className="flex flex-col gap-2">
       {travelers.map(({ odooUserId, playerName, roles: playerRoles, exhaustionLevel }) => (
         <div
           key={odooUserId}
-          className="flex items-center gap-2 bg-white/70 border border-amber-200 rounded-lg px-3 py-2 shadow-sm"
+          className="flex items-center gap-3 bg-white/70 border border-amber-200 rounded-lg px-4 py-2 shadow-sm"
           data-testid={`traveler-badge-${odooUserId}`}
         >
           {/* Rollen-Icons */}
@@ -431,15 +433,15 @@ const ReisendeBadges = ({ roles, exhaustion, onChangeExhaustion, isDM, sessionDa
           </div>
           
           {/* Spielername */}
-          <span className="font-medium text-amber-900 text-sm">{playerName}</span>
+          <span className="font-medium text-amber-900 text-sm min-w-[120px]">{playerName}</span>
           
           {/* Erschöpfungs-Anzeige */}
-          <div className="flex items-center gap-1 ml-2 pl-2 border-l border-amber-200">
+          <div className="flex items-center gap-1 ml-auto pl-3 border-l border-amber-200">
             {/* Minus Button (nur DM) */}
             {isDM && exhaustionLevel > 0 && (
               <button
                 onClick={() => onChangeExhaustion(odooUserId, exhaustionLevel - 1)}
-                className="w-4 h-4 rounded-full bg-amber-100 hover:bg-amber-200 flex items-center justify-center text-amber-600 transition-colors"
+                className="w-5 h-5 rounded-full bg-amber-100 hover:bg-amber-200 flex items-center justify-center text-amber-600 transition-colors"
                 title="Erschöpfung verringern"
               >
                 <Minus className="w-3 h-3" />
@@ -470,8 +472,8 @@ const ReisendeBadges = ({ roles, exhaustion, onChangeExhaustion, isDM, sessionDa
             {/* Plus Button (nur DM) */}
             {isDM && (
               <button
-                onClick={() => onChangeExhaustion(playerId, exhaustionLevel + 1)}
-                className="w-4 h-4 rounded-full bg-amber-100 hover:bg-amber-200 flex items-center justify-center text-amber-600 transition-colors"
+                onClick={() => onChangeExhaustion(odooUserId, exhaustionLevel + 1)}
+                className="w-5 h-5 rounded-full bg-amber-100 hover:bg-amber-200 flex items-center justify-center text-amber-600 transition-colors"
                 title="Erschöpfung erhöhen"
               >
                 <Plus className="w-3 h-3" />
@@ -754,7 +756,6 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
               onChangeExhaustion={handleChangeExhaustion}
               isDM={isDM}
               sessionData={sessionData}
-              currentPlayerName={currentPlayerName}
             />
           </div>
         )}
