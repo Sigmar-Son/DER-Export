@@ -816,11 +816,12 @@ async def add_enemy_to_arena(session_id: str, payload: Dict[str, Any], db: Async
     await db.arena_active_enemies.insert_one(doc)
     doc.pop('_id', None)
     
-    # SSE Broadcast für Echtzeit-Sync
+    # SSE Broadcast für Echtzeit-Sync - convert datetime to ISO string for JSON serialization
+    sse_doc = {**doc, 'createdAt': now.isoformat(), 'updatedAt': now.isoformat()}
     await sse_service.broadcast_to_session(session_id, {
         "type": "arena_enemy_added",
         "sessionId": session_id,
-        "enemy": doc
+        "enemy": sse_doc
     })
     
     return doc
@@ -852,11 +853,15 @@ async def update_active_enemy(session_id: str, enemy_id: str, payload: Dict[str,
         raise HTTPException(status_code=404, detail='Aktiver Gegner nicht gefunden')
     doc.pop('_id', None)
     
-    # SSE Broadcast für Echtzeit-Sync
+    # SSE Broadcast für Echtzeit-Sync - serialize datetime fields for JSON
+    sse_doc = {**doc}
+    for key in ['createdAt', 'updatedAt']:
+        if key in sse_doc and isinstance(sse_doc[key], datetime):
+            sse_doc[key] = sse_doc[key].isoformat()
     await sse_service.broadcast_to_session(session_id, {
         "type": "arena_enemy_updated",
         "sessionId": session_id,
-        "enemy": doc
+        "enemy": sse_doc
     })
     
     return doc

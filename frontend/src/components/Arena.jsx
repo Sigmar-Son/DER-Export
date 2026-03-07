@@ -276,7 +276,7 @@ const Arena = ({ sessionData, onTabSave }) => {
     if (!sid) return;
 
     const backendUrl = process.env.REACT_APP_BACKEND_URL || '';
-    const eventSource = new EventSource(`${backendUrl}/api/sse/${sid}`);
+    const eventSource = new EventSource(`${backendUrl}/api/sse/session/${sid}`);
 
     // Combat Positions Updates
     eventSource.addEventListener('arena_positions_updated', (event) => {
@@ -330,7 +330,7 @@ const Arena = ({ sessionData, onTabSave }) => {
     eventSource.addEventListener('arena_combat_closed', (event) => {
       try {
         const data = JSON.parse(event.data);
-        console.log('🏁 Arena Combat Closed via SSE:', data);
+        console.log('Arena Combat Closed via SSE:', data);
         setCombatActive(false);
         setArenaEnemies([]);
         setCombatPositions({});
@@ -338,6 +338,19 @@ const Arena = ({ sessionData, onTabSave }) => {
         setSelectedPlayer(null);
       } catch (e) {
         console.error('Fehler beim Verarbeiten von SSE arena_combat_closed:', e);
+      }
+    });
+
+    // Arena Combat Reset (Vorbereitung) – Positionen leeren
+    eventSource.addEventListener('arena_combat_reset', (event) => {
+      try {
+        console.log('Arena Combat Reset via SSE');
+        setCombatActive(false);
+        setCombatPositions({});
+        setSelectedEnemy(null);
+        setSelectedPlayer(null);
+      } catch (e) {
+        console.error('Fehler beim Verarbeiten von SSE arena_combat_reset:', e);
       }
     });
 
