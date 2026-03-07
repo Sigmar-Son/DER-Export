@@ -167,7 +167,7 @@ const ArenaEnemyDetail = ({ enemy, onUpdate, onClose }) => {
 };
 
 // Simple public tab visible to all users
-const Arena = ({ sessionData, onTabSave }) => {
+const Arena = ({ sessionData, onTabSave, eventId, onArchived }) => {
   const [showCombatLibrary, setShowCombatLibrary] = React.useState(false);
   const [filter, setFilter] = React.useState('');
   const [enemies, setEnemies] = React.useState([]);
@@ -204,8 +204,10 @@ const Arena = ({ sessionData, onTabSave }) => {
   const sid = sessionData?.sessionId || sessionData?.id;
 
   // Split arena enemies into hostiles (table rows) and friendly NPCs (positionable like players)
-  const arenaHostiles = arenaEnemies.filter(e => e.creatureType !== 'npc');
-  const arenaFriendlyNPCs = arenaEnemies.filter(e => e.creatureType === 'npc');
+  // Filter by eventId if provided
+  const eventEnemies = eventId ? arenaEnemies.filter(e => e.eventId === eventId || (!e.eventId && !eventId)) : arenaEnemies;
+  const arenaHostiles = eventEnemies.filter(e => e.creatureType !== 'npc');
+  const arenaFriendlyNPCs = eventEnemies.filter(e => e.creatureType === 'npc');
 
   const loadEnemies = async () => {
     if (!sid) return;
@@ -489,7 +491,17 @@ const Arena = ({ sessionData, onTabSave }) => {
     const sid = sessionData?.sessionId || sessionData?.id;
     if (!sid) return;
     try {
-      await ArenaService.closeCombatAndArchive(sid, closingEventName);
+      if (eventId) {
+        // Neues Event-System: Archiviere ueber Event-Endpoint
+        await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/sessions/${sid}/events/${eventId}/archive`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ eventName: closingEventName }),
+        });
+      } else {
+        // Legacy: Altes System
+        await ArenaService.closeCombatAndArchive(sid, closingEventName);
+      }
       setCombatActive(false);
       setArenaEnemies([]);
       setCombatPositions({});
@@ -498,9 +510,10 @@ const Arena = ({ sessionData, onTabSave }) => {
       setShowCloseModal(false);
       setClosingEventName('');
       toast({ title: 'Ereignis gespeichert', description: `"${closingEventName || 'Unbenanntes Ereignis'}" wurde archiviert.` });
+      if (onArchived) onArchived();
     } catch (e) {
-      console.error('Fehler beim Archivieren des Kampfes:', e);
-      toast({ title: 'Fehler', description: e.message || 'Kampf konnte nicht archiviert werden', variant: 'destructive' });
+      console.error('Fehler beim Archivieren:', e);
+      toast({ title: 'Fehler', description: e.message || 'Archivierung fehlgeschlagen', variant: 'destructive' });
     }
   };
 
@@ -523,6 +536,7 @@ const Arena = ({ sessionData, onTabSave }) => {
         originalId: enemy.id,
         displayName: '',
         creatureType: enemy.creatureType || 'enemy',
+        eventId: eventId || '',
       };
       
       // Speichere in MongoDB

@@ -15,7 +15,7 @@ import threading
 from queue import Queue
 
 # Backend URL from frontend/.env
-BACKEND_URL = "https://wiki-dm-studio.preview.emergentagent.com/api"
+BACKEND_URL = "https://rpg-events.preview.emergentagent.com/api"
 
 class DiceTestSuite:
     def __init__(self):

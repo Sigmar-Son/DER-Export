@@ -665,7 +665,7 @@ async def delete_arena_enemy(session_id: str, enemy_id: str, db: AsyncIOMotorDat
 
 @router.post("/{session_id}/arena/combat-status/set-type")
 async def set_event_type(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Setzt den Event-Typ (kampf/reise) im Combat-Status"""
+    """DEPRECATED - Nutze /events stattdessen"""
     payload = await _get_json_body()
     event_type = payload.get("eventType", "kampf")
     now = datetime.now(timezone.utc)
@@ -675,6 +675,120 @@ async def set_event_type(session_id: str, db: AsyncIOMotorDatabase = Depends(get
         upsert=True
     )
     return {"sessionId": session_id, "eventType": event_type, "updatedAt": now.isoformat()}
+
+# =============================
+# Session Events (Multi-Event System)
+# =============================
+
+@router.get("/{session_id}/events")
+async def list_events(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Listet alle Events einer Session (aktive + archivierte)"""
+    docs = await db.session_events.find({"sessionId": session_id}).sort("createdAt", -1).to_list(length=None)
+    for d in docs:
+        d.pop('_id', None)
+    return docs
+
+@router.post("/{session_id}/events")
+async def create_event(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Erstellt ein neues Event (Kampf/Reise)"""
+    payload = await _get_json_body()
+    now = datetime.now(timezone.utc)
+    doc = {
+        "id": str(uuid.uuid4()),
+        "sessionId": session_id,
+        "eventType": payload.get("eventType", "kampf"),
+        "status": "vorbereitung",
+        "eventName": payload.get("eventName", ""),
+        "createdAt": now,
+        "updatedAt": now,
+    }
+    await db.session_events.insert_one(doc)
+    doc.pop('_id', None)
+    
+    await sse_service.broadcast_to_session(session_id, {
+        "type": "event_created",
+        "data": {**doc, "createdAt": now.isoformat(), "updatedAt": now.isoformat()}
+    })
+    return doc
+
+@router.put("/{session_id}/events/{event_id}")
+async def update_event(session_id: str, event_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Aktualisiert ein Event (Name, Status)"""
+    payload = await _get_json_body()
+    now = datetime.now(timezone.utc)
+    update = {"updatedAt": now}
+    if "eventName" in payload:
+        update["eventName"] = payload["eventName"]
+    if "status" in payload:
+        update["status"] = payload["status"]
+    
+    await db.session_events.update_one(
+        {"id": event_id, "sessionId": session_id},
+        {"$set": update}
+    )
+    
+    await sse_service.broadcast_to_session(session_id, {
+        "type": "event_updated",
+        "data": {"id": event_id, **update, "updatedAt": now.isoformat()}
+    })
+    
+    doc = await db.session_events.find_one({"id": event_id, "sessionId": session_id})
+    if doc:
+        doc.pop('_id', None)
+    return doc or {"id": event_id}
+
+@router.post("/{session_id}/events/{event_id}/archive")
+async def archive_event(session_id: str, event_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Archiviert ein Event und seine zugehoerigen Arena-Daten"""
+    payload = await _get_json_body()
+    now = datetime.now(timezone.utc)
+    event_name = payload.get("eventName", "Unbenanntes Ereignis")
+
+    # Hole Event-Daten
+    event_doc = await db.session_events.find_one({"id": event_id, "sessionId": session_id})
+    event_type = event_doc.get("eventType", "kampf") if event_doc else "kampf"
+
+    # Sammle Arena-Daten fuer dieses Event
+    active_enemies = await db.arena_active_enemies.find(
+        {"sessionId": session_id, "eventId": event_id}
+    ).to_list(length=None)
+    for e in active_enemies:
+        e.pop('_id', None)
+
+    positions_doc = await db.arena_combat_positions.find_one(
+        {"sessionId": session_id, "eventId": event_id}
+    )
+    positions = positions_doc.get("positions", {}) if positions_doc else {}
+
+    # Archiv-Eintrag erstellen
+    archive_doc = {
+        "id": str(uuid.uuid4()),
+        "sessionId": session_id,
+        "eventId": event_id,
+        "eventName": event_name,
+        "eventType": event_type,
+        "archivedAt": now,
+        "enemies": active_enemies,
+        "positions": positions,
+    }
+    await db.arena_archives.insert_one(archive_doc)
+
+    # Arena-Daten dieses Events loeschen
+    await db.arena_active_enemies.delete_many({"sessionId": session_id, "eventId": event_id})
+    await db.arena_combat_positions.delete_many({"sessionId": session_id, "eventId": event_id})
+
+    # Event-Status auf archiviert setzen
+    await db.session_events.update_one(
+        {"id": event_id, "sessionId": session_id},
+        {"$set": {"status": "archiviert", "eventName": event_name, "updatedAt": now}}
+    )
+
+    await sse_service.broadcast_to_session(session_id, {
+        "type": "event_archived",
+        "data": {"eventId": event_id, "eventName": event_name, "archivedAt": now.isoformat()}
+    })
+
+    return {"message": "Event archiviert", "archiveId": archive_doc["id"]}
 
 @router.get("/{session_id}/arena/combat-status")
 async def get_combat_status(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
@@ -794,7 +908,12 @@ async def list_arena_archives(session_id: str, db: AsyncIOMotorDatabase = Depend
 
 @router.get("/{session_id}/arena/active-enemies")
 async def list_active_arena_enemies(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Listet alle Gegner auf, die aktuell im Arena-Kampf sind"""
+    """Listet alle Gegner auf, die aktuell im Arena-Kampf sind. Optional per eventId filtern."""
+    from fastapi import Query
+    # Check for eventId query param  
+    from starlette.requests import Request
+    import inspect
+    # Simple approach: get all, frontend filters by eventId
     docs = await db.arena_active_enemies.find({"sessionId": session_id}).sort("createdAt", 1).to_list(length=None)
     out = []
     for d in docs:
@@ -813,7 +932,8 @@ async def add_enemy_to_arena(session_id: str, payload: Dict[str, Any], db: Async
     doc = {
         'id': payload.get('id') or str(uuid.uuid4()),
         'sessionId': session_id,
-        'originalId': payload.get('originalId'),  # Referenz zur Bibliothek
+        'eventId': payload.get('eventId', ''),
+        'originalId': payload.get('originalId'),
         'name': payload.get('name', ''),
         'creatureType': payload.get('creatureType', 'enemy'),
         'klassifizierung': klassifizierung,

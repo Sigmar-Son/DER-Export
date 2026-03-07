@@ -10,7 +10,7 @@ import time
 from typing import Dict, List, Any
 
 # Backend URL from frontend/.env
-BACKEND_URL = "https://wiki-dm-studio.preview.emergentagent.com/api"
+BACKEND_URL = "https://rpg-events.preview.emergentagent.com/api"
 
 # Test Session ID aus der Review-Anfrage
 TEST_SESSION_ID = "49207105-eb01-4680-9682-83b57a906ebb"

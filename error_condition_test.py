@@ -8,7 +8,7 @@ import requests
 import json
 import time
 
-BACKEND_URL = "https://wiki-dm-studio.preview.emergentagent.com/api"
+BACKEND_URL = "https://rpg-events.preview.emergentagent.com/api"
 
 def test_story_error_conditions():
     """Test Story endpoint error conditions"""
