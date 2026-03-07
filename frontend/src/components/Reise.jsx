@@ -688,7 +688,7 @@ const Ereignisse = ({ ereignisse, onAddEreignis, onCompleteEreignis, isDM, curre
   const completedEreignisse = (ereignisse || []).filter(e => e.day !== undefined);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 max-w-2xl mx-auto">
       {/* Einheitlicher Rahmen für aktives Ereignis */}
       <div className="border-2 border-amber-300 rounded-xl bg-gradient-to-b from-amber-50/50 to-white/50 p-4">
         {/* Würfel-Kästen nebeneinander */}
@@ -853,14 +853,14 @@ const Ereignisse = ({ ereignisse, onAddEreignis, onCompleteEreignis, isDM, curre
 
         {/* Beschreibungstext unterhalb der Würfel-Kästen */}
         {reiseBeschreibung && (reiseBeschreibung.text || reiseBeschreibung.zitat) && (
-          <div className="mx-auto max-w-md bg-amber-50/30 border border-amber-100 rounded-lg p-4 mb-4">
+          <div className="bg-amber-50/30 border border-amber-100 rounded-lg p-4 mb-4">
             {reiseBeschreibung.text && (
-              <p className="text-xs text-amber-700 leading-relaxed mb-3">
+              <p className="text-sm text-amber-700 leading-relaxed mb-3">
                 {reiseBeschreibung.text}
               </p>
             )}
             {reiseBeschreibung.zitat && (
-              <p className="text-xs text-amber-600 italic leading-relaxed border-l-2 border-amber-300 pl-3">
+              <p className="text-sm text-amber-600 italic leading-relaxed border-l-2 border-amber-300 pl-3">
                 {reiseBeschreibung.zitat}
               </p>
             )}
