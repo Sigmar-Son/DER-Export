@@ -33,6 +33,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const [showArenaNotification, setShowArenaNotification] = useState(false); // Ausrufezeichen für Arena
   const [activeEvents, setActiveEvents] = useState([]);
   const [selectedEventId, setSelectedEventId] = useState(null);
+  const [showNewEventDropdown, setShowNewEventDropdown] = useState(false);
   
   // Auto-save system for tab switching
   const [currentTabSaveFunc, setCurrentTabSaveFunc] = useState(null);
@@ -171,6 +172,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const handleCreateEventTab = async (type) => {
     const sid = sessionData?.sessionId || sessionData?.id;
     if (!sid) return;
+    setShowNewEventDropdown(false);
     try {
       const res = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/sessions/${sid}/events`, {
         method: 'POST',
@@ -180,7 +182,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
       const created = await res.json();
       setActiveEvents(prev => [created, ...prev]);
       setSelectedEventId(created.id);
-      await handleTabSwitch('arena');
+      handleTabSwitch('arena');
     } catch (e) {
       console.error('Fehler beim Erstellen des Events:', e);
     }
@@ -286,7 +288,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               <Users className="w-4 h-4" />
               Charakterbogen {sessionData?.role === 'dm' && dmViewPlayer && `(${dmViewPlayer.ingameName})`}
             </button>
-            <div className="relative group">
+            <div className="relative">
               <button
                 onClick={(e) => {
                   e.preventDefault();
@@ -309,25 +311,6 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                   </span>
                 )}
               </button>
-              {/* DM Hover Dropdown: Neues Event erstellen */}
-              {sessionData?.role === 'dm' && (
-                <div className="absolute left-0 top-full hidden group-hover:flex flex-col bg-amber-950 border border-amber-700 rounded-b-lg shadow-xl z-50 min-w-[180px]" data-testid="event-hover-dropdown">
-                  <button
-                    onClick={(e) => { e.stopPropagation(); handleCreateEventTab('kampf'); }}
-                    className="px-4 py-2.5 text-left text-sm text-amber-200 hover:bg-amber-800 flex items-center gap-2 border-b border-amber-800"
-                    data-testid="dropdown-new-kampf"
-                  >
-                    <Swords className="w-3.5 h-3.5 text-red-400" /> Neuer Kampf
-                  </button>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); handleCreateEventTab('reise'); }}
-                    className="px-4 py-2.5 text-left text-sm text-amber-200 hover:bg-amber-800 flex items-center gap-2"
-                    data-testid="dropdown-new-reise"
-                  >
-                    <MapPin className="w-3.5 h-3.5 text-emerald-400" /> Neue Reise
-                  </button>
-                </div>
-              )}
             </div>
             <button
               onClick={(e) => {
@@ -395,29 +378,32 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               </span>
             )}
             {sessionData?.role === 'dm' && (
-              <div className="relative group/newev ml-auto flex-shrink-0">
+              <div className="relative ml-auto flex-shrink-0">
                 <button
+                  onClick={() => setShowNewEventDropdown(v => !v)}
                   className="flex items-center gap-1 px-3 py-1.5 text-amber-500 hover:text-amber-200 hover:bg-amber-900/30 text-xs transition-colors border-l border-amber-800/40 h-full"
                   data-testid="new-event-btn"
                 >
                   <Plus className="w-3 h-3" /> Neu
                 </button>
-                <div className="absolute right-0 top-full hidden group-hover/newev:flex flex-col bg-amber-950 border border-amber-700 rounded-b shadow-xl z-50 min-w-[160px]">
-                  <button
-                    onClick={(e) => { e.stopPropagation(); handleCreateEventTab('kampf'); }}
-                    className="px-4 py-2.5 text-left text-xs text-amber-200 hover:bg-amber-800 flex items-center gap-2 border-b border-amber-800"
-                    data-testid="create-kampf-tab"
-                  >
-                    <Swords className="w-3.5 h-3.5 text-red-400" /> Neuer Kampf
-                  </button>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); handleCreateEventTab('reise'); }}
-                    className="px-4 py-2.5 text-left text-xs text-amber-200 hover:bg-amber-800 flex items-center gap-2"
-                    data-testid="create-reise-tab"
-                  >
-                    <MapPin className="w-3.5 h-3.5 text-emerald-400" /> Neue Reise
-                  </button>
-                </div>
+                {showNewEventDropdown && (
+                  <div className="absolute right-0 top-full flex flex-col bg-amber-950 border border-amber-700 rounded-b shadow-xl z-50 min-w-[160px]">
+                    <button
+                      onClick={() => handleCreateEventTab('kampf')}
+                      className="px-4 py-2.5 text-left text-xs text-amber-200 hover:bg-amber-800 flex items-center gap-2 border-b border-amber-800"
+                      data-testid="create-kampf-tab"
+                    >
+                      <Swords className="w-3.5 h-3.5 text-red-400" /> Neuer Kampf
+                    </button>
+                    <button
+                      onClick={() => handleCreateEventTab('reise')}
+                      className="px-4 py-2.5 text-left text-xs text-amber-200 hover:bg-amber-800 flex items-center gap-2"
+                      data-testid="create-reise-tab"
+                    >
+                      <MapPin className="w-3.5 h-3.5 text-emerald-400" /> Neue Reise
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
