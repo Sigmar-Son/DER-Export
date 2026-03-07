@@ -81,6 +81,16 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 - [x] **Friendly NPCs in Arena**: NPCs behave like players (positionable by DM), teal badges
 - [x] **Backend Bug Fix**: Removed undefined `_get_json_body()`, all event endpoints now use FastAPI Request
 - [x] **Event Tab Architecture (Mar 2026)**: Browser-style tab strip below main nav, persistent across all tabs, DM creates events via "+ Neu" dropdown, parallel events supported, SSE real-time sync
+- [x] **Reise Event View (Mar 2026)**:
+  - Ampel (traffic light) status: Vorbereitung → Aktiv → Archiviert
+  - Editable title, Ausgangspunkt, Ziel fields
+  - **Perlenkette**: Elegant pearl chain day tracker with golden pearls
+  - **Rubin-Edelstein**: Diamond-shaped ruby gem with gold setting marks current day
+  - **Day Navigation**: Arrow buttons for DM to navigate between days
+  - **Reiserollen**: Anführer, Jäger, Späher, Kundschafter - multiple players per role allowed
+  - **Erschöpfungs-System**: Footprint icons per player, DM can adjust via +/- buttons
+  - Full SSE real-time sync for roles, exhaustion, and all fields
+- [x] **STANDARDS.md Update**: Added User-Identifikation section (profile.id as primary identifier)
 
 ## Known Issues
 - P1: Character profiles may not load for players joining a session (S2PlayerProfiles.jsx) - UNVERIFIED
@@ -88,7 +98,7 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 
 ## Backlog
 ### P0
-- Define and implement Pearl Click functionality (clicking a pearl will have a different function from dragging compass - TBD)
+- (None currently)
 
 ### P1
 - Arena.jsx refactoring (1400+ lines → smaller components: CombatGridView, EnemyDetailsPanel)
@@ -97,6 +107,7 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 ### P2
 - Combat flow mechanics (initiative, turn order, attacks, damage)
 - Drag & Drop hero positioning in Arena
+- Pearl click functionality (separate action from day navigation - TBD)
 
 ### P3
 - Event name editing (inline edit of event tab name)

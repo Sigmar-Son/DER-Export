@@ -193,7 +193,68 @@ im Frontend gespeichert.
 
 ---
 
-## 5. API-Konventionen
+## 5. User-Identifikation (WICHTIG)
+
+### Datenstruktur
+Jeder User (Spieler oder DM) hat ein **Profil** in der Session:
+
+```javascript
+// Profil-Struktur (in session.profiles[])
+{
+  id: "uuid-string",          // PRIMAERER IDENTIFIER - verwenden fuer alle Zuordnungen
+  ingameName: "Aragorn",      // Anzeigename im Spiel
+  role: "player" | "dm",      // Rolle in der Session
+  culture: "Duenedain",       // Kultur (nur Spieler)
+  ...
+}
+```
+
+### Identifikation im Frontend
+
+**REGEL**: Zur Identifikation eines Users IMMER die `profile.id` verwenden,
+NIEMALS andere Felder wie `odooUserId` oder externe IDs.
+
+**Problem**: Die `sessionData.playerId` wird beim Login gesetzt, kann aber
+in manchen Faellen fehlen oder nicht mit dem Profil uebereinstimmen.
+
+**Loesung**: Wenn eine zuverlaessige Identifikation benoetigt wird:
+
+```javascript
+// RICHTIG: Profil ueber ingameName finden, dann dessen ID verwenden
+const profiles = sessionData?.backendSession?.profiles || [];
+const playerProfiles = profiles.filter(p => p.role === 'player');
+
+// Finde das aktuelle Spielerprofil ueber den Namen (zuverlaessig)
+const currentPlayerProfile = !isDM 
+  ? playerProfiles.find(p => p.ingameName === currentPlayerName)
+  : null;
+const effectivePlayerId = currentPlayerProfile?.id || sessionData?.playerId;
+
+// FALSCH: Direkt sessionData.odooUserId oder andere externe IDs verwenden
+// const playerId = sessionData?.odooUserId; // NICHT VERWENDEN
+```
+
+### Spielernamen abrufen
+
+```javascript
+// Funktion zum Abrufen eines Spielernamens anhand der Profil-ID
+const getPlayerName = (profileId) => {
+  if (!profileId) return null;
+  const profile = playerProfiles.find(p => String(p.id) === String(profileId));
+  return profile?.ingameName || null;
+};
+```
+
+### Checkliste fuer User-bezogene Features
+1. **Profil-ID verwenden**: Speichere und vergleiche immer `profile.id`, nicht externe IDs
+2. **Namen ueber Profil abrufen**: `getPlayerName(profileId)` statt hartcodierte Strings
+3. **DM ausschliessen**: Bei Spieler-Features pruefen: `if (isDM) return;`
+4. **Nur Spieler-Profile filtern**: `profiles.filter(p => p.role === 'player')`
+5. **String-Vergleich**: IDs immer als String vergleichen: `String(p.id) === String(profileId)`
+
+---
+
+## 6. API-Konventionen
 
 - Alle Backend-Routen sind unter `/api` erreichbar (Kubernetes Ingress)
 - Frontend verwendet `process.env.REACT_APP_BACKEND_URL` als Basis-URL
