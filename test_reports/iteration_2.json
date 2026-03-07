@@ -1,0 +1,78 @@
+{
+  "summary": "Completed testing of Arena Archives export/import and DM21SessionInfo button layout. All 9 backend tests passed. Frontend button layout is correct: Export and Import on first row, Undo on second row with smaller outline styling. No overflow issues on desktop, tablet, or mobile viewports.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_arena_archives_export_import.py",
+    "/app/test_reports/pytest/pytest_arena_archives.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Export endpoint correctly includes 'arenaArchives' key with all required keys present",
+    "Import endpoint properly handles arenaArchives with importBatchId for undo support",
+    "_archive_current_data, _restore_archived, and _delete_imported all updated to handle arenaArchives",
+    "DM21SessionInfo button layout fixed: flex-wrap with gap-3 keeps Export/Import on first row, Undo on second row via mt-2 wrapper div",
+    "Undo button styled as variant='outline' size='sm' for smaller ghost appearance"
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_arena_archives_export_import.py"
+  ],
+  "success_rate": {
+    "backend": "100%",
+    "frontend": "100%"
+  },
+  "test_credentials": "No auth required. Session ID: 49207105-eb01-4680-9682-83b57a906ebb (Test Party Name)",
+  "seed_data_creation": "Created test arena archive via close_combat endpoint during testing",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Arena archives export/import fully tested. DM21SessionInfo button layout verified on desktop (1920px), tablet (768px), and mobile (390px). On mobile, buttons stack vertically with proper flex-wrap. All 8 data types in export: session, overlays, notes, logbookEntries, story, arenaEnemies, arenaActiveEnemies, arenaCombatStatus, arenaArchives, wikiTopics, wikiArticles, wikiDocuments.",
+  "verified_features": {
+    "exportArenaArchivesKey": {
+      "status": "PASS",
+      "details": "GET /api/sessions/{id}/export includes 'arenaArchives' key (array, may be empty if no archived combats)"
+    },
+    "exportAllRequiredKeys": {
+      "status": "PASS",
+      "details": "Export contains all 13 keys: meta, session, overlays, notes, logbookEntries, story, arenaEnemies, arenaActiveEnemies, arenaCombatStatus, arenaArchives, wikiTopics, wikiArticles, wikiDocuments"
+    },
+    "importArenaArchives": {
+      "status": "PASS",
+      "details": "POST /api/sessions/{id}/import accepts arenaArchives array and imports them with importBatchId"
+    },
+    "importCountsIncludeArenaArchives": {
+      "status": "PASS",
+      "details": "Import response counts include 'arenaArchives' field"
+    },
+    "undoImportArenaArchives": {
+      "status": "PASS",
+      "details": "POST /api/sessions/{id}/import/undo deletes imported arenaArchives and restores archived ones"
+    },
+    "arenaArchivesCRUD": {
+      "status": "PASS",
+      "details": "GET /api/sessions/{id}/arena/archives returns list; POST /api/sessions/{id}/arena/combat/close creates archive"
+    },
+    "dm21ButtonLayoutDesktop": {
+      "status": "PASS",
+      "details": "Desktop (1920px): Export and Import buttons on same row (y=572), Undo on second row (y=616, smaller 32px height vs 36px)"
+    },
+    "dm21ButtonLayoutTablet": {
+      "status": "PASS",
+      "details": "Tablet (768px): All buttons within viewport, Export+Import on first row, Undo on second row"
+    },
+    "dm21ButtonLayoutMobile": {
+      "status": "PASS",
+      "details": "Mobile (390px): Buttons wrap to stack vertically, no overflow, all within viewport"
+    },
+    "undoButtonStyling": {
+      "status": "PASS",
+      "details": "Undo button uses variant='outline' size='sm' with border-slate-500 text-slate-300 styling"
+    }
+  }
+}

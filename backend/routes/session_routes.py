@@ -150,6 +150,7 @@ async def export_session(session_id: str, db: AsyncIOMotorDatabase = Depends(get
     arena_enemies = await db.arena_enemies.find({"sessionId": session_id}).to_list(length=None)
     arena_active = await db.arena_active_enemies.find({"sessionId": session_id}).to_list(length=None)
     arena_status = await db.arena_combat_status.find_one({"sessionId": session_id})
+    arena_archives = await db.arena_archives.find({"sessionId": session_id}).to_list(length=None)
 
     # Include Global Wiki Content in Export
     wiki_topics = await db.wiki_topics.find({}).to_list(length=None)
@@ -189,6 +190,7 @@ async def export_session(session_id: str, db: AsyncIOMotorDatabase = Depends(get
         "arenaEnemies": [await _serialize_doc(x) for x in arena_enemies],
         "arenaActiveEnemies": [await _serialize_doc(x) for x in arena_active],
         "arenaCombatStatus": await _serialize_doc(arena_status) if arena_status else None,
+        "arenaArchives": [await _serialize_doc(x) for x in arena_archives],
         "wikiTopics": [await _serialize_doc(x) for x in wiki_topics],
         "wikiArticles": [await _serialize_doc(x) for x in wiki_articles],
         "wikiDocuments": serialized_wiki_docs,
@@ -218,7 +220,7 @@ def _parse_datetime(val: Any) -> Any:
 async def _archive_current_data(session_id: str, db: AsyncIOMotorDatabase, batch_id: str) -> Dict[str, int]:
     now = datetime.now(timezone.utc).isoformat()
     archived_session_id = f"{session_id}::archived::{batch_id}"
-    counts = {"overlays": 0, "notes": 0, "logbookEntries": 0, "story": 0, "session": 0, "arenaEnemies": 0, "arenaActiveEnemies": 0, "arenaCombatStatus": 0}
+    counts = {"overlays": 0, "notes": 0, "logbookEntries": 0, "story": 0, "session": 0, "arenaEnemies": 0, "arenaActiveEnemies": 0, "arenaCombatStatus": 0, "arenaArchives": 0}
 
     res = await db.character_overlay.update_many({"sessionId": session_id}, {"$set": {"sessionId": archived_session_id, "archived": True, "archivedBatchId": batch_id, "archivedAt": now}})
     counts["overlays"] = res.modified_count
@@ -234,7 +236,6 @@ async def _archive_current_data(session_id: str, db: AsyncIOMotorDatabase, batch
         await db.stories.update_one({"sessionId": session_id}, {"$set": {"sessionId": archived_session_id, "archived": True, "archivedBatchId": batch_id, "archivedAt": now}})
         counts["story"] = 1
 
-
     res = await db.arena_enemies.update_many({"sessionId": session_id}, {"$set": {"sessionId": archived_session_id, "archived": True, "archivedBatchId": batch_id, "archivedAt": now}})
     counts["arenaEnemies"] = res.modified_count
 
@@ -245,6 +246,9 @@ async def _archive_current_data(session_id: str, db: AsyncIOMotorDatabase, batch
     if status_doc:
         await db.arena_combat_status.update_one({"sessionId": session_id}, {"$set": {"sessionId": archived_session_id, "archived": True, "archivedBatchId": batch_id, "archivedAt": now}})
         counts["arenaCombatStatus"] = 1
+
+    res = await db.arena_archives.update_many({"sessionId": session_id}, {"$set": {"sessionId": archived_session_id, "archived": True, "archivedBatchId": batch_id, "archivedAt": now}})
+    counts["arenaArchives"] = res.modified_count
 
     sess = await db.sessions.find_one({"id": session_id})
     if sess:
@@ -259,7 +263,7 @@ async def _archive_current_data(session_id: str, db: AsyncIOMotorDatabase, batch
 
 async def _restore_archived(session_id: str, db: AsyncIOMotorDatabase, batch_id: str) -> Dict[str, int]:
     archived_session_id = f"{session_id}::archived::{batch_id}"
-    counts = {"overlays": 0, "notes": 0, "logbookEntries": 0, "story": 0, "session": 0, "arenaEnemies": 0, "arenaActiveEnemies": 0, "arenaCombatStatus": 0}
+    counts = {"overlays": 0, "notes": 0, "logbookEntries": 0, "story": 0, "session": 0, "arenaEnemies": 0, "arenaActiveEnemies": 0, "arenaCombatStatus": 0, "arenaArchives": 0}
 
     res = await db.character_overlay.update_many({"sessionId": archived_session_id, "archivedBatchId": batch_id}, {"$set": {"sessionId": session_id}, "$unset": {"archived": "", "archivedBatchId": "", "archivedAt": ""}})
     counts["overlays"] = res.modified_count
@@ -286,6 +290,9 @@ async def _restore_archived(session_id: str, db: AsyncIOMotorDatabase, batch_id:
         await db.arena_combat_status.update_one({"sessionId": archived_session_id, "archivedBatchId": batch_id}, {"$set": {"sessionId": session_id}, "$unset": {"archived": "", "archivedBatchId": "", "archivedAt": ""}})
         counts["arenaCombatStatus"] = 1
 
+    res = await db.arena_archives.update_many({"sessionId": archived_session_id, "archivedBatchId": batch_id}, {"$set": {"sessionId": session_id}, "$unset": {"archived": "", "archivedBatchId": "", "archivedAt": ""}})
+    counts["arenaArchives"] = res.modified_count
+
     arch = await db.session_archives.find_one({"id": session_id, "archivedBatchId": batch_id})
     if arch:
         arch.pop('_id', None)
@@ -300,7 +307,7 @@ async def _restore_archived(session_id: str, db: AsyncIOMotorDatabase, batch_id:
     return counts
 
 async def _delete_imported(db: AsyncIOMotorDatabase, batch_id: str) -> Dict[str, int]:
-    counts = {"overlays": 0, "notes": 0, "logbookEntries": 0, "story": 0, "arenaEnemies": 0, "arenaActiveEnemies": 0, "arenaCombatStatus": 0}
+    counts = {"overlays": 0, "notes": 0, "logbookEntries": 0, "story": 0, "arenaEnemies": 0, "arenaActiveEnemies": 0, "arenaCombatStatus": 0, "arenaArchives": 0}
     res = await db.character_overlay.delete_many({"importBatchId": batch_id})
     counts["overlays"] = res.deleted_count
     res = await db.character_notes.delete_many({"importBatchId": batch_id})
@@ -315,6 +322,8 @@ async def _delete_imported(db: AsyncIOMotorDatabase, batch_id: str) -> Dict[str,
     counts["arenaActiveEnemies"] = res.deleted_count
     res = await db.arena_combat_status.delete_many({"importBatchId": batch_id})
     counts["arenaCombatStatus"] = res.deleted_count
+    res = await db.arena_archives.delete_many({"importBatchId": batch_id})
+    counts["arenaArchives"] = res.deleted_count
     return counts
 
 @router.post("/{session_id}/import")
@@ -474,6 +483,17 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
             }
             await db.arena_combat_status.insert_one(doc)
 
+        # Import Arena Archives (vergangene Events)
+        arena_archives = payload.get("arenaArchives", [])
+        for arch in arena_archives:
+            arch_id = arch.get("id") or str(uuid.uuid4())
+            arch.pop("_id", None)
+            arch["sessionId"] = session_id
+            arch["archivedAt"] = _parse_datetime(arch.get("archivedAt")) or now
+            arch["importBatchId"] = batch_id
+            arch["id"] = arch_id
+            await db.arena_archives.insert_one(arch)
+
         # Import Wiki Content (Global)
         wiki_topics = payload.get("wikiTopics", [])
         for topic in wiki_topics:
@@ -529,6 +549,7 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
                 "arenaEnemies": len(arena),
                 "arenaActiveEnemies": len(arena_active),
                 "arenaCombatStatus": 1 if arena_status else 0,
+                "arenaArchives": len(arena_archives),
                 "wikiTopics": len(wiki_topics),
                 "wikiArticles": len(wiki_articles),
                 "wikiDocuments": len(wiki_documents),
