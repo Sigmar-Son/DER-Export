@@ -50,7 +50,7 @@ const EventHub = ({ sessionData, onTabSave, selectedEventId, selectedEvent, onAr
       <Reise
         sessionData={sessionData}
         eventId={selectedEventId}
-        initialStatus={selectedEvent?.status || 'vorbereitung'}
+        eventData={selectedEvent}
         onArchived={handleArchived}
       />
     );
