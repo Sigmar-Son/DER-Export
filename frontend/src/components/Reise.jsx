@@ -559,7 +559,10 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
       text: 'Die Gemeinschaft hatte das Unglück, in etwas schrecklich Quälendes hineinzugeraten, in eine Begebenheit, die höchstwahrscheinlich mit der Ausbreitung des Schattens zusammenhängt. Beispiele für solche Erfahrungen sind: Die Gemeinschaft geriet in ein verdorbenes Gebiet, entdeckte die grauenhaften Überreste von anderen Wanderern, die von Orks ermordet wurden, spürte die eisige Gegenwart eines bösen Geistes, musste einen Zug mächtiger Diener des Feindes mit ansehen, und dergleichen.',
       zitat: '„Die Sonne, ein blasses und wässriges Gelb, schimmerte durch den Nebelschleier gerade über den Westwall der Senke, in der sie lagen; im Norden, Süden und Osten war der Nebel jenseits dieses Waldes dicht, kalt und weiß. Die Luft war still, schwer und frostig."'
     }; // Verzweifelung
-    if (roll <= 3) return { text: '', zitat: '' }; // Schlechte Entscheidung
+    if (roll <= 3) return {
+      text: 'Das misslungene Ereignis brachte dem Ziel viel Leid oder Enttäuschung ein. Vielleicht konnte der Kundschafter den rechten Weg nicht finden und verlor Schlaf darüber, einen guten Pfad zu finden, der Jäger sorgte sich um knappe Vorräte, der Späher fürchtete ständig, die Gemeinschaft in Gefahr zu bringen, und dergleichen.',
+      zitat: '„Ihr überlasst die Wahl einem schlechten Entscheider", sagte Aragorn. „Seit wir die Argonath passiert haben, waren meine Entscheidungen falsch."'
+    }; // Schlechte Entscheidung
     if (roll <= 7) return { text: '', zitat: '' }; // Missgeschick
     if (roll <= 9) return { text: '', zitat: '' }; // Abkürzung
     if (roll === 10) return { text: '', zitat: '' }; // Zufallsbegegnung
