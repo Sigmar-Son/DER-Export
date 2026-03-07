@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { ChevronLeft, ChevronRight, Crown, Target, Eye, Compass } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Crown, Target, Eye, Compass, Footprints, Plus, Minus } from 'lucide-react';
 import { DiceService } from '../services/diceService';
 import { toast } from '../hooks/use-toast';
 
@@ -346,6 +346,110 @@ const ReiseRollen = ({ roles, onAssignRole, currentPlayerId, currentPlayerName, 
 };
 
 /* ─────────────────────────────────────────────
+   Reisende-Badges mit Erschöpfung
+───────────────────────────────────────────── */
+const ReisendeBadges = ({ roles, exhaustion, onChangeExhaustion, isDM, sessionData }) => {
+  const players = sessionData?.backendSession?.players || [];
+  
+  const getPlayerName = (playerId) => {
+    if (!playerId) return null;
+    const player = players.find(p => p.odooUserId === playerId || p.odooUserId?.toString() === playerId?.toString());
+    return player?.ingameName || player?.name || 'Unbekannt';
+  };
+
+  const getRoleForPlayer = (playerId) => {
+    for (const [roleId, assignedId] of Object.entries(roles || {})) {
+      if (assignedId === playerId) {
+        return REISE_ROLES.find(r => r.id === roleId);
+      }
+    }
+    return null;
+  };
+
+  // Sammle alle Spieler mit einer Rolle
+  const travelers = Object.entries(roles || {})
+    .filter(([_, playerId]) => playerId)
+    .map(([roleId, playerId]) => ({
+      playerId,
+      playerName: getPlayerName(playerId),
+      role: REISE_ROLES.find(r => r.id === roleId),
+      exhaustionLevel: exhaustion?.[playerId] || 0,
+    }));
+
+  if (travelers.length === 0) {
+    return (
+      <div className="text-center py-4 text-amber-400 text-sm italic">
+        Noch keine Reisenden in der Gemeinschaft
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap gap-3 justify-center">
+      {travelers.map(({ playerId, playerName, role, exhaustionLevel }) => (
+        <div
+          key={playerId}
+          className="flex items-center gap-2 bg-white/70 border border-amber-200 rounded-lg px-3 py-2 shadow-sm"
+          data-testid={`traveler-badge-${playerId}`}
+        >
+          {/* Rollen-Icon */}
+          {role && <role.Icon className={`w-4 h-4 ${role.color}`} />}
+          
+          {/* Spielername */}
+          <span className="font-medium text-amber-900 text-sm">{playerName}</span>
+          
+          {/* Erschöpfungs-Anzeige */}
+          <div className="flex items-center gap-1 ml-2 pl-2 border-l border-amber-200">
+            {/* Minus Button (nur DM) */}
+            {isDM && exhaustionLevel > 0 && (
+              <button
+                onClick={() => onChangeExhaustion(playerId, exhaustionLevel - 1)}
+                className="w-4 h-4 rounded-full bg-amber-100 hover:bg-amber-200 flex items-center justify-center text-amber-600 transition-colors"
+                title="Erschöpfung verringern"
+              >
+                <Minus className="w-3 h-3" />
+              </button>
+            )}
+            
+            {/* Fußabdrücke */}
+            <div className="flex items-center gap-0.5" title={`Erschöpfung: ${exhaustionLevel}`}>
+              {exhaustionLevel === 0 ? (
+                <span className="text-xs text-amber-300 italic">Erholt</span>
+              ) : (
+                Array.from({ length: Math.min(exhaustionLevel, 6) }).map((_, i) => (
+                  <Footprints 
+                    key={i} 
+                    className={`w-4 h-4 ${
+                      i < 2 ? 'text-amber-400' : 
+                      i < 4 ? 'text-orange-500' : 
+                      'text-red-500'
+                    }`}
+                  />
+                ))
+              )}
+              {exhaustionLevel > 6 && (
+                <span className="text-xs text-red-600 font-bold ml-1">+{exhaustionLevel - 6}</span>
+              )}
+            </div>
+            
+            {/* Plus Button (nur DM) */}
+            {isDM && (
+              <button
+                onClick={() => onChangeExhaustion(playerId, exhaustionLevel + 1)}
+                className="w-4 h-4 rounded-full bg-amber-100 hover:bg-amber-200 flex items-center justify-center text-amber-600 transition-colors"
+                title="Erschöpfung erhöhen"
+              >
+                <Plus className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+/* ─────────────────────────────────────────────
    Reise-Hauptkomponente
 ───────────────────────────────────────────── */
 const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
@@ -361,6 +465,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
   const [days, setDays]               = useState(eventData?.days || []);
   const [currentDayId, setCurrentDayId] = useState(eventData?.currentDayId || null);
   const [roles, setRoles]             = useState(eventData?.roles || {});
+  const [exhaustion, setExhaustion]   = useState(eventData?.exhaustion || {});
   const [editingName, setEditingName] = useState(false);
   const [showCloseModal, setShowCloseModal] = useState(false);
   const [closingName, setClosingName] = useState('');
@@ -380,6 +485,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
         if (d.days        !== undefined) setDays(d.days);
         if (d.currentDayId !== undefined) setCurrentDayId(d.currentDayId);
         if (d.roles       !== undefined) setRoles(d.roles);
+        if (d.exhaustion  !== undefined) setExhaustion(d.exhaustion);
       }
     }, () => {});
     return () => { if (es) es.close(); };
@@ -434,6 +540,13 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
     newRoles[roleId] = playerId;
     setRoles(newRoles);
     saveField({ roles: newRoles });
+  };
+
+  const handleChangeExhaustion = (playerId, newLevel) => {
+    if (!isDM) return;
+    const newExhaustion = { ...exhaustion, [playerId]: Math.max(0, newLevel) };
+    setExhaustion(newExhaustion);
+    saveField({ exhaustion: newExhaustion });
   };
 
   const handleStart = async () => {
@@ -599,6 +712,24 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
                 Klicke auf eine freie Rolle, um sie zu übernehmen. Klicke erneut, um dich abzumelden.
               </p>
             )}
+          </div>
+        )}
+
+        {/* ── Reisende mit Erschöpfung ── */}
+        {(status === 'aktiv' || (status === 'vorbereitung' && isDM)) && Object.values(roles || {}).some(v => v) && (
+          <div className="border-t border-amber-200/60 px-6 py-5 bg-gradient-to-b from-amber-50/30 to-transparent">
+            <div className="flex items-center gap-2 mb-4 justify-center">
+              <Footprints className="w-4 h-4 text-amber-500" />
+              <h3 className="text-xs font-semibold text-amber-700 uppercase tracking-wider">Reisende & Erschöpfung</h3>
+              <Footprints className="w-4 h-4 text-amber-500" />
+            </div>
+            <ReisendeBadges
+              roles={roles}
+              exhaustion={exhaustion}
+              onChangeExhaustion={handleChangeExhaustion}
+              isDM={isDM}
+              sessionData={sessionData}
+            />
           </div>
         )}
       </div>
