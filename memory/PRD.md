@@ -63,7 +63,7 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 - [x] **Normalized Badge Sizing**: Fixed 480px badge width, 540px Card frame, no screen scaling
 - [x] **Badge Layout**: Attributsstufe diamond moved to right side next to Bearbeiten button, overflow fixed in edit mode
 - [x] **Friendly NPCs in Arena**: NPCs behave like players (positionable by DM), teal badges, cell highlighting during placement
-- [x] **Detail Blocks**: DM detail/notes/Spezialeffekt blocks constrained (max-width 900px/600px)
+- [x] **SSE Real-time Sync Fix**: Arena SSE URL corrected (/api/sse/session/{sid}), datetime serialization fixed, arena_combat_reset listener added
 - [x] All testing passed (iteration_1: wiki/viewer, iteration_2: archives/layout, iteration_3: library split)
 
 ## Known Issues
