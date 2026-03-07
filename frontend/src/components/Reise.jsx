@@ -6,7 +6,7 @@ import { toast } from '../hooks/use-toast';
 const API = process.env.REACT_APP_BACKEND_URL;
 
 /* ─────────────────────────────────────────────
-   Perlenkette – Elvish pearl necklace mit Rubin
+   Perlenkette – Elvish pearl necklace mit Rubin-Edelstein
 ───────────────────────────────────────────── */
 const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
   
@@ -25,22 +25,102 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
     }
   };
 
-  // Perlen-Style: Normal (golden) oder Rubin (rot, aktiv)
-  const pearlStyle = (isActive) => isActive
-    ? {
-        // Roter Rubin für aktiven Tag
-        background: 'radial-gradient(ellipse at 30% 26%, #fecaca 0%, #f87171 25%, #dc2626 50%, #991b1b 75%, #7f1d1d 100%)',
-        boxShadow: 'inset -2px -2px 4px rgba(0,0,0,0.3), inset 1px 1px 3px rgba(255,255,255,0.4), 0 0 12px 3px rgba(220,38,38,0.5), 0 2px 4px rgba(0,0,0,0.2)',
-        width: '18px',
-        height: '18px',
-      }
-    : {
-        // Goldene Perle für andere Tage
-        background: 'radial-gradient(ellipse at 30% 26%, #fef9ec 0%, #fde68a 38%, #f59e0b 68%, #b45309 92%, #78350f 100%)',
-        boxShadow: 'inset -1px -2px 3px rgba(0,0,0,0.28), inset 1px 1px 2px rgba(255,255,255,0.75), 0 2px 4px rgba(0,0,0,0.18)',
-        width: '14px',
-        height: '14px',
-      };
+  // Goldene Perle Style
+  const pearlStyle = {
+    background: 'radial-gradient(ellipse at 30% 26%, #fef9ec 0%, #fde68a 38%, #f59e0b 68%, #b45309 92%, #78350f 100%)',
+    boxShadow: 'inset -1px -2px 3px rgba(0,0,0,0.28), inset 1px 1px 2px rgba(255,255,255,0.75), 0 2px 4px rgba(0,0,0,0.18)',
+    width: '14px',
+    height: '14px',
+  };
+
+  // Rubin-Edelstein Komponente (Diamantform mit goldener Fassung)
+  const RubyGem = () => (
+    <div className="relative flex items-center justify-center" style={{ width: '32px', height: '32px' }}>
+      {/* Goldene Fassung */}
+      <svg 
+        width="32" 
+        height="32" 
+        viewBox="0 0 32 32" 
+        className="absolute"
+        style={{ filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.3))' }}
+      >
+        {/* Äußere goldene Fassung */}
+        <path 
+          d="M16 2 L28 16 L16 30 L4 16 Z" 
+          fill="none"
+          stroke="url(#goldGradient)"
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+        />
+        {/* Innere goldene Linie */}
+        <path 
+          d="M16 5 L25 16 L16 27 L7 16 Z" 
+          fill="none"
+          stroke="url(#goldGradient)"
+          strokeWidth="1"
+          strokeLinejoin="round"
+          opacity="0.6"
+        />
+        {/* Gold Gradient Definition */}
+        <defs>
+          <linearGradient id="goldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#fde68a" />
+            <stop offset="30%" stopColor="#fbbf24" />
+            <stop offset="50%" stopColor="#f59e0b" />
+            <stop offset="70%" stopColor="#d97706" />
+            <stop offset="100%" stopColor="#b45309" />
+          </linearGradient>
+        </defs>
+      </svg>
+      
+      {/* Der Rubin-Edelstein */}
+      <svg 
+        width="22" 
+        height="22" 
+        viewBox="0 0 22 22" 
+        style={{ 
+          filter: 'drop-shadow(0 0 8px rgba(239,68,68,0.7)) drop-shadow(0 0 16px rgba(252,165,165,0.5))',
+        }}
+      >
+        <defs>
+          {/* Strahlender Rubin Gradient */}
+          <linearGradient id="rubyGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#fecaca" />
+            <stop offset="15%" stopColor="#fca5a5" />
+            <stop offset="30%" stopColor="#f87171" />
+            <stop offset="50%" stopColor="#ef4444" />
+            <stop offset="70%" stopColor="#dc2626" />
+            <stop offset="85%" stopColor="#b91c1c" />
+            <stop offset="100%" stopColor="#991b1b" />
+          </linearGradient>
+          {/* Glanz-Highlight */}
+          <linearGradient id="rubyShine" x1="0%" y1="0%" x2="50%" y2="50%">
+            <stop offset="0%" stopColor="rgba(255,255,255,0.9)" />
+            <stop offset="40%" stopColor="rgba(255,200,200,0.4)" />
+            <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+          </linearGradient>
+        </defs>
+        
+        {/* Hauptkörper des Rubins (Diamantform) */}
+        <path 
+          d="M11 1 L20 11 L11 21 L2 11 Z" 
+          fill="url(#rubyGradient)"
+        />
+        
+        {/* Glanz/Highlight oben links */}
+        <path 
+          d="M11 1 L6 6 L2 11 L11 1 Z" 
+          fill="url(#rubyShine)"
+        />
+        
+        {/* Facetten-Linien für 3D-Effekt */}
+        <path d="M11 1 L11 11" stroke="rgba(185,28,28,0.4)" strokeWidth="0.5" />
+        <path d="M2 11 L11 11" stroke="rgba(185,28,28,0.3)" strokeWidth="0.5" />
+        <path d="M11 11 L20 11" stroke="rgba(254,202,202,0.3)" strokeWidth="0.5" />
+        <path d="M11 11 L11 21" stroke="rgba(127,29,29,0.4)" strokeWidth="0.5" />
+      </svg>
+    </div>
+  );
 
   const Connector = ({ faint }) => (
     <div className="flex items-center flex-shrink-0">
@@ -54,9 +134,9 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
   );
 
   return (
-    <div className="flex flex-col items-center py-4 select-none">
+    <div className="flex flex-col items-center py-5 select-none">
       {/* Perlenkette */}
-      <div className="flex items-center justify-center overflow-x-auto px-4">
+      <div className="flex items-center justify-center overflow-visible px-4">
         {/* Linker Abschluss */}
         <div className="flex items-center">
           <span className="text-amber-600/70 flex-shrink-0 mr-1" style={{ fontSize: '12px' }}>◈</span>
@@ -66,12 +146,18 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
         {days.map((day, i) => (
           <React.Fragment key={day.id}>
             {i > 0 && <Connector />}
-            <div 
-              className="flex-shrink-0 rounded-full transition-all duration-300"
-              style={pearlStyle(currentDayId === day.id)}
-              title={`Tag ${day.number}`}
-              data-testid={`pearl-day-${day.id}`}
-            />
+            {currentDayId === day.id ? (
+              /* Rubin-Edelstein für aktiven Tag */
+              <RubyGem />
+            ) : (
+              /* Goldene Perle für andere Tage */
+              <div 
+                className="flex-shrink-0 rounded-full"
+                style={pearlStyle}
+                title={`Tag ${day.number}`}
+                data-testid={`pearl-day-${day.id}`}
+              />
+            )}
           </React.Fragment>
         ))}
 
@@ -102,7 +188,7 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
 
       {/* Navigation (nur für DM) */}
       {isDM && days.length > 0 && (
-        <div className="flex items-center gap-4 mt-3">
+        <div className="flex items-center gap-4 mt-4">
           <button
             onClick={handlePrev}
             disabled={currentIndex <= 0}
@@ -139,7 +225,7 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
       
       {/* Tagesanzeige für Spieler */}
       {!isDM && days.length > 0 && currentDayId && (
-        <div className="mt-2 text-sm text-amber-600">
+        <div className="mt-3 text-sm text-amber-600">
           Tag {days[currentIndex]?.number || 1}
         </div>
       )}
