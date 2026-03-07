@@ -565,7 +565,7 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
     }; // Schlechte Entscheidung
     if (roll <= 7) return {
       text: 'Irgendeine Widrigkeit hat dafür gesorgt, dass die Gemeinschaft langsamer wird oder sogar gänzlich anhalten muss, so dass das Ziel stärker unter den Folgen der Erschöpfung leidet. Dies kann alles Mögliche sein, angefangen von der falschen Reiseausrüstung oder mangelnden Vorräten, weswegen man fischen oder jagen muss, bis dahin, dass man einen längeren und schwierigeren Reiseweg einschlagen muss.',
-      zitat: '„Ein Seil!", murmelte er. „Kein Seil! Und erst gestern Abend hast du dir gesagt: ‚Sam, wie ist es mit einem Stück Seil? Du wirst es brauchen, wenn du keins hast.' Ja, ich werde es brauchen. Jetzt kann ich keins mehr beschaffen."'
+      zitat: '„Ein Seil!", murmelte er. „Kein Seil! Und erst gestern Abend hast du dir gesagt: ‚Sam, wie ist es mit einem Stück Seil? Du wirst es brauchen, wenn du keins hast.\' Ja, ich werde es brauchen. Jetzt kann ich keins mehr beschaffen."'
     }; // Missgeschick
     if (roll <= 9) return {
       text: 'Gelingt dem Ziel der Wurf, so kommt die Gemeinschaft schneller voran. Beispielsweise entdeckte der Späher einen kürzeren Pfad, der Kundschafter hat den Weg schnell und effizient erkundet, oder eine ergiebige Jagd hat die Gemeinschaft nicht zum Anhalten gezwungen.',
@@ -575,7 +575,10 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
       text: 'Die Helden begegnen jemandem, der ihnen unter den gegebenen Umständen von Nutzen ist. Es könnte nicht mehr sein als eine glückliche Begegnung mit anderen Reisenden, oder freundliche Bewohner des bereisten Gebietes könnten die Gemeinschaft mit Nahrung, Wasser oder besonders guten Wegbeschreibungen versorgen. Doch kann der Spielleiter auch die Gelegenheit ergreifen und eine bedeutungsvollere Begebenheit erschaffen, in der ein wichtiger Charakter eine Rolle spielt, wie beispielsweise ein Gönner.',
       zitat: '„Aber das ist verhütet worden – weil ich an einem Frühlingsabend Thorin Eichenschild in Bree traf. Eine Zufallsbegegnung, wie wir in Mittelerde sagen."'
     }; // Zufallsbegegnung
-    return { text: '', zitat: '' }; // Erfreulicher Anblick
+    return {
+      text: 'Der Spielleiter beschreibt, wie die Gemeinschaft Zeuge einer außergewöhnlichen Begebenheit wurde, die in Verbindung zu dem unterschwelligen Zauber von Mittelerde und ihren Bewohnern steht und diejenigen wieder ermutigen kann, die sie beobachten. Beispiele solcher Anblicke sind: Zeuge eines Vorbeizugs einer Gemeinschaft aus Wandernden Elben werden; einen Zusammenschluss aus Großen Adlern weit oben am Himmel fliegen sehen; die Gegenwart eines gutartigen Geistes auf einer Lichtung oder an einem Wasserfall spüren; zufällig einem der Weisen und Mächtigen begegnen und dergleichen.',
+      zitat: '„Komm mit mir Frodo!", rief der Zwerg. „Du sollst nicht weitergehen, ohne Kheled-zâram gesehen zu haben."'
+    }; // Erfreulicher Anblick
   };
 
   const rollW6 = () => {
@@ -712,7 +715,7 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
       </div>
 
       {/* W12 Ergebnis-Box (Reiseereignis) */}
-      <div className="relative bg-amber-50/50 border border-amber-200 rounded-lg p-4 min-w-[220px]">
+      <div className="relative bg-amber-50/50 border border-amber-200 rounded-lg p-4 min-w-[220px] max-w-[320px]">
         {/* Kleiner Würfel-Button oben rechts (nur DM) */}
         {isDM && (
           <button
