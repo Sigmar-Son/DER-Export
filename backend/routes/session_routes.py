@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends, Response
+from fastapi import APIRouter, HTTPException, Depends, Response, Request
 from typing import List, Dict, Any, Optional
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from models.session import SessionCreate, SessionResponse, SessionDetail, UserProfileCreate, UserProfile
@@ -663,18 +663,6 @@ async def delete_arena_enemy(session_id: str, enemy_id: str, db: AsyncIOMotorDat
 # Arena Combat Management
 # =============================
 
-@router.post("/{session_id}/arena/combat-status/set-type")
-async def set_event_type(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
-    """DEPRECATED - Nutze /events stattdessen"""
-    payload = await _get_json_body()
-    event_type = payload.get("eventType", "kampf")
-    now = datetime.now(timezone.utc)
-    await db.arena_combat_status.update_one(
-        {"sessionId": session_id},
-        {"$set": {"sessionId": session_id, "eventType": event_type, "updatedAt": now}},
-        upsert=True
-    )
-    return {"sessionId": session_id, "eventType": event_type, "updatedAt": now.isoformat()}
 
 # =============================
 # Session Events (Multi-Event System)
@@ -689,9 +677,9 @@ async def list_events(session_id: str, db: AsyncIOMotorDatabase = Depends(get_da
     return docs
 
 @router.post("/{session_id}/events")
-async def create_event(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+async def create_event(session_id: str, request: Request, db: AsyncIOMotorDatabase = Depends(get_database)):
     """Erstellt ein neues Event (Kampf/Reise)"""
-    payload = await _get_json_body()
+    payload = await request.json()
     now = datetime.now(timezone.utc)
     doc = {
         "id": str(uuid.uuid4()),
@@ -712,9 +700,9 @@ async def create_event(session_id: str, db: AsyncIOMotorDatabase = Depends(get_d
     return doc
 
 @router.put("/{session_id}/events/{event_id}")
-async def update_event(session_id: str, event_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+async def update_event(session_id: str, event_id: str, request: Request, db: AsyncIOMotorDatabase = Depends(get_database)):
     """Aktualisiert ein Event (Name, Status)"""
-    payload = await _get_json_body()
+    payload = await request.json()
     now = datetime.now(timezone.utc)
     update = {"updatedAt": now}
     if "eventName" in payload:
@@ -738,9 +726,9 @@ async def update_event(session_id: str, event_id: str, db: AsyncIOMotorDatabase 
     return doc or {"id": event_id}
 
 @router.post("/{session_id}/events/{event_id}/archive")
-async def archive_event(session_id: str, event_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+async def archive_event(session_id: str, event_id: str, request: Request, db: AsyncIOMotorDatabase = Depends(get_database)):
     """Archiviert ein Event und seine zugehoerigen Arena-Daten"""
-    payload = await _get_json_body()
+    payload = await request.json()
     now = datetime.now(timezone.utc)
     event_name = payload.get("eventName", "Unbenanntes Ereignis")
 

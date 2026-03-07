@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Separator } from './ui/separator';
-import { Dice6, Users, Zap, Shield, AlertTriangle, Target, ScrollText, BookOpen, Feather, Swords, MapPin } from 'lucide-react';
+import { Dice6, Users, Zap, Shield, AlertTriangle, Target, ScrollText, BookOpen, Feather, Swords, MapPin, Plus } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
 import { DiceService } from '../services/diceService';
 import { SessionService } from '../services/sessionService';
@@ -31,6 +31,8 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const [forceUpdate, setForceUpdate] = useState(0);
   const [dmViewPlayer, setDmViewPlayer] = useState(null); // {id, ingameName}
   const [showArenaNotification, setShowArenaNotification] = useState(false); // Ausrufezeichen für Arena
+  const [activeEvents, setActiveEvents] = useState([]);
+  const [selectedEventId, setSelectedEventId] = useState(null);
   
   // Auto-save system for tab switching
   const [currentTabSaveFunc, setCurrentTabSaveFunc] = useState(null);
@@ -82,6 +84,8 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                 setSessionData(prev => ({ ...prev, backendSession: updatedSession, _userJoinedTimestamp: Date.now() }));
               } catch {}
             }
+          } else if (['event_created', 'event_updated', 'event_archived'].includes(eventData.type)) {
+            loadActiveEvents();
           }
         },
         () => {}
@@ -150,6 +154,46 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
     setCurrentTabSaveFunc(() => saveFunc);
   };
 
+  const loadActiveEvents = useCallback(async () => {
+    const sid = sessionData?.sessionId || sessionData?.id;
+    if (!sid) return;
+    try {
+      const res = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/sessions/${sid}/events`);
+      const data = await res.json();
+      const active = Array.isArray(data) ? data.filter(e => e.status !== 'archiviert') : [];
+      setActiveEvents(active);
+      setSelectedEventId(prev => prev && active.find(e => e.id === prev) ? prev : null);
+    } catch (e) {
+      console.error('Fehler beim Laden der Events:', e);
+    }
+  }, [sessionData?.sessionId, sessionData?.id]);
+
+  const handleCreateEventTab = async (type) => {
+    const sid = sessionData?.sessionId || sessionData?.id;
+    if (!sid) return;
+    try {
+      const res = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/sessions/${sid}/events`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eventType: type, eventName: '' }),
+      });
+      const created = await res.json();
+      setActiveEvents(prev => [created, ...prev]);
+      setSelectedEventId(created.id);
+      await handleTabSwitch('arena');
+    } catch (e) {
+      console.error('Fehler beim Erstellen des Events:', e);
+    }
+  };
+
+  const handleEventArchived = useCallback(() => {
+    setSelectedEventId(null);
+    loadActiveEvents();
+  }, [loadActiveEvents]);
+
+  // Events laden wenn Session sich ändert
+  useEffect(() => { loadActiveEvents(); }, [loadActiveEvents]);
+
   const rollDice = async () => {
     if (isRolling || !sessionData?.sessionId) return;
     
@@ -211,7 +255,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
         />
 
         {/* Tab Navigation */}
-        <div className="mb-6">
+        <div className="mb-0">
           <div className="flex border-b border-amber-700/40">
             <button
               onClick={(e) => {
@@ -269,14 +313,14 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               {sessionData?.role === 'dm' && (
                 <div className="absolute left-0 top-full hidden group-hover:flex flex-col bg-amber-950 border border-amber-700 rounded-b-lg shadow-xl z-50 min-w-[180px]" data-testid="event-hover-dropdown">
                   <button
-                    onClick={(e) => { e.stopPropagation(); handleTabSwitch('arena'); }}
+                    onClick={(e) => { e.stopPropagation(); handleCreateEventTab('kampf'); }}
                     className="px-4 py-2.5 text-left text-sm text-amber-200 hover:bg-amber-800 flex items-center gap-2 border-b border-amber-800"
                     data-testid="dropdown-new-kampf"
                   >
                     <Swords className="w-3.5 h-3.5 text-red-400" /> Neuer Kampf
                   </button>
                   <button
-                    onClick={(e) => { e.stopPropagation(); handleTabSwitch('arena'); }}
+                    onClick={(e) => { e.stopPropagation(); handleCreateEventTab('reise'); }}
                     className="px-4 py-2.5 text-left text-sm text-amber-200 hover:bg-amber-800 flex items-center gap-2"
                     data-testid="dropdown-new-reise"
                   >
@@ -322,6 +366,63 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
           </div>
         </div>
 
+        {/* Event Tab Strip – Browser-Stil, direkt unter den Hauptreitern */}
+        {(activeEvents.length > 0 || activeTab === 'arena') && (
+          <div className="flex items-stretch border-b border-amber-700/60 bg-amber-950/40 mb-4 overflow-x-auto">
+            {activeEvents.map(ev => (
+              <button
+                key={ev.id}
+                onClick={() => { setSelectedEventId(ev.id); handleTabSwitch('arena'); }}
+                className={`group/tab flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium border-r border-amber-800/40 transition-all whitespace-nowrap ${
+                  selectedEventId === ev.id
+                    ? 'bg-amber-900/60 text-amber-100 border-b-2 border-b-amber-400 -mb-px'
+                    : 'text-amber-500 hover:text-amber-200 hover:bg-amber-900/30'
+                }`}
+                data-testid={`event-tab-${ev.id}`}
+              >
+                {ev.eventType === 'kampf'
+                  ? <Swords className="w-3 h-3 text-red-400 flex-shrink-0" />
+                  : <MapPin className="w-3 h-3 text-emerald-400 flex-shrink-0" />
+                }
+                <span className="max-w-[120px] truncate">
+                  {ev.eventName || (ev.eventType === 'kampf' ? 'Kampf' : 'Reise')}
+                </span>
+              </button>
+            ))}
+            {activeEvents.length === 0 && (
+              <span className="px-4 py-1.5 text-amber-700 text-xs italic self-center">
+                Keine aktiven Events
+              </span>
+            )}
+            {sessionData?.role === 'dm' && (
+              <div className="relative group/newev ml-auto flex-shrink-0">
+                <button
+                  className="flex items-center gap-1 px-3 py-1.5 text-amber-500 hover:text-amber-200 hover:bg-amber-900/30 text-xs transition-colors border-l border-amber-800/40 h-full"
+                  data-testid="new-event-btn"
+                >
+                  <Plus className="w-3 h-3" /> Neu
+                </button>
+                <div className="absolute right-0 top-full hidden group-hover/newev:flex flex-col bg-amber-950 border border-amber-700 rounded-b shadow-xl z-50 min-w-[160px]">
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handleCreateEventTab('kampf'); }}
+                    className="px-4 py-2.5 text-left text-xs text-amber-200 hover:bg-amber-800 flex items-center gap-2 border-b border-amber-800"
+                    data-testid="create-kampf-tab"
+                  >
+                    <Swords className="w-3.5 h-3.5 text-red-400" /> Neuer Kampf
+                  </button>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handleCreateEventTab('reise'); }}
+                    className="px-4 py-2.5 text-left text-xs text-amber-200 hover:bg-amber-800 flex items-center gap-2"
+                    data-testid="create-reise-tab"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-emerald-400" /> Neue Reise
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Tab Content */}
         <div className="flex-1 overflow-y-auto">
           {activeTab === 'logbook' && (
@@ -349,7 +450,12 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
             )
           )}
           {activeTab === 'arena' && (
-            <EventHub sessionData={sessionData} onTabSave={handleTabSaveRegistration} />
+            <EventHub
+              sessionData={sessionData}
+              onTabSave={handleTabSaveRegistration}
+              selectedEventId={selectedEventId}
+              onArchived={handleEventArchived}
+            />
           )}
           {activeTab === 'wiki' && (
             <Wiki sessionData={sessionData} />
