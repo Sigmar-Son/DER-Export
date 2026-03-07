@@ -530,6 +530,9 @@ const Ereignisse = ({ ereignisse, onAddEreignis, onCompleteEreignis, isDM, curre
   const [lastRollType, setLastRollType] = useState('normal'); // Speichert den Wurf-Typ
   const [isRollingW12, setIsRollingW12] = useState(false);
   const [selectedGelaende, setSelectedGelaende] = useState('wildesland');
+  
+  // Ereignis-Box Sichtbarkeit
+  const [showEreignisBox, setShowEreignisBox] = useState(false);
 
   // Ergebnistabelle W6: Welche Rolle muss handeln
   const getRollenErgebnis = (roll) => {
@@ -678,10 +681,11 @@ const Ereignisse = ({ ereignisse, onAddEreignis, onCompleteEreignis, isDM, curre
     
     onCompleteEreignis(completedEvent);
     
-    // Reset der Würfel
+    // Reset der Würfel und Box schließen
     setLastRollW12(null);
     setSecondRollW12(null);
     setLastRoll(null);
+    setShowEreignisBox(false);
   };
 
   // Abgeschlossene Ereignisse (aus ereignisse-Array filtern)
@@ -689,8 +693,37 @@ const Ereignisse = ({ ereignisse, onAddEreignis, onCompleteEreignis, isDM, curre
 
   return (
     <div className="space-y-4 max-w-2xl mx-auto">
-      {/* Einheitlicher Rahmen für aktives Ereignis */}
-      <div className="border-2 border-amber-300 rounded-xl bg-gradient-to-b from-amber-50/50 to-white/50 p-4">
+      {/* Button zum Öffnen der Ereignis-Box (nur DM) */}
+      {isDM && !showEreignisBox && (
+        <div className="flex justify-center">
+          <button
+            onClick={() => setShowEreignisBox(true)}
+            className="px-4 py-2 text-sm rounded-lg border border-amber-400 bg-amber-100 text-amber-700 
+              hover:bg-amber-200 hover:border-amber-500 transition-colors font-medium flex items-center gap-2"
+          >
+            <Scroll className="w-4 h-4" />
+            Neues Ereignis
+          </button>
+        </div>
+      )}
+
+      {/* Einheitlicher Rahmen für aktives Ereignis - nur sichtbar wenn geöffnet */}
+      {showEreignisBox && (
+        <div className="border-2 border-amber-300 rounded-xl bg-gradient-to-b from-amber-50/50 to-white/50 p-4 relative">
+          {/* Schließen-Button */}
+          <button
+            onClick={() => {
+              setShowEreignisBox(false);
+              setLastRollW12(null);
+              setSecondRollW12(null);
+              setLastRoll(null);
+            }}
+            className="absolute top-2 right-2 w-6 h-6 rounded-full bg-amber-100 hover:bg-amber-200 
+              flex items-center justify-center text-amber-600 hover:text-amber-800 transition-colors"
+            title="Schließen"
+          >
+            ×
+          </button>
         {/* Würfel-Kästen nebeneinander */}
         <div className="flex justify-center gap-4 mb-4">
           {/* W6 Ergebnis-Box */}
@@ -879,13 +912,14 @@ const Ereignisse = ({ ereignisse, onAddEreignis, onCompleteEreignis, isDM, curre
             </button>
           </div>
         )}
-      </div>
+        </div>
+      )}
 
       {/* Liste der abgeschlossenen Ereignisse */}
       {completedEreignisse.length > 0 && (
         <div className="border border-amber-200 rounded-lg bg-amber-50/30 p-3">
           <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-2">Abgeschlossene Ereignisse</h4>
-          <div className="space-y-1">
+          <div className="space-y-1 max-h-[140px] overflow-y-auto">
             {completedEreignisse.map((e) => (
               <div key={e.id} className="text-sm text-amber-800 px-2 py-1 bg-white/50 rounded">
                 <span className="font-medium">Tag {e.day}</span> – {e.ereignis}
