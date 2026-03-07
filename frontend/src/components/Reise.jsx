@@ -272,6 +272,12 @@ const ReiseRollen = ({ roles, onAssignRole, currentPlayerId, currentPlayerName, 
   const profiles = sessionData?.backendSession?.profiles || [];
   const playerProfiles = profiles.filter(p => p.role === 'player');
   
+  // Finde das aktuelle Spielerprofil basierend auf dem Namen (zuverlässiger als ID)
+  const currentPlayerProfile = !isDM 
+    ? playerProfiles.find(p => p.ingameName === currentPlayerName)
+    : null;
+  const effectivePlayerId = currentPlayerProfile?.id || currentPlayerId;
+  
   const getPlayerName = (odooUserId) => {
     if (!odooUserId) return null;
     const odooIdStr = String(odooUserId);
@@ -289,10 +295,10 @@ const ReiseRollen = ({ roles, onAssignRole, currentPlayerId, currentPlayerName, 
     return ids.filter(id => getPlayerName(id) !== null);
   };
 
-  const currentPlayerIdStr = currentPlayerId ? String(currentPlayerId) : '';
+  const currentPlayerIdStr = effectivePlayerId ? String(effectivePlayerId) : '';
 
   const handleRoleClick = (roleId) => {
-    if (isDM) return; // DM kann keine Rolle übernehmen
+    if (isDM || !currentPlayerIdStr) return; // DM oder kein gültiger Spieler
     
     const assignedPlayers = getAssignedPlayers(roleId);
     const isAssignedToMe = assignedPlayers.includes(currentPlayerIdStr);
@@ -318,7 +324,7 @@ const ReiseRollen = ({ roles, onAssignRole, currentPlayerId, currentPlayerName, 
           <button
             key={role.id}
             onClick={() => handleRoleClick(role.id)}
-            disabled={isDM}
+            disabled={isDM || !currentPlayerIdStr}
             className={`
               relative p-3 rounded-lg border-2 transition-all duration-200 text-left
               ${isAssignedToMe 
@@ -327,7 +333,7 @@ const ReiseRollen = ({ roles, onAssignRole, currentPlayerId, currentPlayerName, 
                   ? 'border-amber-300 bg-amber-50/70 hover:border-amber-400'
                   : 'border-amber-200 bg-white/60 hover:border-amber-400 hover:bg-amber-50'
               }
-              ${isDM ? 'cursor-default' : 'cursor-pointer'}
+              ${isDM || !currentPlayerIdStr ? 'cursor-default' : 'cursor-pointer'}
             `}
             title={role.description}
             data-testid={`role-${role.id}`}
@@ -492,8 +498,9 @@ const ReisendeBadges = ({ roles, exhaustion, onChangeExhaustion, isDM, sessionDa
 const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
   const sid = sessionData?.sessionId || sessionData?.id;
   const isDM = sessionData?.role === 'dm';
-  const currentPlayerId = sessionData?.odooUserId;
-  const currentPlayerName = sessionData?.ingameName || sessionData?.name;
+  // playerId aus dem sessionData (wird von SessionDiceRoller gesetzt)
+  const currentPlayerId = sessionData?.playerId || sessionData?.odooUserId;
+  const currentPlayerName = sessionData?.playerName || sessionData?.ingameName || sessionData?.name;
 
   const [status, setStatus]           = useState(eventData?.status || 'vorbereitung');
   const [eventName, setEventName]     = useState(eventData?.eventName || '');
