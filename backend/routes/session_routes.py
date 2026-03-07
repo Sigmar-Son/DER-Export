@@ -797,6 +797,7 @@ async def add_enemy_to_arena(session_id: str, payload: Dict[str, Any], db: Async
         'sessionId': session_id,
         'originalId': payload.get('originalId'),  # Referenz zur Bibliothek
         'name': payload.get('name', ''),
+        'creatureType': payload.get('creatureType', 'enemy'),
         'klassifizierung': klassifizierung,
         'displayName': payload.get('displayName', ''),
         'eigenschaften': payload.get('eigenschaften', ''),
@@ -830,6 +831,7 @@ async def update_active_enemy(session_id: str, enemy_id: str, payload: Dict[str,
     now = datetime.now(timezone.utc)
     update = {
         'name': payload.get('name', ''),
+        'creatureType': payload.get('creatureType', 'enemy'),
         'klassifizierung': payload.get('klassifizierung', ''),
         'eigenschaften': payload.get('eigenschaften', ''),
         'attributsstufe': payload.get('attributsstufe', ''),

@@ -130,7 +130,7 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
 
   return (
     <div
-      className={`group relative p-2 rounded-lg border-2 ${isSelected ? 'border-red-500 bg-red-50' : 'border-amber-400 bg-gradient-to-br from-amber-50/95 to-amber-100/90'} shadow hover:shadow-lg transition-all`}
+      className={`group relative p-2 rounded-lg border-2 overflow-hidden ${isSelected ? 'border-red-500 bg-red-50' : 'border-amber-400 bg-gradient-to-br from-amber-50/95 to-amber-100/90'} shadow hover:shadow-lg transition-all`}
       title="Gegner/NPC"
     >
       {/* Checkbox für Delete-Mode */}
@@ -146,26 +146,24 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
       )}
       
       {/* Header */}
-      <div className={`flex items-start justify-between mb-2 ${deleteMode ? 'ml-8' : ''}`}>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-baseline gap-1">
+      <div className={`flex items-start justify-between gap-2 mb-2 ${deleteMode ? 'ml-8' : ''}`}>
+        <div className="min-w-0 flex-1 overflow-hidden">
+          <div className="flex items-baseline gap-1 flex-wrap">
             {editing ? (
               <>
                 <input
                   type="text"
                   value={form.name}
                   onChange={(e) => setField('name', e.target.value)}
-                  className="flex-1 text-sm font-extrabold text-amber-900 bg-transparent outline-none border-b border-amber-300"
+                  className="text-sm font-extrabold text-amber-900 bg-transparent outline-none border-b border-amber-300 w-[45%]"
                   placeholder="Name"
-                  style={{ maxWidth: '50%' }}
                 />
                 <input
                   type="text"
                   value={form.klassifizierung || ''}
                   onChange={(e) => setField('klassifizierung', e.target.value)}
                   placeholder="[Klassifizierung]"
-                  className="text-xs text-amber-600 bg-transparent outline-none border-b border-amber-200"
-                  style={{ width: '120px' }}
+                  className="text-xs text-amber-600 bg-transparent outline-none border-b border-amber-200 w-24"
                 />
               </>
             ) : (
@@ -201,7 +199,7 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
         </div>
         
         {/* Right side: Attributsstufe + Bearbeiten */}
-        <div className="flex items-center gap-2 ml-2 flex-shrink-0">
+        <div className="flex items-center gap-2 flex-shrink-0">
           <AttribDiamond value={form.attributsstufe} editing={editing} onChange={(v) => setField('attributsstufe', v)} />
           {isDM && !editing && (
             <button

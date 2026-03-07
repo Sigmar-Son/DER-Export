@@ -189,6 +189,7 @@ const Arena = ({ sessionData, onTabSave }) => {
   // DM Detail View States
   const [selectedEnemy, setSelectedEnemy] = React.useState(null); // Ausgewählter Gegner für Detail-Ansicht
   const [selectedPlayer, setSelectedPlayer] = React.useState(null); // Ausgewählter Spieler für Spezialeffekt-Ansicht
+  const [npcToPlace, setNpcToPlace] = React.useState(null); // NPC der gerade positioniert wird
 
   // Ampel / Kampf-Abschluss States
   const [showCloseModal, setShowCloseModal] = React.useState(false); // Modal für Ereignisname beim Kampfende
@@ -201,6 +202,10 @@ const Arena = ({ sessionData, onTabSave }) => {
 
 
   const sid = sessionData?.sessionId || sessionData?.id;
+
+  // Split arena enemies into hostiles (table rows) and friendly NPCs (positionable like players)
+  const arenaHostiles = arenaEnemies.filter(e => e.creatureType !== 'npc');
+  const arenaFriendlyNPCs = arenaEnemies.filter(e => e.creatureType === 'npc');
 
   const loadEnemies = async () => {
     if (!sid) return;
@@ -502,9 +507,9 @@ const Arena = ({ sessionData, onTabSave }) => {
       // Erstelle eine Kopie mit neuer eindeutiger ID
       const enemyCopy = {
         ...enemy,
-        originalId: enemy.id, // Behalte Original-ID für Referenz
-        displayName: '', // Initial leer, kann vom DM gesetzt werden
-        // Wenn keine Klassifizierung angegeben, wird im Backend automatisch der Name verwendet
+        originalId: enemy.id,
+        displayName: '',
+        creatureType: enemy.creatureType || 'enemy',
       };
       
       // Speichere in MongoDB
@@ -629,6 +634,37 @@ const Arena = ({ sessionData, onTabSave }) => {
     
     setCombatPositions(newPositions);
     await saveCombatPositions(newPositions);
+  };
+
+  // DM: Place a friendly NPC into a position cell (like a player)
+  const placeNPCAtPosition = async (enemyId, position) => {
+    if (!npcToPlace) return;
+    const npcName = `[NPC] ${npcToPlace.displayName || npcToPlace.name}`;
+
+    // Remove NPC from all current positions first
+    const cleanedPositions = {};
+    Object.keys(combatPositions).forEach((eId) => {
+      cleanedPositions[eId] = {
+        fernkampf: (combatPositions[eId].fernkampf || []).filter(h => h !== npcName),
+        defensiv: (combatPositions[eId].defensiv || []).filter(h => h !== npcName),
+        bereitschaft: (combatPositions[eId].bereitschaft || []).filter(h => h !== npcName),
+        offensiv: (combatPositions[eId].offensiv || []).filter(h => h !== npcName),
+      };
+    });
+
+    const enemyPositions = cleanedPositions[enemyId] || { fernkampf: [], defensiv: [], bereitschaft: [], offensiv: [] };
+    const newPositions = {
+      ...cleanedPositions,
+      [enemyId]: {
+        ...enemyPositions,
+        [position]: [...(enemyPositions[position] || []), npcName]
+      }
+    };
+
+    setCombatPositions(newPositions);
+    await saveCombatPositions(newPositions);
+    setNpcToPlace(null);
+    toast({ title: 'NPC positioniert', description: `${npcToPlace.name} wurde platziert` });
   };
 
   const removeOwnHero = async () => {
@@ -779,13 +815,35 @@ const Arena = ({ sessionData, onTabSave }) => {
                   <div>Gegner</div>
                 </div>
                 
-                {/* Table Rows - Dynamisch basierend auf arenaEnemies */}
-                {arenaEnemies.map((enemy) => (
+                {/* Friendly NPCs - positionierbar wie Spieler */}
+                {sessionData?.role === 'dm' && arenaFriendlyNPCs.length > 0 && (
+                  <div className="mb-3 flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-emerald-800 font-semibold">NPCs:</span>
+                    {arenaFriendlyNPCs.map(npc => (
+                      <button
+                        key={npc.id}
+                        onClick={() => setNpcToPlace(npcToPlace?.id === npc.id ? null : npc)}
+                        className={`px-2 py-1 text-xs rounded border font-semibold transition-all ${npcToPlace?.id === npc.id ? 'bg-emerald-600 text-white border-emerald-700 ring-2 ring-emerald-400' : 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'}`}
+                        title={npcToPlace?.id === npc.id ? 'Klicke auf eine Zelle zum Platzieren' : 'Klicke um NPC zu positionieren'}
+                        data-testid={`npc-place-${npc.id}`}
+                      >
+                        {npc.displayName || npc.name}
+                        {npcToPlace?.id === npc.id && ' (platzieren...)'}
+                      </button>
+                    ))}
+                    {npcToPlace && (
+                      <button onClick={() => setNpcToPlace(null)} className="text-xs text-gray-500 hover:text-gray-700 underline">Abbrechen</button>
+                    )}
+                  </div>
+                )}
+
+                {/* Table Rows - nur feindliche Kreaturen */}
+                {arenaHostiles.map((enemy) => (
                   <div key={enemy.id} className="grid grid-cols-5 gap-2 mb-2 border-b border-amber-200 pb-2">
                     {/* Fernkampf */}
                     <div 
-                      onClick={() => sessionData?.role !== 'dm' && addHeroToPosition(enemy.id, 'fernkampf')}
-                      className={`bg-amber-50 border border-amber-200 rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start ${
+                      onClick={() => npcToPlace ? placeNPCAtPosition(enemy.id, 'fernkampf') : sessionData?.role !== 'dm' && addHeroToPosition(enemy.id, 'fernkampf')}
+                      className={`rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start border ${npcToPlace ? 'bg-teal-50 border-teal-300 cursor-pointer hover:bg-teal-100' : 'bg-amber-50 border-amber-200'} ${
                         sessionData?.role !== 'dm' ? 'cursor-pointer hover:bg-amber-100 hover:border-amber-400 transition-colors' : ''
                       }`}
                       title={sessionData?.role !== 'dm' ? 'Klicken um Position einzunehmen' : ''}
@@ -797,7 +855,7 @@ const Arena = ({ sessionData, onTabSave }) => {
                         return (
                           <div 
                             key={idx} 
-                            className={`bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1 ${
+                            className={`${hero.startsWith('[NPC]') ? 'bg-teal-100 border border-teal-400 text-teal-900' : 'bg-emerald-100 border border-emerald-400 text-emerald-900'} rounded px-2 py-1 text-xs font-semibold flex items-center gap-1 ${
                               sessionData?.role === 'dm' ? 'cursor-pointer hover:bg-emerald-200 transition-colors' : ''
                             }`}
                             onClick={() => {
@@ -831,8 +889,8 @@ const Arena = ({ sessionData, onTabSave }) => {
                     
                     {/* Defensiv */}
                     <div 
-                      onClick={() => sessionData?.role !== 'dm' && addHeroToPosition(enemy.id, 'defensiv')}
-                      className={`bg-amber-50 border border-amber-200 rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start ${
+                      onClick={() => npcToPlace ? placeNPCAtPosition(enemy.id, 'defensiv') : sessionData?.role !== 'dm' && addHeroToPosition(enemy.id, 'defensiv')}
+                      className={`rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start border ${npcToPlace ? 'bg-teal-50 border-teal-300 cursor-pointer hover:bg-teal-100' : 'bg-amber-50 border-amber-200'} ${
                         sessionData?.role !== 'dm' ? 'cursor-pointer hover:bg-amber-100 hover:border-amber-400 transition-colors' : ''
                       }`}
                       title={sessionData?.role !== 'dm' ? 'Klicken um Position einzunehmen' : ''}
@@ -844,7 +902,7 @@ const Arena = ({ sessionData, onTabSave }) => {
                         return (
                           <div 
                             key={idx} 
-                            className={`bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1 ${
+                            className={`${hero.startsWith('[NPC]') ? 'bg-teal-100 border border-teal-400 text-teal-900' : 'bg-emerald-100 border border-emerald-400 text-emerald-900'} rounded px-2 py-1 text-xs font-semibold flex items-center gap-1 ${
                               sessionData?.role === 'dm' ? 'cursor-pointer hover:bg-emerald-200 transition-colors' : ''
                             }`}
                             onClick={() => {
@@ -878,8 +936,8 @@ const Arena = ({ sessionData, onTabSave }) => {
                     
                     {/* Bereitschaft */}
                     <div 
-                      onClick={() => sessionData?.role !== 'dm' && addHeroToPosition(enemy.id, 'bereitschaft')}
-                      className={`bg-amber-50 border border-amber-200 rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start ${
+                      onClick={() => npcToPlace ? placeNPCAtPosition(enemy.id, 'bereitschaft') : sessionData?.role !== 'dm' && addHeroToPosition(enemy.id, 'bereitschaft')}
+                      className={`rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start border ${npcToPlace ? 'bg-teal-50 border-teal-300 cursor-pointer hover:bg-teal-100' : 'bg-amber-50 border-amber-200'} ${
                         sessionData?.role !== 'dm' ? 'cursor-pointer hover:bg-amber-100 hover:border-amber-400 transition-colors' : ''
                       }`}
                       title={sessionData?.role !== 'dm' ? 'Klicken um Position einzunehmen' : ''}
@@ -891,7 +949,7 @@ const Arena = ({ sessionData, onTabSave }) => {
                         return (
                           <div 
                             key={idx} 
-                            className={`bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1 ${
+                            className={`${hero.startsWith('[NPC]') ? 'bg-teal-100 border border-teal-400 text-teal-900' : 'bg-emerald-100 border border-emerald-400 text-emerald-900'} rounded px-2 py-1 text-xs font-semibold flex items-center gap-1 ${
                               sessionData?.role === 'dm' ? 'cursor-pointer hover:bg-emerald-200 transition-colors' : ''
                             }`}
                             onClick={() => {
@@ -925,8 +983,8 @@ const Arena = ({ sessionData, onTabSave }) => {
                     
                     {/* Offensiv */}
                     <div 
-                      onClick={() => sessionData?.role !== 'dm' && addHeroToPosition(enemy.id, 'offensiv')}
-                      className={`bg-amber-50 border border-amber-200 rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start ${
+                      onClick={() => npcToPlace ? placeNPCAtPosition(enemy.id, 'offensiv') : sessionData?.role !== 'dm' && addHeroToPosition(enemy.id, 'offensiv')}
+                      className={`rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start border ${npcToPlace ? 'bg-teal-50 border-teal-300 cursor-pointer hover:bg-teal-100' : 'bg-amber-50 border-amber-200'} ${
                         sessionData?.role !== 'dm' ? 'cursor-pointer hover:bg-amber-100 hover:border-amber-400 transition-colors' : ''
                       }`}
                       title={sessionData?.role !== 'dm' ? 'Klicken um Position einzunehmen' : ''}
@@ -938,7 +996,7 @@ const Arena = ({ sessionData, onTabSave }) => {
                         return (
                           <div 
                             key={idx} 
-                            className={`bg-emerald-100 border border-emerald-400 rounded px-2 py-1 text-xs font-semibold text-emerald-900 flex items-center gap-1 ${
+                            className={`${hero.startsWith('[NPC]') ? 'bg-teal-100 border border-teal-400 text-teal-900' : 'bg-emerald-100 border border-emerald-400 text-emerald-900'} rounded px-2 py-1 text-xs font-semibold flex items-center gap-1 ${
                               sessionData?.role === 'dm' ? 'cursor-pointer hover:bg-emerald-200 transition-colors' : ''
                             }`}
                             onClick={() => {
@@ -1011,7 +1069,7 @@ const Arena = ({ sessionData, onTabSave }) => {
               
               {/* DM: Volle Breite / Spieler: Volle Breite (Spezialeffekt) */}
               {sessionData?.role === 'dm' ? (
-                <div className="mt-6">
+                <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-4" style={{ maxWidth: '900px' }}>
                   {/* DM: Detail-Ansicht - Gegner-Detail oder Spieler-Spezialeffekt */}
                   <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border-2 border-blue-400 rounded-lg p-4">
                     <h3 className="font-bold text-blue-900 mb-3 text-lg flex items-center gap-2">
@@ -1147,7 +1205,7 @@ const Arena = ({ sessionData, onTabSave }) => {
                 </div>
               ) : (
                 // Spieler: Nur Spezialeffekt-Feld
-                <div className="bg-gradient-to-br from-amber-50 to-yellow-50 border-2 border-amber-400 rounded-lg p-4 mt-6">
+                <div className="bg-gradient-to-br from-amber-50 to-yellow-50 border-2 border-amber-400 rounded-lg p-4 mt-6" style={{ maxWidth: '600px' }}>
                   <h3 className="font-bold text-amber-900 mb-3 text-lg flex items-center gap-2">
                     <span className="text-xl">⚔️</span> Dein Spezialeffekt
                   </h3>
