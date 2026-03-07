@@ -177,6 +177,7 @@ const Arena = ({ sessionData, onTabSave }) => {
   const [deleteMode, setDeleteMode] = React.useState(false);
   const [selectedForDeletion, setSelectedForDeletion] = React.useState(new Set());
   const [view, setView] = React.useState('arena'); // 'arena' (combat table) oder 'library'
+  const [libraryTab, setLibraryTab] = React.useState('enemy'); // 'enemy' oder 'npc'
   const [combatActive, setCombatActive] = React.useState(false); // Kampf aktiv?
   const [arenaEnemies, setArenaEnemies] = React.useState([]); // Gegner in der Arena
   const [viewingOriginal, setViewingOriginal] = React.useState(null); // Welches Badge wird im Detail angezeigt
@@ -346,6 +347,9 @@ const Arena = ({ sessionData, onTabSave }) => {
   }, [sid]);
 
   const filtered = enemies.filter((e) => {
+    // Filter by creature type (default to 'enemy' for legacy entries without creatureType)
+    const type = e.creatureType || 'enemy';
+    if (type !== libraryTab) return false;
     if (!filter) return true;
     const f = filter.toLowerCase();
     return (
@@ -362,16 +366,17 @@ const Arena = ({ sessionData, onTabSave }) => {
       return;
     }
     try {
+      const enemyWithType = { ...enemy, creatureType: libraryTab };
       if (editInitial && editInitial.id) {
-        const updated = await ArenaService.updateEnemy(sid, editInitial.id, enemy);
+        const updated = await ArenaService.updateEnemy(sid, editInitial.id, enemyWithType);
         setEnemies((prev) => prev.map((e) => (e.id === editInitial.id ? updated : e)));
         setEditInitial(null);
       } else {
-        const created = await ArenaService.createEnemy(sid, enemy);
+        const created = await ArenaService.createEnemy(sid, enemyWithType);
         setEnemies((prev) => [created, ...prev]);
       }
       setCreating(false);
-      toast({ title: 'Gegner gespeichert', description: `${enemy.name || 'Unbenannt'}` });
+      toast({ title: libraryTab === 'npc' ? 'NPC gespeichert' : 'Gegner gespeichert', description: `${enemy.name || 'Unbenannt'}` });
     } catch (e) {
       toast({ title: 'Fehler', description: e.message || 'Speichern fehlgeschlagen', variant: 'destructive' });
     }
@@ -385,10 +390,11 @@ const Arena = ({ sessionData, onTabSave }) => {
       return;
     }
     try {
-      const updated = await ArenaService.updateEnemy(sid, enemy.id, enemy);
+      const enemyWithType = { ...enemy, creatureType: enemy.creatureType || libraryTab };
+      const updated = await ArenaService.updateEnemy(sid, enemy.id, enemyWithType);
       setEnemies((prev) => prev.map((e) => (e.id === enemy.id ? updated : e)));
       setEditingId(null);
-      toast({ title: 'Gegner aktualisiert', description: enemy.name || 'Unbenannt' });
+      toast({ title: 'Aktualisiert', description: enemy.name || 'Unbenannt' });
     } catch (e) {
       toast({ title: 'Fehler', description: e.message || 'Aktualisierung fehlgeschlagen', variant: 'destructive' });
     }
@@ -1251,64 +1257,99 @@ const Arena = ({ sessionData, onTabSave }) => {
           ) : (
             // Bibliothek-Ansicht (nur für DM)
             <div>
-              {/* Combat Library for DM */}
+              {/* Library Tab Toggle + Header */}
               {sessionData?.role === 'dm' && (
-                <div className="flex items-center justify-between mb-3">
-                  <div className="text-amber-900 font-bold">Gegner- & NPC-Bibliothek</div>
-                  <div className="flex items-center gap-2">
-                    <div className="relative">
-                      <Search className="w-4 h-4 text-amber-700 absolute left-2 top-2.5" />
-                      <input
-                        type="text"
-                        placeholder="Suchen..."
-                        value={filter}
-                        onChange={(e) => setFilter(e.target.value)}
-                        className="pl-7 pr-3 py-2 text-sm bg-white border border-amber-300 rounded outline-none focus:border-amber-500"
-                      />
+                <div className="mb-3 space-y-3">
+                  {/* Toggle: Feindlich / Freundlich */}
+                  <div className="flex items-center gap-1 bg-amber-100 rounded-lg p-1 w-fit" data-testid="library-tab-toggle">
+                    <button
+                      onClick={() => { setLibraryTab('enemy'); setCreating(false); setFilter(''); }}
+                      className={`px-4 py-1.5 rounded-md text-sm font-semibold transition-all ${libraryTab === 'enemy' ? 'bg-red-700 text-white shadow' : 'text-amber-800 hover:bg-amber-200'}`}
+                      data-testid="library-tab-enemy"
+                    >
+                      Feindlich
+                    </button>
+                    <button
+                      onClick={() => { setLibraryTab('npc'); setCreating(false); setFilter(''); }}
+                      className={`px-4 py-1.5 rounded-md text-sm font-semibold transition-all ${libraryTab === 'npc' ? 'bg-emerald-600 text-white shadow' : 'text-amber-800 hover:bg-amber-200'}`}
+                      data-testid="library-tab-npc"
+                    >
+                      Freundlich
+                    </button>
+                  </div>
+
+                  {/* Search + Create Row */}
+                  <div className="flex items-center justify-between">
+                    <div className="text-amber-900 font-bold">
+                      {libraryTab === 'npc' ? 'Freundliche NPCs' : 'Feindliche Kreaturen'}
                     </div>
-                    <Button onClick={() => { setEditInitial(null); setCreating(true); }} className="bg-red-700 hover:bg-red-800 text-white text-sm flex items-center gap-2">
-                      <Plus className="w-4 h-4" /> Neuen Gegner erstellen
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <div className="relative">
+                        <Search className="w-4 h-4 text-amber-700 absolute left-2 top-2.5" />
+                        <input
+                          type="text"
+                          placeholder="Suchen..."
+                          value={filter}
+                          onChange={(e) => setFilter(e.target.value)}
+                          className="pl-7 pr-3 py-2 text-sm bg-white border border-amber-300 rounded outline-none focus:border-amber-500"
+                          data-testid="library-search-input"
+                        />
+                      </div>
+                      <Button
+                        onClick={() => { setEditInitial(null); setCreating(true); }}
+                        className={`text-white text-sm flex items-center gap-2 ${libraryTab === 'npc' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-700 hover:bg-red-800'}`}
+                        data-testid="library-create-btn"
+                      >
+                        <Plus className="w-4 h-4" /> {libraryTab === 'npc' ? 'Neuen NPC erstellen' : 'Neuen Gegner erstellen'}
+                      </Button>
+                    </div>
                   </div>
                 </div>
               )}
 
               {creating && sessionData?.role === 'dm' && (
-                <div className="mb-5">
+                <div className="mb-5" style={{ width: '480px' }}>
                   <EnemyBadgeEditor initial={editInitial || {}} onSave={handleSaveNew} onCancel={handleCancelNew} />
                 </div>
               )}
 
-              {/* Vertical list of saved enemies */}
+              {/* Normalized badge list — fixed width, no screen scaling */}
               <div className="space-y-2">
                 {filtered.length === 0 && !creating && (
-                  <div className="text-amber-700 text-sm">Keine Gegner gespeichert. Erstellen Sie einen neuen Gegner.</div>
+                  <div className="text-amber-700 text-sm">
+                    {libraryTab === 'npc'
+                      ? 'Keine freundlichen NPCs gespeichert. Erstellen Sie einen neuen NPC.'
+                      : 'Keine Gegner gespeichert. Erstellen Sie einen neuen Gegner.'}
+                  </div>
                 )}
                 {filtered.map((enemy) => (
-                  <div key={enemy.id} className="flex items-center gap-2">
+                  <div key={enemy.id} className="flex items-center gap-2" style={{ width: '480px' }}>
                     {/* Pfeil zum Hinzufügen zur Arena */}
                     {sessionData?.role === 'dm' && !deleteMode && (
                       <button
                         onClick={() => addToArena(enemy)}
                         className="flex-shrink-0 p-2 hover:bg-emerald-100 rounded-full transition-colors"
                         title="Zur Arena hinzufügen"
+                        data-testid={`add-to-arena-${enemy.id}`}
                       >
                         <ArrowLeft className="w-5 h-5 text-emerald-600" />
                       </button>
                     )}
                     
-                    <EnemyBadge
-                      data={editingId === enemy.id ? { ...enemy } : enemy}
-                      isDM={sessionData?.role === 'dm'}
-                      onSelect={() => toast({ title: 'Ausgewählt', description: enemy.name })}
-                      onEdit={(en) => setEditingId(en.id)}
-                      editing={editingId === enemy.id}
-                      onSaveEdit={(updated) => handleSaveInline({ ...updated, id: enemy.id })}
-                      onCancelEdit={() => setEditingId(null)}
-                      deleteMode={deleteMode}
-                      isSelected={selectedForDeletion.has(enemy.id)}
-                      onToggleSelection={() => toggleSelection(enemy.id)}
-                    />
+                    <div className="flex-1 min-w-0">
+                      <EnemyBadge
+                        data={editingId === enemy.id ? { ...enemy } : enemy}
+                        isDM={sessionData?.role === 'dm'}
+                        onSelect={() => toast({ title: 'Ausgewählt', description: enemy.name })}
+                        onEdit={(en) => setEditingId(en.id)}
+                        editing={editingId === enemy.id}
+                        onSaveEdit={(updated) => handleSaveInline({ ...updated, id: enemy.id, creatureType: enemy.creatureType })}
+                        onCancelEdit={() => setEditingId(null)}
+                        deleteMode={deleteMode}
+                        isSelected={selectedForDeletion.has(enemy.id)}
+                        onToggleSelection={() => toggleSelection(enemy.id)}
+                      />
+                    </div>
                   </div>
                 ))}
               </div>

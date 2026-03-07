@@ -607,6 +607,7 @@ async def create_arena_enemy(session_id: str, payload: Dict[str, Any], db: Async
         'id': payload.get('id') or str(uuid.uuid4()),
         'sessionId': session_id,
         'name': payload.get('name', ''),
+        'creatureType': payload.get('creatureType', 'enemy'),
         'klassifizierung': payload.get('klassifizierung', ''),
         'eigenschaften': payload.get('eigenschaften', ''),
         'attributsstufe': payload.get('attributsstufe', ''),
@@ -630,6 +631,7 @@ async def update_arena_enemy(session_id: str, enemy_id: str, payload: Dict[str, 
     now = datetime.now(timezone.utc)
     update = {
         'name': payload.get('name', ''),
+        'creatureType': payload.get('creatureType', 'enemy'),
         'klassifizierung': payload.get('klassifizierung', ''),
         'eigenschaften': payload.get('eigenschaften', ''),
         'attributsstufe': payload.get('attributsstufe', ''),
