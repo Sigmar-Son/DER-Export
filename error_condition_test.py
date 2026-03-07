@@ -8,7 +8,7 @@ import requests
 import json
 import time
 
-BACKEND_URL = "https://reise-compass.preview.emergentagent.com/api"
+BACKEND_URL = "https://reise-journey.preview.emergentagent.com/api"
 
 def test_story_error_conditions():
     """Test Story endpoint error conditions"""

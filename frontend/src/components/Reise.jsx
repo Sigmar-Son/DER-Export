@@ -519,16 +519,15 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
 
   // Ergebnistabelle: Welche Rolle muss handeln
   const getRollenErgebnis = (roll) => {
-    if (roll <= 2) return { rolle: 'Kundschafter', aktion: 'Erkunden', color: 'text-purple-700', bg: 'bg-purple-100', border: 'border-purple-400' };
-    if (roll <= 4) return { rolle: 'Späher', aktion: 'Wahrnehmung', color: 'text-blue-700', bg: 'bg-blue-100', border: 'border-blue-400' };
-    return { rolle: 'Jäger', aktion: 'Jagen', color: 'text-green-700', bg: 'bg-green-100', border: 'border-green-400' };
+    if (roll <= 2) return { rolle: 'Kundschafter', aktion: 'Erkunden' };
+    if (roll <= 4) return { rolle: 'Späher', aktion: 'Wahrnehmung' };
+    return { rolle: 'Jäger', aktion: 'Jagen' };
   };
 
   const rollW6 = () => {
     if (!isDM) return;
     setIsRolling(true);
     
-    // Animation: mehrere schnelle "Würfe" vor dem Endergebnis
     let count = 0;
     const interval = setInterval(() => {
       setLastRoll(Math.floor(Math.random() * 6) + 1);
@@ -539,7 +538,6 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
         setLastRoll(finalResult);
         setIsRolling(false);
         
-        // Ereignis speichern
         onAddEreignis({
           id: Date.now().toString(),
           type: 'w6',
@@ -553,18 +551,18 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
   const rollenErgebnis = lastRoll ? getRollenErgebnis(lastRoll) : null;
 
   return (
-    <div className="space-y-4">
-      {/* Würfel-Bereich im Stil des DM Dicetools */}
-      <div className="flex items-start gap-6 justify-center">
-        {/* W6 Würfel-Button (nur DM) */}
+    <div className="flex justify-center">
+      {/* Ergebnis-Box */}
+      <div className="relative bg-amber-50/50 border border-amber-200 rounded-lg p-4 min-w-[220px]">
+        {/* Kleiner Würfel-Button oben rechts (nur DM) */}
         {isDM && (
           <button
             onClick={rollW6}
             disabled={isRolling}
             className={`
-              w-14 h-14 rounded-lg border-2 border-amber-500 bg-amber-100
-              flex items-center justify-center text-xl font-bold text-amber-900
-              hover:bg-amber-200 hover:border-amber-600
+              absolute -top-2 -right-2 w-8 h-8 rounded border border-amber-400 bg-amber-100
+              flex items-center justify-center text-xs font-bold text-amber-700
+              hover:bg-amber-200 hover:border-amber-500
               active:scale-95 transition-all shadow-sm
               ${isRolling ? 'animate-pulse' : ''}
             `}
@@ -574,46 +572,35 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
           </button>
         )}
 
-        {/* Ergebnis-Bereich */}
-        <div className="bg-amber-50/50 border border-amber-200 rounded-lg p-4 min-w-[200px]">
-          {/* Wurf-Ergebnis */}
-          <div className="mb-3">
-            <h4 className="text-sm font-bold text-amber-800 mb-2">Wurf</h4>
-            <div className="flex gap-2">
-              <div 
-                className={`
-                  w-10 h-10 flex items-center justify-center text-lg font-bold rounded-lg border-2
-                  ${lastRoll ? 'bg-amber-100 border-amber-500 text-amber-900' : 'bg-white border-amber-200 text-amber-300'}
-                  ${isRolling ? 'animate-bounce' : ''}
-                `}
-              >
-                {lastRoll || '?'}
-              </div>
-            </div>
-          </div>
-
-          {/* Rollen-Ergebnis */}
-          <div>
-            <h4 className="text-sm font-bold text-amber-800 mb-2">Verantwortlich</h4>
-            {rollenErgebnis ? (
-              <div className={`px-3 py-2 rounded-lg border ${rollenErgebnis.bg} ${rollenErgebnis.border}`}>
-                <div className={`font-bold ${rollenErgebnis.color}`}>{rollenErgebnis.rolle}</div>
-                <div className={`text-sm ${rollenErgebnis.color} opacity-80`}>{rollenErgebnis.aktion}</div>
-              </div>
-            ) : (
-              <div className="px-3 py-2 rounded-lg border border-amber-200 bg-white text-amber-300 italic text-sm">
-                Würfeln...
-              </div>
-            )}
+        {/* Wurf-Ergebnis */}
+        <div className="mb-3">
+          <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-2">Wurf</h4>
+          <div 
+            className={`
+              w-10 h-10 flex items-center justify-center text-lg font-bold rounded border
+              border-amber-300 bg-white/80 text-amber-800
+              ${isRolling ? 'animate-bounce' : ''}
+            `}
+          >
+            {lastRoll || '–'}
           </div>
         </div>
-      </div>
 
-      {/* Legende */}
-      <div className="flex justify-center gap-4 text-xs text-amber-600 pt-2 border-t border-amber-100">
-        <span><strong>1-2:</strong> Kundschafter</span>
-        <span><strong>3-4:</strong> Späher</span>
-        <span><strong>5-6:</strong> Jäger</span>
+        {/* Rollen-Ergebnis */}
+        <div className="mb-3">
+          <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-2">Verantwortlich</h4>
+          {rollenErgebnis ? (
+            <div className="px-3 py-2 rounded border border-amber-200 bg-white/60">
+              <div className="font-semibold text-amber-900">{rollenErgebnis.rolle}</div>
+              <div className="text-sm text-amber-600">{rollenErgebnis.aktion}</div>
+            </div>
+          ) : (
+            <div className="px-3 py-2 rounded border border-amber-200 bg-white/60 text-amber-400 italic text-sm">
+              –
+            </div>
+          )}
+        </div>
+
       </div>
     </div>
   );
