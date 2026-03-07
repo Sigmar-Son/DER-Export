@@ -7,15 +7,19 @@ const API = process.env.REACT_APP_BACKEND_URL;
 /* ─────────────────────────────────────────────
    Perlen-Fassung (elegant, umschließt die Perle)
 ───────────────────────────────────────────── */
-const PearlSetting = ({ isDragging, size = 20 }) => {
+const PearlSetting = ({ isDragging, pearlSize = 20 }) => {
   const color = isDragging ? '#92400e' : '#b45309';
   const lightColor = isDragging ? '#d97706' : '#f59e0b';
   const glowOpacity = isDragging ? 0.6 : 0.3;
   
-  // Skalierung basierend auf Perlengröße
-  const scale = size / 20;
-  const svgSize = 44 * scale;
-  const center = svgSize / 2;
+  // SVG ist immer 60x60, Pfade passen sich der Perlengröße an
+  const svgSize = 60;
+  const center = svgSize / 2; // 30
+  
+  // Radius der Perle + kleiner Abstand für die Fassung
+  const pearlRadius = pearlSize / 2;
+  const frameRadius = pearlRadius + 4; // Fassung etwas größer als Perle
+  const outerRadius = pearlRadius + 8; // Wo die Bögen enden
   
   return (
     <div 
@@ -36,75 +40,75 @@ const PearlSetting = ({ isDragging, size = 20 }) => {
         {/* Obere Fassung - eleganter Bogen */}
         <path 
           d={`
-            M ${center - 14*scale} ${center - 4*scale}
-            Q ${center - 14*scale} ${center - 14*scale}, ${center} ${center - 14*scale}
-            Q ${center + 14*scale} ${center - 14*scale}, ${center + 14*scale} ${center - 4*scale}
+            M ${center - frameRadius} ${center - pearlRadius * 0.3}
+            Q ${center - frameRadius} ${center - outerRadius}, ${center} ${center - outerRadius}
+            Q ${center + frameRadius} ${center - outerRadius}, ${center + frameRadius} ${center - pearlRadius * 0.3}
           `}
           fill="none"
           stroke={color}
-          strokeWidth={1.5 * scale}
+          strokeWidth={1.5}
           strokeLinecap="round"
         />
         
         {/* Untere Fassung - eleganter Bogen */}
         <path 
           d={`
-            M ${center - 14*scale} ${center + 4*scale}
-            Q ${center - 14*scale} ${center + 14*scale}, ${center} ${center + 14*scale}
-            Q ${center + 14*scale} ${center + 14*scale}, ${center + 14*scale} ${center + 4*scale}
+            M ${center - frameRadius} ${center + pearlRadius * 0.3}
+            Q ${center - frameRadius} ${center + outerRadius}, ${center} ${center + outerRadius}
+            Q ${center + frameRadius} ${center + outerRadius}, ${center + frameRadius} ${center + pearlRadius * 0.3}
           `}
           fill="none"
           stroke={color}
-          strokeWidth={1.5 * scale}
+          strokeWidth={1.5}
           strokeLinecap="round"
         />
         
         {/* Linke Verzierung - kleine Raute */}
         <path 
           d={`
-            M ${center - 18*scale} ${center}
-            L ${center - 21*scale} ${center - 3*scale}
-            L ${center - 24*scale} ${center}
-            L ${center - 21*scale} ${center + 3*scale}
+            M ${center - frameRadius - 4} ${center}
+            L ${center - frameRadius - 7} ${center - 3}
+            L ${center - frameRadius - 10} ${center}
+            L ${center - frameRadius - 7} ${center + 3}
             Z
           `}
           fill={lightColor}
           stroke={color}
-          strokeWidth={0.5 * scale}
+          strokeWidth={0.5}
         />
         
         {/* Rechte Verzierung - kleine Raute */}
         <path 
           d={`
-            M ${center + 18*scale} ${center}
-            L ${center + 21*scale} ${center - 3*scale}
-            L ${center + 24*scale} ${center}
-            L ${center + 21*scale} ${center + 3*scale}
+            M ${center + frameRadius + 4} ${center}
+            L ${center + frameRadius + 7} ${center - 3}
+            L ${center + frameRadius + 10} ${center}
+            L ${center + frameRadius + 7} ${center + 3}
             Z
           `}
           fill={lightColor}
           stroke={color}
-          strokeWidth={0.5 * scale}
+          strokeWidth={0.5}
         />
         
         {/* Obere Verzierung - kleines Ornament */}
         <circle 
           cx={center} 
-          cy={center - 17*scale} 
-          r={2 * scale}
+          cy={center - outerRadius - 3} 
+          r={2}
           fill={lightColor}
           stroke={color}
-          strokeWidth={0.5 * scale}
+          strokeWidth={0.5}
         />
         
         {/* Untere Verzierung - kleines Ornament */}
         <circle 
           cx={center} 
-          cy={center + 17*scale} 
-          r={2 * scale}
+          cy={center + outerRadius + 3} 
+          r={2}
           fill={lightColor}
           stroke={color}
-          strokeWidth={0.5 * scale}
+          strokeWidth={0.5}
         />
       </svg>
     </div>
@@ -226,7 +230,7 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
             >
               <PearlSetting 
                 isDragging={isDragging && showCompassFor === day.id} 
-                size={currentDayId === day.id ? 20 : 15}
+                pearlSize={currentDayId === day.id ? 20 : 15}
               />
             </div>
 
