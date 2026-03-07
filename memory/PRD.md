@@ -32,7 +32,7 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 - **Event Architecture (Mar 2026)**: Browser-tab strip below main nav, only visible on Event tab
 - **Event creation**: Hover over "Event" tab → Dropdown: "Neues Event" (submenu Kampf/Reise) | "Event Historie"
 - **Event tabs**: Show active/preparation events sorted oldest-first; DM can close via "×" (hover)
-- **Reise placeholder**: Shows "in Vorbereitung" until requirements are defined
+- **Reise-Ampel (Mar 2026)**: Reise.jsx mit 3-Punkt-Status: Gelb (Vorbereitung/DM only) → Grün (Aktiv/alle) → Rot (Archivieren). SSE-Sync. PUT /events/{id} für Status-Transition.
 - **Event Historie**: Shows all archived events with type, name, and timestamp
 - Enemy badge system (create, edit, deploy to combat)
 - Grid-based arena with hero positioning

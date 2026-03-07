@@ -1,20 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Arena from './Arena';
+import Reise from './Reise';
 import { MapPin, Swords } from 'lucide-react';
 
 const API = process.env.REACT_APP_BACKEND_URL;
-
-const ReisePlaceholder = () => (
-  <div className="flex flex-col items-center justify-center h-64 gap-4 text-center p-8">
-    <div className="w-16 h-16 rounded-full bg-emerald-900/40 flex items-center justify-center">
-      <MapPin className="w-8 h-8 text-emerald-400" />
-    </div>
-    <div>
-      <h2 className="text-xl font-bold text-amber-900 mb-1">Reise</h2>
-      <p className="text-amber-600 text-sm">Die Reise-Ansicht ist in Vorbereitung.</p>
-    </div>
-  </div>
-);
 
 const EventHub = ({ sessionData, onTabSave, selectedEventId, selectedEvent, onArchived }) => {
   const sid = sessionData?.sessionId || sessionData?.id;
@@ -57,7 +46,14 @@ const EventHub = ({ sessionData, onTabSave, selectedEventId, selectedEvent, onAr
 
   // Reise-Event
   if (selectedEventId && selectedEvent?.eventType === 'reise') {
-    return <ReisePlaceholder />;
+    return (
+      <Reise
+        sessionData={sessionData}
+        eventId={selectedEventId}
+        initialStatus={selectedEvent?.status || 'vorbereitung'}
+        onArchived={handleArchived}
+      />
+    );
   }
 
   // Kampf-Event → Arena
