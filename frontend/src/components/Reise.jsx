@@ -663,179 +663,182 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
   const reiseBeschreibung = lastRollW12 !== null ? getReiseBeschreibung(lastRollW12) : null;
 
   return (
-    <div className="flex flex-wrap justify-center gap-6">
-      {/* W6 Ergebnis-Box */}
-      <div className="relative bg-amber-50/50 border border-amber-200 rounded-lg p-4 min-w-[200px]">
-        {/* Kleiner Würfel-Button oben rechts (nur DM) */}
-        {isDM && (
-          <button
-            onClick={rollW6}
-            disabled={isRolling}
-            className={`
-              absolute -top-2 -right-2 w-8 h-8 rounded border border-amber-400 bg-amber-100
-              flex items-center justify-center text-xs font-bold text-amber-700
-              hover:bg-amber-200 hover:border-amber-500
-              active:scale-95 transition-all shadow-sm
-              ${isRolling ? 'animate-pulse' : ''}
-            `}
-            title="W6 würfeln"
-          >
-            W6
-          </button>
-        )}
-
-        {/* Wurf-Ergebnis */}
-        <div className="mb-3">
-          <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-2">Wurf</h4>
-          <div 
-            className={`
-              w-10 h-10 flex items-center justify-center text-lg font-bold rounded border
-              border-amber-300 bg-white/80 text-amber-800
-              ${isRolling ? 'animate-bounce' : ''}
-            `}
-          >
-            {lastRoll || '–'}
-          </div>
-        </div>
-
-        {/* Rollen-Ergebnis */}
-        <div>
-          <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-2">Verantwortlich</h4>
-          {rollenErgebnis ? (
-            <div className="px-3 py-2 rounded border border-amber-200 bg-white/60">
-              <div className="font-semibold text-amber-900">{rollenErgebnis.rolle}</div>
-              <div className="text-sm text-amber-600">{rollenErgebnis.aktion}</div>
-            </div>
-          ) : (
-            <div className="px-3 py-2 rounded border border-amber-200 bg-white/60 text-amber-400 italic text-sm">
-              –
-            </div>
+    <div className="space-y-4">
+      {/* Würfel-Kästen nebeneinander */}
+      <div className="flex justify-center gap-4">
+        {/* W6 Ergebnis-Box */}
+        <div className="relative bg-amber-50/50 border border-amber-200 rounded-lg p-4 w-[200px]">
+          {/* Kleiner Würfel-Button oben rechts (nur DM) */}
+          {isDM && (
+            <button
+              onClick={rollW6}
+              disabled={isRolling}
+              className={`
+                absolute -top-2 -right-2 w-8 h-8 rounded border border-amber-400 bg-amber-100
+                flex items-center justify-center text-xs font-bold text-amber-700
+                hover:bg-amber-200 hover:border-amber-500
+                active:scale-95 transition-all shadow-sm
+                ${isRolling ? 'animate-pulse' : ''}
+              `}
+              title="W6 würfeln"
+            >
+              W6
+            </button>
           )}
-        </div>
-      </div>
 
-      {/* W12 Ergebnis-Box (Reiseereignis) */}
-      <div className="relative bg-amber-50/50 border border-amber-200 rounded-lg p-4 min-w-[220px] max-w-[320px]">
-        {/* Kleiner Würfel-Button oben rechts (nur DM) */}
-        {isDM && (
-          <button
-            onClick={rollW12}
-            disabled={isRollingW12}
-            className={`
-              absolute -top-2 -right-2 w-8 h-8 rounded border border-amber-400 bg-amber-100
-              flex items-center justify-center text-xs font-bold text-amber-700
-              hover:bg-amber-200 hover:border-amber-500
-              active:scale-95 transition-all shadow-sm
-              ${isRollingW12 ? 'animate-pulse' : ''}
-            `}
-            title="W12 würfeln (0-11)"
-          >
-            W12
-          </button>
-        )}
-
-        {/* Gelände-Auswahl (nur DM) */}
-        {isDM && (
+          {/* Wurf-Ergebnis */}
           <div className="mb-3">
-            <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-2">Gelände</h4>
-            <div className="flex flex-col gap-1">
-              {GELAENDE_OPTIONEN.map(opt => (
-                <label 
-                  key={opt.id}
-                  className={`
-                    flex items-center gap-2 px-2 py-1 rounded cursor-pointer text-xs transition-colors
-                    ${selectedGelaende === opt.id 
-                      ? 'bg-amber-200 text-amber-900' 
-                      : 'hover:bg-amber-100 text-amber-700'}
-                  `}
-                >
-                  <input
-                    type="radio"
-                    name="gelaende"
-                    value={opt.id}
-                    checked={selectedGelaende === opt.id}
-                    onChange={(e) => setSelectedGelaende(e.target.value)}
-                    className="accent-amber-600"
-                  />
-                  <span>{opt.name}</span>
-                  <span className="text-amber-500 text-[10px]">
-                    {opt.type === 'bevorzugt' && '(↑)'}
-                    {opt.type === 'benachteiligt' && '(↓)'}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Gelände-Anzeige (Spieler) */}
-        {!isDM && (
-          <div className="mb-3">
-            <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-2">Gelände</h4>
-            <div className="px-2 py-1 text-xs text-amber-700">
-              {GELAENDE_OPTIONEN.find(g => g.id === selectedGelaende)?.name || 'Das Wilde Land'}
-            </div>
-          </div>
-        )}
-
-        {/* Wurf-Ergebnis */}
-        <div className="mb-3">
-          <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-2">Wurf</h4>
-          <div className="flex items-center gap-2">
-            {/* Hauptwurf (gewerteter Wurf) */}
+            <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-2">Wurf</h4>
             <div 
               className={`
                 w-10 h-10 flex items-center justify-center text-lg font-bold rounded border
                 border-amber-300 bg-white/80 text-amber-800
-                ${isRollingW12 ? 'animate-bounce' : ''}
+                ${isRolling ? 'animate-bounce' : ''}
               `}
             >
-              {lastRollW12 !== null ? lastRollW12 : '–'}
+              {lastRoll || '–'}
             </div>
-            
-            {/* Zweiter Wurf (nicht gewertet) - nur bei bevorzugt/benachteiligt */}
-            {secondRollW12 !== null && lastRollType !== 'normal' && (
-              <div 
-                className="w-10 h-10 flex items-center justify-center text-lg font-bold rounded border
-                  border-red-300 bg-red-50/50 text-red-500"
-                title="Nicht gewerteter Wurf"
-              >
-                {secondRollW12}
+          </div>
+
+          {/* Rollen-Ergebnis */}
+          <div>
+            <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-2">Verantwortlich</h4>
+            {rollenErgebnis ? (
+              <div className="px-3 py-2 rounded border border-amber-200 bg-white/60">
+                <div className="font-semibold text-amber-900">{rollenErgebnis.rolle}</div>
+                <div className="text-sm text-amber-600">{rollenErgebnis.aktion}</div>
+              </div>
+            ) : (
+              <div className="px-3 py-2 rounded border border-amber-200 bg-white/60 text-amber-400 italic text-sm">
+                –
               </div>
             )}
           </div>
         </div>
 
-        {/* Ereignis-Ergebnis */}
-        <div>
-          <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-2">Ereignis</h4>
-          {reiseEreignis ? (
-            <div className="px-3 py-2 rounded border border-amber-200 bg-white/60">
-              <div className="font-semibold text-amber-900">{reiseEreignis}</div>
-            </div>
-          ) : (
-            <div className="px-3 py-2 rounded border border-amber-200 bg-white/60 text-amber-400 italic text-sm">
-              –
+        {/* W12 Ergebnis-Box (Reiseereignis) */}
+        <div className="relative bg-amber-50/50 border border-amber-200 rounded-lg p-4 w-[200px]">
+          {/* Kleiner Würfel-Button oben rechts (nur DM) */}
+          {isDM && (
+            <button
+              onClick={rollW12}
+              disabled={isRollingW12}
+              className={`
+                absolute -top-2 -right-2 w-8 h-8 rounded border border-amber-400 bg-amber-100
+                flex items-center justify-center text-xs font-bold text-amber-700
+                hover:bg-amber-200 hover:border-amber-500
+                active:scale-95 transition-all shadow-sm
+                ${isRollingW12 ? 'animate-pulse' : ''}
+              `}
+              title="W12 würfeln (0-11)"
+            >
+              W12
+            </button>
+          )}
+
+          {/* Gelände-Auswahl (nur DM) */}
+          {isDM && (
+            <div className="mb-3">
+              <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-2">Gelände</h4>
+              <div className="flex flex-col gap-1">
+                {GELAENDE_OPTIONEN.map(opt => (
+                  <label 
+                    key={opt.id}
+                    className={`
+                      flex items-center gap-2 px-2 py-1 rounded cursor-pointer text-xs transition-colors
+                      ${selectedGelaende === opt.id 
+                        ? 'bg-amber-200 text-amber-900' 
+                        : 'hover:bg-amber-100 text-amber-700'}
+                    `}
+                  >
+                    <input
+                      type="radio"
+                      name="gelaende"
+                      value={opt.id}
+                      checked={selectedGelaende === opt.id}
+                      onChange={(e) => setSelectedGelaende(e.target.value)}
+                      className="accent-amber-600"
+                    />
+                    <span>{opt.name}</span>
+                    <span className="text-amber-500 text-[10px]">
+                      {opt.type === 'bevorzugt' && '(↑)'}
+                      {opt.type === 'benachteiligt' && '(↓)'}
+                    </span>
+                  </label>
+                ))}
+              </div>
             </div>
           )}
-        </div>
 
-        {/* Beschreibungstext */}
-        {reiseBeschreibung && (reiseBeschreibung.text || reiseBeschreibung.zitat) && (
-          <div className="mt-3 pt-3 border-t border-amber-100">
-            {reiseBeschreibung.text && (
-              <p className="text-xs text-amber-700 leading-relaxed mb-2">
-                {reiseBeschreibung.text}
-              </p>
-            )}
-            {reiseBeschreibung.zitat && (
-              <p className="text-xs text-amber-600 italic leading-relaxed">
-                {reiseBeschreibung.zitat}
-              </p>
+          {/* Gelände-Anzeige (Spieler) */}
+          {!isDM && (
+            <div className="mb-3">
+              <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-2">Gelände</h4>
+              <div className="px-2 py-1 text-xs text-amber-700">
+                {GELAENDE_OPTIONEN.find(g => g.id === selectedGelaende)?.name || 'Das Wilde Land'}
+              </div>
+            </div>
+          )}
+
+          {/* Wurf-Ergebnis */}
+          <div className="mb-3">
+            <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-2">Wurf</h4>
+            <div className="flex items-center gap-2">
+              {/* Hauptwurf (gewerteter Wurf) */}
+              <div 
+                className={`
+                  w-10 h-10 flex items-center justify-center text-lg font-bold rounded border
+                  border-amber-300 bg-white/80 text-amber-800
+                  ${isRollingW12 ? 'animate-bounce' : ''}
+                `}
+              >
+                {lastRollW12 !== null ? lastRollW12 : '–'}
+              </div>
+              
+              {/* Zweiter Wurf (nicht gewertet) - nur bei bevorzugt/benachteiligt */}
+              {secondRollW12 !== null && lastRollType !== 'normal' && (
+                <div 
+                  className="w-10 h-10 flex items-center justify-center text-lg font-bold rounded border
+                    border-red-300 bg-red-50/50 text-red-500"
+                  title="Nicht gewerteter Wurf"
+                >
+                  {secondRollW12}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Ereignis-Ergebnis */}
+          <div>
+            <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-2">Ereignis</h4>
+            {reiseEreignis ? (
+              <div className="px-3 py-2 rounded border border-amber-200 bg-white/60">
+                <div className="font-semibold text-amber-900 text-sm">{reiseEreignis}</div>
+              </div>
+            ) : (
+              <div className="px-3 py-2 rounded border border-amber-200 bg-white/60 text-amber-400 italic text-sm">
+                –
+              </div>
             )}
           </div>
-        )}
+        </div>
       </div>
+
+      {/* Beschreibungstext unterhalb der Würfel-Kästen */}
+      {reiseBeschreibung && (reiseBeschreibung.text || reiseBeschreibung.zitat) && (
+        <div className="mx-auto max-w-md bg-amber-50/30 border border-amber-100 rounded-lg p-4">
+          {reiseBeschreibung.text && (
+            <p className="text-xs text-amber-700 leading-relaxed mb-3">
+              {reiseBeschreibung.text}
+            </p>
+          )}
+          {reiseBeschreibung.zitat && (
+            <p className="text-xs text-amber-600 italic leading-relaxed border-l-2 border-amber-300 pl-3">
+              {reiseBeschreibung.zitat}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 };
