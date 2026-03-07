@@ -567,7 +567,10 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
       text: 'Irgendeine Widrigkeit hat dafür gesorgt, dass die Gemeinschaft langsamer wird oder sogar gänzlich anhalten muss, so dass das Ziel stärker unter den Folgen der Erschöpfung leidet. Dies kann alles Mögliche sein, angefangen von der falschen Reiseausrüstung oder mangelnden Vorräten, weswegen man fischen oder jagen muss, bis dahin, dass man einen längeren und schwierigeren Reiseweg einschlagen muss.',
       zitat: '„Ein Seil!", murmelte er. „Kein Seil! Und erst gestern Abend hast du dir gesagt: ‚Sam, wie ist es mit einem Stück Seil? Du wirst es brauchen, wenn du keins hast.' Ja, ich werde es brauchen. Jetzt kann ich keins mehr beschaffen."'
     }; // Missgeschick
-    if (roll <= 9) return { text: '', zitat: '' }; // Abkürzung
+    if (roll <= 9) return {
+      text: 'Gelingt dem Ziel der Wurf, so kommt die Gemeinschaft schneller voran. Beispielsweise entdeckte der Späher einen kürzeren Pfad, der Kundschafter hat den Weg schnell und effizient erkundet, oder eine ergiebige Jagd hat die Gemeinschaft nicht zum Anhalten gezwungen.',
+      zitat: '„Wir könnten ein Viertel der Entfernung sparen, wenn wir von hier, wo wir stehen, schnurgerade zur Fähre laufen."'
+    }; // Abkürzung
     if (roll === 10) return { text: '', zitat: '' }; // Zufallsbegegnung
     return { text: '', zitat: '' }; // Erfreulicher Anblick
   };
