@@ -431,18 +431,11 @@ const ReisendeBadges = ({ roles, exhaustion, onChangeExhaustion, isDM, sessionDa
           className="flex items-center gap-3 px-4 py-1"
           data-testid={`traveler-badge-${odooUserId}`}
         >
-          {/* Rollen-Icons */}
-          <div className="flex gap-1">
-            {playerRoles.map((role, i) => role && (
-              <role.Icon key={i} className={`w-4 h-4 ${role.color}`} title={role.name} />
-            ))}
-          </div>
-          
-          {/* Spielername */}
-          <span className="font-medium text-amber-900 text-sm min-w-[120px]">{playerName}</span>
+          {/* Spielername mit fixer Breite für Ausrichtung */}
+          <span className="font-medium text-amber-900 text-sm w-32 truncate">{playerName}</span>
           
           {/* Erschöpfungs-Anzeige */}
-          <div className="flex items-center gap-1 ml-auto">
+          <div className="flex items-center gap-1">
             {/* Minus Button (nur DM) */}
             {isDM && exhaustionLevel > 0 && (
               <button
@@ -454,24 +447,41 @@ const ReisendeBadges = ({ roles, exhaustion, onChangeExhaustion, isDM, sessionDa
               </button>
             )}
             
-            {/* Fußabdrücke */}
+            {/* Fußabdrücke mit dynamischem Farbspektrum */}
             <div className="flex items-center gap-0.5" title={`Erschöpfung: ${exhaustionLevel}`}>
               {exhaustionLevel === 0 ? (
                 <span className="text-xs text-amber-300 italic">Erholt</span>
               ) : (
-                Array.from({ length: Math.min(exhaustionLevel, 15) }).map((_, i) => (
-                  <Footprints 
-                    key={i} 
-                    className={`w-4 h-4 ${
-                      i < 5 ? 'text-amber-400' : 
-                      i < 10 ? 'text-orange-500' : 
-                      'text-red-500'
-                    }`}
-                  />
-                ))
+                Array.from({ length: Math.min(exhaustionLevel, 15) }).map((_, i) => {
+                  // Dynamisches Farbspektrum: Gelb → Orange → Rot → Lila
+                  const getFootprintColor = (index, total) => {
+                    const position = total <= 1 ? 0 : index / (Math.min(total, 15) - 1);
+                    if (position <= 0.33) {
+                      // Gelb zu Orange
+                      return 'text-amber-400';
+                    } else if (position <= 0.5) {
+                      return 'text-orange-400';
+                    } else if (position <= 0.66) {
+                      // Orange zu Rot
+                      return 'text-orange-500';
+                    } else if (position <= 0.8) {
+                      return 'text-red-500';
+                    } else {
+                      // Rot zu dunklem Lila
+                      return 'text-purple-700';
+                    }
+                  };
+                  
+                  return (
+                    <Footprints 
+                      key={i} 
+                      className={`w-4 h-4 ${getFootprintColor(i, exhaustionLevel)}`}
+                    />
+                  );
+                })
               )}
               {exhaustionLevel > 15 && (
-                <span className="text-xs text-red-600 font-bold ml-1">+{exhaustionLevel - 15}</span>
+                <span className="text-xs text-purple-700 font-bold ml-1">+{exhaustionLevel - 15}</span>
               )}
             </div>
             
