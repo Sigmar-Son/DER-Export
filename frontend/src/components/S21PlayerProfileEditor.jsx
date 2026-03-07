@@ -1,19 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Separator } from './ui/separator';
-import { User, Scroll, Crown, ArrowLeft, Dice1 } from 'lucide-react';
+import { User, Scroll, Crown, ArrowLeft, Dice1, Save } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
 import { SessionService } from '../services/sessionService';
 
 const S21PlayerProfileEditor = ({ onNavigate }) => {
   const { sessionId } = useParams();
+  const [searchParams] = useSearchParams();
+  const editProfileId = searchParams.get('edit'); // ID des zu bearbeitenden Profils
+  
   const [sessionData, setSessionData] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [existingProfile, setExistingProfile] = useState(null);
   
   const [formData, setFormData] = useState({
     realName: '',
@@ -57,15 +62,52 @@ const S21PlayerProfileEditor = ({ onNavigate }) => {
     if (sessionId) {
       console.log("S2.1: Session ID aus URL:", sessionId);
       setSessionData({ sessionId });
+      
+      // Wenn edit-Parameter vorhanden, lade das Profil
+      if (editProfileId) {
+        loadExistingProfile();
+      }
     }
-  }, [sessionId]);
+  }, [sessionId, editProfileId]);
 
-  // Geschlecht-Änderung: Kultur zurücksetzen
+  const loadExistingProfile = async () => {
+    try {
+      const session = await SessionService.getSession(sessionId);
+      const profile = session.profiles?.find(p => p.id === editProfileId);
+      
+      if (profile) {
+        setExistingProfile(profile);
+        setIsEditMode(true);
+        setFormData({
+          realName: profile.realName || '',
+          ingameName: profile.ingameName || '',
+          gender: profile.gender || '',
+          culture: profile.culture || ''
+        });
+        console.log("✅ Profil zum Bearbeiten geladen:", profile);
+      } else {
+        toast({
+          title: "Fehler",
+          description: "Profil nicht gefunden",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error("❌ Fehler beim Laden des Profils:", error);
+      toast({
+        title: "Fehler",
+        description: "Profil konnte nicht geladen werden",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Geschlecht-Änderung: Kultur zurücksetzen (nur wenn nicht im Edit-Modus mit gleichem Geschlecht)
   useEffect(() => {
-    if (formData.gender) {
+    if (formData.gender && !isEditMode) {
       setFormData(prev => ({ ...prev, culture: '' }));
     }
-  }, [formData.gender]);
+  }, [formData.gender, isEditMode]);
 
   const handleInputChange = (field, value) => {
     setFormData(prev => ({
@@ -137,7 +179,7 @@ const S21PlayerProfileEditor = ({ onNavigate }) => {
         const partyName = session.partyName || `Session ${sessionId}`;
         
         // Navigation zur gemeinsamen Session-URL mit allen Parametern
-        window.location.href = `/session/${sessionId}?playerName=${encodeURIComponent(formData.ingameName)}&role=player&culture=${encodeURIComponent(formData.culture)}&realName=${encodeURIComponent(formData.realName)}&partyName=${encodeURIComponent(partyName)}`;
+        window.location.href = `/session/${sessionId}?playerName=${encodeURIComponent(formData.ingameName)}&role=player&culture=${encodeURIComponent(formData.culture)}&realName=${encodeURIComponent(formData.realName)}&partyName=${encodeURIComponent(partyName)}&playerId=${encodeURIComponent(newProfile.id)}`;
       } catch (sessionError) {
         console.error("❌ Could not load session data, using fallback:", sessionError);
         // Fallback ohne partyName
@@ -148,6 +190,41 @@ const S21PlayerProfileEditor = ({ onNavigate }) => {
       console.error("❌ Fehler beim Erstellen des Profils:", error);
       toast({
         title: "Fehler beim Erstellen des Profils",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const handleUpdateProfile = async () => {
+    if (!validateForm()) return;
+
+    setIsCreating(true);
+    try {
+      // Profil im Backend aktualisieren
+      await SessionService.updateProfile(sessionId, editProfileId, {
+        ingameName: formData.ingameName,
+        realName: formData.realName,
+        culture: formData.culture,
+        gender: formData.gender
+      });
+      
+      console.log("✅ Spieler-Profil aktualisiert");
+
+      toast({
+        title: "Profil erfolgreich aktualisiert!",
+        description: `Charakter "${formData.ingameName}" wurde gespeichert`,
+      });
+
+      // Zurück zur Profilauswahl
+      window.location.href = `/s2/${sessionId}`;
+
+    } catch (error) {
+      console.error("❌ Fehler beim Aktualisieren des Profils:", error);
+      toast({
+        title: "Fehler beim Aktualisieren des Profils",
         description: error.message,
         variant: "destructive",
       });
@@ -198,7 +275,7 @@ const S21PlayerProfileEditor = ({ onNavigate }) => {
           </p>
         </div>
 
-        {/* Character Creation Form */}
+        {/* Character Creation/Edit Form */}
         <Card className="bg-slate-800/60 border-slate-600 backdrop-blur-md shadow-2xl">
           <CardHeader>
             <CardTitle 
@@ -206,7 +283,7 @@ const S21PlayerProfileEditor = ({ onNavigate }) => {
               style={{ fontFamily: '"Cinzel", serif' }}
             >
               <Scroll className="w-6 h-6" />
-              Heldenchronik
+              {isEditMode ? "Charakter bearbeiten" : "Heldenchronik"}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -260,7 +337,7 @@ const S21PlayerProfileEditor = ({ onNavigate }) => {
               >
                 Geschlecht
               </Label>
-              <Select onValueChange={(value) => handleInputChange('gender', value)}>
+              <Select value={formData.gender} onValueChange={(value) => handleInputChange('gender', value)}>
                 <SelectTrigger className="bg-slate-700/60 border-slate-600 text-slate-100 focus:border-amber-400/50">
                   <SelectValue placeholder="Wähle dein Geschlecht" />
                 </SelectTrigger>
@@ -281,6 +358,7 @@ const S21PlayerProfileEditor = ({ onNavigate }) => {
                 Heldenhafte Kultur
               </Label>
               <Select 
+                value={formData.culture}
                 onValueChange={(value) => handleInputChange('culture', value)}
                 disabled={!formData.gender}
               >
@@ -304,10 +382,10 @@ const S21PlayerProfileEditor = ({ onNavigate }) => {
 
             <Separator className="bg-slate-600" />
 
-            {/* Create Profile Button */}
+            {/* Create/Update Profile Button */}
             <div className="pt-4">
               <Button
-                onClick={handleCreateProfile}
+                onClick={isEditMode ? handleUpdateProfile : handleCreateProfile}
                 disabled={isCreating}
                 className="w-full bg-gradient-to-r from-amber-600 to-yellow-600 hover:from-amber-500 hover:to-yellow-500 text-amber-50 font-bold py-4 px-8 text-lg transition-all duration-300 shadow-xl"
                 style={{ fontFamily: '"Cinzel", serif' }}
@@ -315,7 +393,12 @@ const S21PlayerProfileEditor = ({ onNavigate }) => {
                 {isCreating ? (
                   <>
                     <div className="w-5 h-5 mr-3 border-2 border-amber-200 border-t-transparent rounded-full animate-spin" />
-                    Charakter wird erschaffen...
+                    {isEditMode ? "Wird gespeichert..." : "Charakter wird erschaffen..."}
+                  </>
+                ) : isEditMode ? (
+                  <>
+                    <Save className="w-5 h-5 mr-3" />
+                    Änderungen speichern
                   </>
                 ) : (
                   <>

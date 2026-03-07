@@ -71,6 +71,59 @@ async def add_profile_to_session(session_id: str, profile_data: UserProfileCreat
         logger.error(f"Error adding profile to session {session_id}: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@router.put("/{session_id}/profiles/{profile_id}")
+async def update_profile(session_id: str, profile_id: str, profile_data: dict, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Update an existing profile in the session"""
+    try:
+        # Find the session
+        session_doc = await db.sessions.find_one({"id": session_id})
+        if not session_doc:
+            raise HTTPException(status_code=404, detail="Session nicht gefunden")
+        
+        # Find and update the profile
+        profiles = session_doc.get("profiles", [])
+        profile_found = False
+        
+        for i, profile in enumerate(profiles):
+            if profile.get("id") == profile_id:
+                # Update allowed fields
+                if "ingameName" in profile_data:
+                    profiles[i]["ingameName"] = profile_data["ingameName"]
+                if "realName" in profile_data:
+                    profiles[i]["realName"] = profile_data["realName"]
+                if "gender" in profile_data:
+                    profiles[i]["gender"] = profile_data["gender"]
+                if "culture" in profile_data:
+                    profiles[i]["culture"] = profile_data["culture"]
+                profile_found = True
+                break
+        
+        if not profile_found:
+            raise HTTPException(status_code=404, detail="Profil nicht gefunden")
+        
+        # Save the updated profiles
+        await db.sessions.update_one(
+            {"id": session_id},
+            {"$set": {"profiles": profiles}}
+        )
+        
+        # Broadcast the update
+        await sse_service.broadcast_to_session(session_id, {
+            "type": "profile_updated",
+            "data": {"profileId": profile_id, "profiles": profiles}
+        })
+        
+        # Return the updated profile
+        for profile in profiles:
+            if profile.get("id") == profile_id:
+                return profile
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error updating profile {profile_id} in session {session_id}: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @router.get("/{session_id}/profiles", response_model=List[UserProfile])
 async def get_session_profiles(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
     try:

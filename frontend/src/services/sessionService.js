@@ -142,6 +142,17 @@ export class SessionService {
     }
   }
 
+  // Profile Management
+  static async updateProfile(sessionId, profileId, profileData) {
+    try {
+      const response = await http.put(`/sessions/${sessionId}/profiles/${profileId}`, profileData);
+      return response.data;
+    } catch (error) {
+      console.error('Fehler beim Aktualisieren des Profils:', error);
+      throw new Error(extractErrorMessage(error, 'Profil konnte nicht aktualisiert werden.'));
+    }
+  }
+
   // Utility Functions
   static generateSessionId(partyName) {
     const cleanName = partyName.toLowerCase().replace(/[^a-z0-9]/g, '-');

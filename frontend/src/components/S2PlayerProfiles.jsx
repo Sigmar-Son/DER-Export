@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
-import { Users, Plus, User, ArrowLeft, Dice1, Trash2 } from 'lucide-react';
+import { Users, Plus, User, ArrowLeft, Dice1, Trash2, Pencil } from 'lucide-react';
 import { SessionService } from '../services/sessionService';
 import { toast } from '../hooks/use-toast';
 
@@ -74,6 +74,13 @@ const S2PlayerProfiles = ({ onNavigate }) => {
     console.log("Neues Profil erstellen");
     // Navigation zum Profileditor (S2.1)
     window.location.href = `/s21/${sessionId}`;
+  };
+
+  const handleEditProfile = (profile, e) => {
+    e.stopPropagation(); // Verhindert die Auswahl beim Bearbeiten
+    console.log("Profil bearbeiten:", profile);
+    // Navigation zum Profileditor mit Profil-ID für Bearbeitung
+    window.location.href = `/s21/${sessionId}?edit=${profile.id}`;
   };
 
   const handleBackToS1 = () => {
@@ -175,8 +182,18 @@ const S2PlayerProfiles = ({ onNavigate }) => {
                           <Button
                             size="sm"
                             variant="outline"
+                            className="bg-amber-600/20 border-amber-500/50 text-amber-300 hover:bg-amber-600/40"
+                            onClick={(e) => handleEditProfile(profile, e)}
+                            title="Profil bearbeiten"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
                             className="bg-red-600/20 border-red-500/50 text-red-300 hover:bg-red-600/40"
                             onClick={(e) => handleDeleteProfile(profile, e)}
+                            title="Profil löschen"
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>
