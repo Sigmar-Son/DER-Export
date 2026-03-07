@@ -184,9 +184,6 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
                 )}
               </>
             )}
-            <div className="transform translate-y-[4px]">
-              <AttribDiamond value={form.attributsstufe} editing={editing} onChange={(v) => setField('attributsstufe', v)} />
-            </div>
           </div>
           {editing ? (
             <input
@@ -203,16 +200,20 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
           )}
         </div>
         
-        {/* Action Buttons - completely isolated */}
-        {isDM && !editing && (
-          <button
-            type="button"
-            onClick={() => onEdit && onEdit(data)}
-            className="border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100 text-[11px] px-2 py-1 rounded border flex items-center gap-1 ml-2"
-          >
-            <Pencil className="w-3 h-3" /> Bearbeiten
-          </button>
-        )}
+        {/* Right side: Attributsstufe + Bearbeiten */}
+        <div className="flex items-center gap-2 ml-2 flex-shrink-0">
+          <AttribDiamond value={form.attributsstufe} editing={editing} onChange={(v) => setField('attributsstufe', v)} />
+          {isDM && !editing && (
+            <button
+              type="button"
+              onClick={() => onEdit && onEdit(data)}
+              className="border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100 text-[11px] px-2 py-1 rounded border flex items-center gap-1"
+              data-testid={`badge-edit-${data.id || 'new'}`}
+            >
+              <Pencil className="w-3 h-3" /> Bearbeiten
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Edit mode action buttons */}

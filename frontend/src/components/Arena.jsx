@@ -652,8 +652,8 @@ const Arena = ({ sessionData, onTabSave }) => {
   };
 
   return (
-    <div className="w-full h-full">
-      <Card className="bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-200 shadow-lg">
+    <div className="w-full h-full overflow-auto">
+      <Card className="bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-200 shadow-lg" style={{ width: '540px' }}>
         <CardHeader>
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <CardTitle className="text-amber-900 text-lg flex items-center gap-2">
@@ -1260,27 +1260,18 @@ const Arena = ({ sessionData, onTabSave }) => {
               {/* Library Tab Toggle + Header */}
               {sessionData?.role === 'dm' && (
                 <div className="mb-3 space-y-3">
-                  {/* Toggle: Feindlich / Freundlich */}
-                  <div className="flex items-center gap-1 bg-amber-100 rounded-lg p-1 w-fit" data-testid="library-tab-toggle">
-                    <button
-                      onClick={() => { setLibraryTab('enemy'); setCreating(false); setFilter(''); }}
-                      className={`px-4 py-1.5 rounded-md text-sm font-semibold transition-all ${libraryTab === 'enemy' ? 'bg-red-700 text-white shadow' : 'text-amber-800 hover:bg-amber-200'}`}
-                      data-testid="library-tab-enemy"
-                    >
-                      Feindlich
-                    </button>
-                    <button
-                      onClick={() => { setLibraryTab('npc'); setCreating(false); setFilter(''); }}
-                      className={`px-4 py-1.5 rounded-md text-sm font-semibold transition-all ${libraryTab === 'npc' ? 'bg-emerald-600 text-white shadow' : 'text-amber-800 hover:bg-amber-200'}`}
-                      data-testid="library-tab-npc"
-                    >
-                      Freundlich
-                    </button>
-                  </div>
+                  {/* Single Toggle Button */}
+                  <button
+                    onClick={() => { setLibraryTab(prev => prev === 'enemy' ? 'npc' : 'enemy'); setCreating(false); setFilter(''); }}
+                    className={`px-4 py-1.5 rounded-md text-sm font-semibold transition-all border ${libraryTab === 'enemy' ? 'bg-red-700 text-white border-red-800 hover:bg-red-800' : 'bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-700'}`}
+                    data-testid="library-tab-toggle"
+                  >
+                    {libraryTab === 'enemy' ? 'Feindlich' : 'Freundlich'}
+                  </button>
 
                   {/* Search + Create Row */}
                   <div className="flex items-center justify-between">
-                    <div className="text-amber-900 font-bold">
+                    <div className="text-amber-900 font-bold text-sm">
                       {libraryTab === 'npc' ? 'Freundliche NPCs' : 'Feindliche Kreaturen'}
                     </div>
                     <div className="flex items-center gap-2">
@@ -1291,16 +1282,17 @@ const Arena = ({ sessionData, onTabSave }) => {
                           placeholder="Suchen..."
                           value={filter}
                           onChange={(e) => setFilter(e.target.value)}
-                          className="pl-7 pr-3 py-2 text-sm bg-white border border-amber-300 rounded outline-none focus:border-amber-500"
+                          className="pl-7 pr-3 py-2 text-sm bg-white border border-amber-300 rounded outline-none focus:border-amber-500 w-32"
                           data-testid="library-search-input"
                         />
                       </div>
                       <Button
                         onClick={() => { setEditInitial(null); setCreating(true); }}
-                        className={`text-white text-sm flex items-center gap-2 ${libraryTab === 'npc' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-700 hover:bg-red-800'}`}
+                        className={`text-white text-xs flex items-center gap-1 ${libraryTab === 'npc' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-700 hover:bg-red-800'}`}
+                        size="sm"
                         data-testid="library-create-btn"
                       >
-                        <Plus className="w-4 h-4" /> {libraryTab === 'npc' ? 'Neuen NPC erstellen' : 'Neuen Gegner erstellen'}
+                        <Plus className="w-3 h-3" /> {libraryTab === 'npc' ? 'Neuen NPC erstellen' : 'Neuen Gegner erstellen'}
                       </Button>
                     </div>
                   </div>

@@ -59,8 +59,9 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 - [x] Arena header artwork image
 - [x] Arena Archives (vergangene Events) in Export/Import
 - [x] DM21 Button Layout fix (Export/Import on first row, Undo smaller on second row)
-- [x] **Arena Library Split**: Feindlich/Freundlich toggle with creatureType field (enemy/npc)
-- [x] **Normalized Badge Sizing**: Fixed 480px width, no screen scaling
+- [x] **Arena Library Split**: Feindlich/Freundlich single-action toggle with creatureType field
+- [x] **Normalized Badge Sizing**: Fixed 480px badge width, 540px Card frame, no screen scaling
+- [x] **Badge Layout**: Attributsstufe diamond moved to right side next to Bearbeiten button
 - [x] All testing passed (iteration_1: wiki/viewer, iteration_2: archives/layout, iteration_3: library split)
 
 ## Known Issues
