@@ -453,35 +453,43 @@ const ReisendeBadges = ({ roles, exhaustion, onChangeExhaustion, isDM, sessionDa
                 <span className="text-xs text-amber-300 italic">Erholt</span>
               ) : (
                 Array.from({ length: Math.min(exhaustionLevel, 15) }).map((_, i) => {
-                  // Dynamisches Farbspektrum: Gelb → Orange → Rot → Lila
-                  const getFootprintColor = (index, total) => {
-                    const position = total <= 1 ? 0 : index / (Math.min(total, 15) - 1);
-                    if (position <= 0.33) {
-                      // Gelb zu Orange
-                      return 'text-amber-400';
-                    } else if (position <= 0.5) {
-                      return 'text-orange-400';
-                    } else if (position <= 0.66) {
-                      // Orange zu Rot
-                      return 'text-orange-500';
-                    } else if (position <= 0.8) {
-                      return 'text-red-500';
+                  // Dynamisches Farbspektrum mit Übergängen innerhalb der Gruppen
+                  // 1-4: Gelb (hell → dunkel), 5-7: Orange, 8-10: Rot, 11-13: Rot-Lila, 14-15: Lila
+                  const getFootprintStyle = (index) => {
+                    if (index < 4) {
+                      // Gelb: #fbbf24 → #f59e0b → #d97706 → #b45309
+                      const yellowShades = ['#fcd34d', '#fbbf24', '#f59e0b', '#d97706'];
+                      return { color: yellowShades[index] };
+                    } else if (index < 7) {
+                      // Orange: #ea580c → #c2410c → #9a3412
+                      const orangeShades = ['#fb923c', '#f97316', '#ea580c'];
+                      return { color: orangeShades[index - 4] };
+                    } else if (index < 10) {
+                      // Rot: #dc2626 → #b91c1c → #991b1b
+                      const redShades = ['#ef4444', '#dc2626', '#b91c1c'];
+                      return { color: redShades[index - 7] };
+                    } else if (index < 13) {
+                      // Rot zu Lila: #881337 → #7e22ce → #6b21a8
+                      const transitionShades = ['#9f1239', '#86198f', '#7e22ce'];
+                      return { color: transitionShades[index - 10] };
                     } else {
-                      // Rot zu dunklem Lila
-                      return 'text-purple-700';
+                      // Dunkles Lila: #6b21a8 → #581c87 → #4c1d95
+                      const purpleShades = ['#6b21a8', '#581c87', '#4c1d95'];
+                      return { color: purpleShades[index - 13] || '#4c1d95' };
                     }
                   };
                   
                   return (
                     <Footprints 
                       key={i} 
-                      className={`w-4 h-4 ${getFootprintColor(i, exhaustionLevel)}`}
+                      className="w-4 h-4"
+                      style={getFootprintStyle(i)}
                     />
                   );
                 })
               )}
               {exhaustionLevel > 15 && (
-                <span className="text-xs text-purple-700 font-bold ml-1">+{exhaustionLevel - 15}</span>
+                <span className="text-xs font-bold ml-1" style={{ color: '#4c1d95' }}>+{exhaustionLevel - 15}</span>
               )}
             </div>
             
