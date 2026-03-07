@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Crown, Target, Eye, Compass } from 'lucide-react';
 import { DiceService } from '../services/diceService';
 import { toast } from '../hooks/use-toast';
 
@@ -234,11 +234,125 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
 };
 
 /* ─────────────────────────────────────────────
+   Reise-Rollen Komponente
+───────────────────────────────────────────── */
+const REISE_ROLES = [
+  { 
+    id: 'anfuehrer', 
+    name: 'Anführer', 
+    Icon: Crown,
+    color: 'text-yellow-600',
+    description: 'Trifft Entscheidungen über Reiseweg, Rasten und Vorräte'
+  },
+  { 
+    id: 'jaeger', 
+    name: 'Jäger', 
+    Icon: Target,
+    color: 'text-green-600',
+    description: 'Findet Nahrung in der Wildnis'
+  },
+  { 
+    id: 'spaeher', 
+    name: 'Späher', 
+    Icon: Eye,
+    color: 'text-blue-600',
+    description: 'Hält Wache'
+  },
+  { 
+    id: 'kundschafter', 
+    name: 'Kundschafter', 
+    Icon: Compass,
+    color: 'text-purple-600',
+    description: 'Schlägt das Lager auf, findet neue Wege'
+  },
+];
+
+const ReiseRollen = ({ roles, onAssignRole, currentPlayerId, currentPlayerName, isDM, sessionData }) => {
+  // Spielerliste aus sessionData
+  const players = sessionData?.backendSession?.players || [];
+  
+  const getPlayerName = (playerId) => {
+    if (!playerId) return null;
+    const player = players.find(p => p.odooUserId === playerId || p.odooUserId?.toString() === playerId?.toString());
+    return player?.ingameName || player?.name || 'Unbekannt';
+  };
+
+  const handleRoleClick = (roleId) => {
+    if (isDM) return; // DM kann keine Rolle übernehmen
+    
+    const currentAssignment = roles?.[roleId];
+    
+    // Wenn Spieler bereits diese Rolle hat -> abmelden
+    if (currentAssignment === currentPlayerId) {
+      onAssignRole(roleId, null);
+    } 
+    // Wenn Rolle frei ist -> anmelden
+    else if (!currentAssignment) {
+      onAssignRole(roleId, currentPlayerId);
+    }
+    // Rolle ist von jemand anderem besetzt -> nichts tun
+  };
+
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      {REISE_ROLES.map(role => {
+        const assignedPlayerId = roles?.[role.id];
+        const assignedPlayerName = getPlayerName(assignedPlayerId);
+        const isAssignedToMe = assignedPlayerId === currentPlayerId;
+        const isOccupied = !!assignedPlayerId;
+        
+        return (
+          <button
+            key={role.id}
+            onClick={() => handleRoleClick(role.id)}
+            disabled={isDM || (isOccupied && !isAssignedToMe)}
+            className={`
+              relative p-3 rounded-lg border-2 transition-all duration-200 text-left
+              ${isAssignedToMe 
+                ? 'border-amber-500 bg-amber-100 shadow-md' 
+                : isOccupied 
+                  ? 'border-amber-200 bg-amber-50/50 cursor-default'
+                  : 'border-amber-200 bg-white/60 hover:border-amber-400 hover:bg-amber-50'
+              }
+              ${isDM ? 'cursor-default' : ''}
+            `}
+            title={isDM ? role.description : (isOccupied && !isAssignedToMe ? `Besetzt von ${assignedPlayerName}` : role.description)}
+            data-testid={`role-${role.id}`}
+          >
+            {/* Icon */}
+            <role.Icon className={`w-6 h-6 mb-1 ${role.color}`} />
+            
+            {/* Rollenname */}
+            <div className="font-semibold text-amber-900 text-sm">{role.name}</div>
+            
+            {/* Zugewiesener Spieler oder Beschreibung */}
+            {assignedPlayerName ? (
+              <div className={`text-xs mt-1 ${isAssignedToMe ? 'text-amber-700 font-medium' : 'text-amber-600'}`}>
+                {isAssignedToMe ? '✓ Du' : assignedPlayerName}
+              </div>
+            ) : (
+              <div className="text-xs text-amber-400 mt-1 italic">Frei</div>
+            )}
+            
+            {/* Eigene Zuweisung Indikator */}
+            {isAssignedToMe && (
+              <div className="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-500" />
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
+/* ─────────────────────────────────────────────
    Reise-Hauptkomponente
 ───────────────────────────────────────────── */
 const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
   const sid = sessionData?.sessionId || sessionData?.id;
   const isDM = sessionData?.role === 'dm';
+  const currentPlayerId = sessionData?.odooUserId;
+  const currentPlayerName = sessionData?.ingameName || sessionData?.name;
 
   const [status, setStatus]           = useState(eventData?.status || 'vorbereitung');
   const [eventName, setEventName]     = useState(eventData?.eventName || '');
@@ -246,6 +360,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
   const [destination, setDestination] = useState(eventData?.destination || '');
   const [days, setDays]               = useState(eventData?.days || []);
   const [currentDayId, setCurrentDayId] = useState(eventData?.currentDayId || null);
+  const [roles, setRoles]             = useState(eventData?.roles || {});
   const [editingName, setEditingName] = useState(false);
   const [showCloseModal, setShowCloseModal] = useState(false);
   const [closingName, setClosingName] = useState('');
@@ -264,6 +379,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
         if (d.destination !== undefined) setDestination(d.destination);
         if (d.days        !== undefined) setDays(d.days);
         if (d.currentDayId !== undefined) setCurrentDayId(d.currentDayId);
+        if (d.roles       !== undefined) setRoles(d.roles);
       }
     }, () => {});
     return () => { if (es) es.close(); };
@@ -301,6 +417,23 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
   const handleSelectDay = (id) => {
     setCurrentDayId(id);
     saveField({ currentDayId: id });
+  };
+
+  const handleAssignRole = (roleId, playerId) => {
+    const newRoles = { ...roles };
+    
+    // Entferne Spieler von anderen Rollen (ein Spieler kann nur eine Rolle haben)
+    if (playerId) {
+      for (const key of Object.keys(newRoles)) {
+        if (newRoles[key] === playerId) {
+          newRoles[key] = null;
+        }
+      }
+    }
+    
+    newRoles[roleId] = playerId;
+    setRoles(newRoles);
+    saveField({ roles: newRoles });
   };
 
   const handleStart = async () => {
@@ -430,12 +563,42 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
             </div>
             <div className="space-y-1.5">
               <label className="block text-xs font-semibold text-amber-700 uppercase tracking-wider">Ziel</label>
-              <input type="text" value={destination} onChange={e => setDestination(e.target.value)}
-                onBlur={() => saveField({ destination: destination.trim() })}
-                placeholder="Wohin führt die Reise?"
-                className="w-full max-w-sm px-3 py-2 text-sm bg-white/80 border border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-300 text-amber-900 placeholder-amber-300"
-                data-testid="reise-destination-input" />
+              {isDM ? (
+                <input type="text" value={destination} onChange={e => setDestination(e.target.value)}
+                  onBlur={() => saveField({ destination: destination.trim() })}
+                  placeholder="Wohin führt die Reise?"
+                  className="w-full max-w-sm px-3 py-2 text-sm bg-white/80 border border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-300 text-amber-900 placeholder-amber-300"
+                  data-testid="reise-destination-input" />
+              ) : (
+                <p className="text-sm text-amber-800 px-3 py-2 bg-white/50 rounded-lg border border-amber-100 min-h-[2.25rem] max-w-sm">
+                  {destination || <span className="text-amber-300 italic">Noch nicht festgelegt</span>}
+                </p>
+              )}
             </div>
+          </div>
+        )}
+
+        {/* ── Reiserollen ── */}
+        {(status === 'aktiv' || (status === 'vorbereitung' && isDM)) && (
+          <div className="border-t border-amber-200/60 px-6 py-6">
+            <div className="flex items-center gap-2 mb-4">
+              <span className="text-amber-600/70 text-sm">◈</span>
+              <h3 className="text-sm font-semibold text-amber-800 uppercase tracking-wider">Reisegemeinschaft</h3>
+              <span className="text-amber-600/70 text-sm">◈</span>
+            </div>
+            <ReiseRollen
+              roles={roles}
+              onAssignRole={handleAssignRole}
+              currentPlayerId={currentPlayerId}
+              currentPlayerName={currentPlayerName}
+              isDM={isDM}
+              sessionData={sessionData}
+            />
+            {!isDM && (
+              <p className="text-xs text-amber-500 mt-3 italic">
+                Klicke auf eine freie Rolle, um sie zu übernehmen. Klicke erneut, um dich abzumelden.
+              </p>
+            )}
           </div>
         )}
       </div>
