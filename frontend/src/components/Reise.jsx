@@ -1,192 +1,46 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { DiceService } from '../services/diceService';
 import { toast } from '../hooks/use-toast';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
 /* ─────────────────────────────────────────────
-   Perlen-Fassung (elegant, umschließt die Perle)
-───────────────────────────────────────────── */
-const PearlSetting = ({ isDragging, pearlSize = 20 }) => {
-  const color = isDragging ? '#92400e' : '#b45309';
-  const lightColor = isDragging ? '#d97706' : '#f59e0b';
-  const glowOpacity = isDragging ? 0.6 : 0.3;
-  
-  // SVG ist immer 60x60, Pfade passen sich der Perlengröße an
-  const svgSize = 60;
-  const center = svgSize / 2; // 30
-  
-  // Radius der Perle + kleiner Abstand für die Fassung
-  const pearlRadius = pearlSize / 2;
-  const frameRadius = pearlRadius + 4; // Fassung etwas größer als Perle
-  const outerRadius = pearlRadius + 8; // Wo die Bögen enden
-  
-  return (
-    <div 
-      className="absolute pointer-events-none"
-      style={{ 
-        left: '50%',
-        top: '50%',
-        transform: 'translate(-50%, -50%)',
-        filter: `drop-shadow(0 0 ${isDragging ? 4 : 2}px rgba(180,83,9,${glowOpacity}))`,
-      }}
-    >
-      <svg 
-        width={svgSize} 
-        height={svgSize} 
-        viewBox={`0 0 ${svgSize} ${svgSize}`}
-        style={{ overflow: 'visible' }}
-      >
-        {/* Obere Fassung - eleganter Bogen */}
-        <path 
-          d={`
-            M ${center - frameRadius} ${center - pearlRadius * 0.3}
-            Q ${center - frameRadius} ${center - outerRadius}, ${center} ${center - outerRadius}
-            Q ${center + frameRadius} ${center - outerRadius}, ${center + frameRadius} ${center - pearlRadius * 0.3}
-          `}
-          fill="none"
-          stroke={color}
-          strokeWidth={1.5}
-          strokeLinecap="round"
-        />
-        
-        {/* Untere Fassung - eleganter Bogen */}
-        <path 
-          d={`
-            M ${center - frameRadius} ${center + pearlRadius * 0.3}
-            Q ${center - frameRadius} ${center + outerRadius}, ${center} ${center + outerRadius}
-            Q ${center + frameRadius} ${center + outerRadius}, ${center + frameRadius} ${center + pearlRadius * 0.3}
-          `}
-          fill="none"
-          stroke={color}
-          strokeWidth={1.5}
-          strokeLinecap="round"
-        />
-        
-        {/* Linke Verzierung - kleine Raute */}
-        <path 
-          d={`
-            M ${center - frameRadius - 4} ${center}
-            L ${center - frameRadius - 7} ${center - 3}
-            L ${center - frameRadius - 10} ${center}
-            L ${center - frameRadius - 7} ${center + 3}
-            Z
-          `}
-          fill={lightColor}
-          stroke={color}
-          strokeWidth={0.5}
-        />
-        
-        {/* Rechte Verzierung - kleine Raute */}
-        <path 
-          d={`
-            M ${center + frameRadius + 4} ${center}
-            L ${center + frameRadius + 7} ${center - 3}
-            L ${center + frameRadius + 10} ${center}
-            L ${center + frameRadius + 7} ${center + 3}
-            Z
-          `}
-          fill={lightColor}
-          stroke={color}
-          strokeWidth={0.5}
-        />
-        
-        {/* Obere Verzierung - kleines Ornament */}
-        <circle 
-          cx={center} 
-          cy={center - outerRadius - 3} 
-          r={2}
-          fill={lightColor}
-          stroke={color}
-          strokeWidth={0.5}
-        />
-        
-        {/* Untere Verzierung - kleines Ornament */}
-        <circle 
-          cx={center} 
-          cy={center + outerRadius + 3} 
-          r={2}
-          fill={lightColor}
-          stroke={color}
-          strokeWidth={0.5}
-        />
-      </svg>
-    </div>
-  );
-};
-
-/* ─────────────────────────────────────────────
-   Perlenkette – Elvish pearl necklace (mit Drag-Kompass)
+   Perlenkette – Elvish pearl necklace mit Rubin
 ───────────────────────────────────────────── */
 const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
-  const containerRef = useRef(null);
-  const pearlRefs = useRef({});
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragTarget, setDragTarget] = useState(null); // ID der Perle unter dem Cursor
-
-  // Finde Perle unter der Mausposition
-  const findPearlAtPosition = useCallback((clientX) => {
-    for (const [dayId, el] of Object.entries(pearlRefs.current)) {
-      if (!el) continue;
-      const rect = el.getBoundingClientRect();
-      // Etwas größerer Trefferbereich für bessere UX
-      if (clientX >= rect.left - 10 && clientX <= rect.right + 10) {
-        return dayId;
-      }
+  
+  // Finde Index des aktuellen Tags
+  const currentIndex = days.findIndex(d => d.id === currentDayId);
+  
+  const handlePrev = () => {
+    if (currentIndex > 0) {
+      onSelectDay(days[currentIndex - 1].id);
     }
-    return null;
-  }, []);
-
-  const handleMouseDown = (e) => {
-    if (!isDM) return;
-    e.preventDefault();
-    setIsDragging(true);
-    const target = findPearlAtPosition(e.clientX);
-    setDragTarget(target);
+  };
+  
+  const handleNext = () => {
+    if (currentIndex < days.length - 1) {
+      onSelectDay(days[currentIndex + 1].id);
+    }
   };
 
-  const handleMouseMove = useCallback((e) => {
-    if (!isDragging) return;
-    const target = findPearlAtPosition(e.clientX);
-    setDragTarget(target);
-  }, [isDragging, findPearlAtPosition]);
-
-  const handleMouseUp = useCallback(() => {
-    if (!isDragging) return;
-    setIsDragging(false);
-    if (dragTarget && dragTarget !== currentDayId) {
-      onSelectDay(dragTarget);
-    }
-    setDragTarget(null);
-  }, [isDragging, dragTarget, currentDayId, onSelectDay]);
-
-  // Globale Mouse-Events beim Dragging
-  useEffect(() => {
-    if (isDragging) {
-      window.addEventListener('mousemove', handleMouseMove);
-      window.addEventListener('mouseup', handleMouseUp);
-      return () => {
-        window.removeEventListener('mousemove', handleMouseMove);
-        window.removeEventListener('mouseup', handleMouseUp);
+  // Perlen-Style: Normal (golden) oder Rubin (rot, aktiv)
+  const pearlStyle = (isActive) => isActive
+    ? {
+        // Roter Rubin für aktiven Tag
+        background: 'radial-gradient(ellipse at 30% 26%, #fecaca 0%, #f87171 25%, #dc2626 50%, #991b1b 75%, #7f1d1d 100%)',
+        boxShadow: 'inset -2px -2px 4px rgba(0,0,0,0.3), inset 1px 1px 3px rgba(255,255,255,0.4), 0 0 12px 3px rgba(220,38,38,0.5), 0 2px 4px rgba(0,0,0,0.2)',
+        width: '18px',
+        height: '18px',
+      }
+    : {
+        // Goldene Perle für andere Tage
+        background: 'radial-gradient(ellipse at 30% 26%, #fef9ec 0%, #fde68a 38%, #f59e0b 68%, #b45309 92%, #78350f 100%)',
+        boxShadow: 'inset -1px -2px 3px rgba(0,0,0,0.28), inset 1px 1px 2px rgba(255,255,255,0.75), 0 2px 4px rgba(0,0,0,0.18)',
+        width: '14px',
+        height: '14px',
       };
-    }
-  }, [isDragging, handleMouseMove, handleMouseUp]);
-
-  // Welche Perle zeigt den Kompass? Beim Dragging: dragTarget, sonst: currentDayId
-  const showCompassFor = isDragging ? (dragTarget || currentDayId) : currentDayId;
-
-  const pearlStyle = (active, hovered) => ({
-    background: active
-      ? 'radial-gradient(ellipse at 30% 26%, #ffffff 0%, #fef3c7 18%, #fbbf24 46%, #d97706 72%, #92400e 100%)'
-      : hovered
-      ? 'radial-gradient(ellipse at 30% 26%, #fffef0 0%, #fef9ec 22%, #fde68a 52%, #f59e0b 80%, #b45309 100%)'
-      : 'radial-gradient(ellipse at 30% 26%, #fef9ec 0%, #fde68a 38%, #f59e0b 68%, #b45309 92%, #78350f 100%)',
-    boxShadow: active
-      ? 'inset -2px -2px 4px rgba(0,0,0,0.22), inset 1px 1px 3px rgba(255,255,255,0.9), 0 0 14px 4px rgba(251,191,36,0.6), 0 2px 5px rgba(0,0,0,0.18)'
-      : hovered
-      ? 'inset -1px -1px 3px rgba(0,0,0,0.18), inset 1px 1px 2px rgba(255,255,255,0.85), 0 0 7px 2px rgba(251,191,36,0.35), 0 1px 3px rgba(0,0,0,0.12)'
-      : 'inset -1px -2px 3px rgba(0,0,0,0.28), inset 1px 1px 2px rgba(255,255,255,0.75), 0 2px 4px rgba(0,0,0,0.18)',
-  });
 
   const Connector = ({ faint }) => (
     <div className="flex items-center flex-shrink-0">
@@ -200,82 +54,95 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
   );
 
   return (
-    <div 
-      ref={containerRef}
-      className="flex items-center justify-center py-8 select-none overflow-x-auto px-4"
-      style={{ cursor: isDragging ? 'grabbing' : 'default' }}
-    >
-      {/* Linker Abschluss */}
-      <div className="flex items-center mb-[7px]">
-        <span className="text-amber-600/70 flex-shrink-0 mr-1" style={{ fontSize: '12px' }}>◈</span>
-        <div className="h-px w-4 bg-gradient-to-r from-transparent to-amber-500/60 flex-shrink-0" />
-      </div>
+    <div className="flex flex-col items-center py-4 select-none">
+      {/* Perlenkette */}
+      <div className="flex items-center justify-center overflow-x-auto px-4">
+        {/* Linker Abschluss */}
+        <div className="flex items-center">
+          <span className="text-amber-600/70 flex-shrink-0 mr-1" style={{ fontSize: '12px' }}>◈</span>
+          <div className="h-px w-4 bg-gradient-to-r from-transparent to-amber-500/60 flex-shrink-0" />
+        </div>
 
-      {days.map((day, i) => (
-        <React.Fragment key={day.id}>
-          {i > 0 && <Connector />}
-          {/* Perle + Fassung-Container */}
-          <div 
-            className="relative flex flex-col items-center flex-shrink-0"
-            onMouseDown={showCompassFor === day.id && isDM ? handleMouseDown : undefined}
-            style={{ cursor: showCompassFor === day.id && isDM ? (isDragging ? 'grabbing' : 'grab') : 'default' }}
-          >
-            {/* Fassung – umschließt die Perle */}
-            <div
-              className={`absolute transition-opacity ${isDragging ? 'duration-75' : 'duration-200'}`}
-              style={{
-                opacity: showCompassFor === day.id ? 1 : 0,
-                pointerEvents: 'none',
-              }}
-            >
-              <PearlSetting 
-                isDragging={isDragging && showCompassFor === day.id} 
-                pearlSize={currentDayId === day.id ? 20 : 15}
-              />
-            </div>
-
-            {/* Perle */}
-            <button
-              ref={el => pearlRefs.current[day.id] = el}
-              onClick={() => !isDragging && onSelectDay(day.id)}
+        {days.map((day, i) => (
+          <React.Fragment key={day.id}>
+            {i > 0 && <Connector />}
+            <div 
+              className="flex-shrink-0 rounded-full transition-all duration-300"
+              style={pearlStyle(currentDayId === day.id)}
               title={`Tag ${day.number}`}
-              className={`flex-shrink-0 rounded-full transition-all duration-300 focus:outline-none ${isDragging && dragTarget === day.id ? 'ring-2 ring-amber-400 ring-offset-2' : ''}`}
-              style={{
-                width:  currentDayId === day.id ? '20px' : '15px',
-                height: currentDayId === day.id ? '20px' : '15px',
-                ...pearlStyle(currentDayId === day.id, dragTarget === day.id),
-              }}
               data-testid={`pearl-day-${day.id}`}
             />
-          </div>
-        </React.Fragment>
-      ))}
+          </React.Fragment>
+        ))}
 
-      {/* Neue Perle – nur DM */}
-      {isDM && (
-        <>
-          {days.length > 0 && <Connector faint />}
-          <div className="relative flex flex-col items-center flex-shrink-0 mb-0">
+        {/* Neue Perle – nur DM */}
+        {isDM && (
+          <>
+            {days.length > 0 && <Connector faint />}
             <button
               onClick={onAddDay}
               className="flex-shrink-0 rounded-full transition-all duration-300 focus:outline-none hover:scale-110"
               title="Tag hinzufügen"
               style={{
-                width: '15px', height: '15px',
+                width: '14px', height: '14px',
                 background: 'transparent',
                 border: '1.5px dashed rgba(180,83,9,0.5)',
               }}
               data-testid="pearl-add-day"
             />
-          </div>
-        </>
-      )}
+          </>
+        )}
 
-      {/* Rechter Abschluss */}
-      <div className="flex items-center mb-[7px]">
-        <div className="h-px w-4 bg-gradient-to-l from-transparent to-amber-500/60 flex-shrink-0" />
-        <span className="text-amber-600/70 flex-shrink-0 ml-1" style={{ fontSize: '12px' }}>◈</span>
+        {/* Rechter Abschluss */}
+        <div className="flex items-center">
+          <div className="h-px w-4 bg-gradient-to-l from-transparent to-amber-500/60 flex-shrink-0" />
+          <span className="text-amber-600/70 flex-shrink-0 ml-1" style={{ fontSize: '12px' }}>◈</span>
+        </div>
       </div>
+
+      {/* Navigation (nur für DM) */}
+      {isDM && days.length > 0 && (
+        <div className="flex items-center gap-4 mt-3">
+          <button
+            onClick={handlePrev}
+            disabled={currentIndex <= 0}
+            className={`p-1 rounded transition-all ${
+              currentIndex > 0 
+                ? 'text-amber-600 hover:text-amber-800 hover:bg-amber-100' 
+                : 'text-amber-300 cursor-not-allowed'
+            }`}
+            title="Vorheriger Tag"
+            data-testid="pearl-nav-prev"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          
+          <span className="text-sm font-medium text-amber-700 min-w-[60px] text-center">
+            Tag {days[currentIndex]?.number || 1}
+          </span>
+          
+          <button
+            onClick={handleNext}
+            disabled={currentIndex >= days.length - 1}
+            className={`p-1 rounded transition-all ${
+              currentIndex < days.length - 1 
+                ? 'text-amber-600 hover:text-amber-800 hover:bg-amber-100' 
+                : 'text-amber-300 cursor-not-allowed'
+            }`}
+            title="Nächster Tag"
+            data-testid="pearl-nav-next"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </div>
+      )}
+      
+      {/* Tagesanzeige für Spieler */}
+      {!isDM && days.length > 0 && currentDayId && (
+        <div className="mt-2 text-sm text-amber-600">
+          Tag {days[currentIndex]?.number || 1}
+        </div>
+      )}
     </div>
   );
 };
