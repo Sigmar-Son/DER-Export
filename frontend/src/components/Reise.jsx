@@ -549,6 +549,20 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
     return 'Erfreulicher Anblick';
   };
 
+  // Beschreibungstexte für W12-Ergebnisse
+  const getReiseBeschreibung = (roll) => {
+    if (roll === 0) return {
+      text: 'Etwas ist derart schlecht gelaufen, dass die Gemeinschaft sich müde dahinschleppt und das Ziel des Ereignisses Gefahr läuft, schweren Schaden zu erleiden. Die Jäger wurden verletzt, als die Beute sich als zu gefährlich herausstellte, die Kundschafter erlitten Schaden durch die bittere Kälte, ein Späher fiel beim Wachehalten aus einem Baum, und dergleichen.',
+      zitat: '„Nur langsam kamen sie voran und mussten sich bald sehr anstrengen. Stellenweise war der Schnee brusthoch, und oft schien Boromir eher zu schwimmen oder mit seinen langen Armen zu graben als zu gehen."'
+    };
+    if (roll === 1) return { text: '', zitat: '' }; // Verzweifelung
+    if (roll <= 3) return { text: '', zitat: '' }; // Schlechte Entscheidung
+    if (roll <= 7) return { text: '', zitat: '' }; // Missgeschick
+    if (roll <= 9) return { text: '', zitat: '' }; // Abkürzung
+    if (roll === 10) return { text: '', zitat: '' }; // Zufallsbegegnung
+    return { text: '', zitat: '' }; // Erfreulicher Anblick
+  };
+
   const rollW6 = () => {
     if (!isDM) return;
     setIsRolling(true);
@@ -628,6 +642,7 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
 
   const rollenErgebnis = lastRoll ? getRollenErgebnis(lastRoll) : null;
   const reiseEreignis = lastRollW12 !== null ? getReiseEreignis(lastRollW12) : null;
+  const reiseBeschreibung = lastRollW12 !== null ? getReiseBeschreibung(lastRollW12) : null;
 
   return (
     <div className="flex flex-wrap justify-center gap-6">
@@ -786,6 +801,22 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
             </div>
           )}
         </div>
+
+        {/* Beschreibungstext */}
+        {reiseBeschreibung && (reiseBeschreibung.text || reiseBeschreibung.zitat) && (
+          <div className="mt-3 pt-3 border-t border-amber-100">
+            {reiseBeschreibung.text && (
+              <p className="text-xs text-amber-700 leading-relaxed mb-2">
+                {reiseBeschreibung.text}
+              </p>
+            )}
+            {reiseBeschreibung.zitat && (
+              <p className="text-xs text-amber-600 italic leading-relaxed">
+                {reiseBeschreibung.zitat}
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
