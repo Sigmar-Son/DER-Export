@@ -513,15 +513,38 @@ const ReisendeBadges = ({ roles, exhaustion, onChangeExhaustion, isDM, sessionDa
 /* ─────────────────────────────────────────────
    Ereignisse-Komponente (mit Würfelsystem)
 ───────────────────────────────────────────── */
+const GELAENDE_OPTIONEN = [
+  { id: 'grenzland', name: 'Grenzland', type: 'bevorzugt' },
+  { id: 'wildesland', name: 'Das Wilde Land', type: 'normal' },
+  { id: 'dunklesland', name: 'Das Dunkle Land', type: 'benachteiligt' },
+];
+
 const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
+  // W6 State
   const [lastRoll, setLastRoll] = useState(null);
   const [isRolling, setIsRolling] = useState(false);
 
-  // Ergebnistabelle: Welche Rolle muss handeln
+  // W12 State
+  const [lastRollW12, setLastRollW12] = useState(null);
+  const [isRollingW12, setIsRollingW12] = useState(false);
+  const [selectedGelaende, setSelectedGelaende] = useState('wildesland');
+
+  // Ergebnistabelle W6: Welche Rolle muss handeln
   const getRollenErgebnis = (roll) => {
     if (roll <= 2) return { rolle: 'Kundschafter', aktion: 'Erkunden' };
     if (roll <= 4) return { rolle: 'Späher', aktion: 'Wahrnehmung' };
     return { rolle: 'Jäger', aktion: 'Jagen' };
+  };
+
+  // Ergebnistabelle W12 (0-11): Reiseereignis
+  const getReiseEreignis = (roll) => {
+    if (roll === 0) return 'Schreckliches Unglück';
+    if (roll === 1) return 'Verzweifelung';
+    if (roll <= 3) return 'Schlechte Entscheidung';
+    if (roll <= 7) return 'Missgeschick';
+    if (roll <= 9) return 'Abkürzung';
+    if (roll === 10) return 'Zufallsbegegnung';
+    return 'Erfreulicher Anblick';
   };
 
   const rollW6 = () => {
@@ -548,12 +571,58 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
     }, 80);
   };
 
+  const rollW12 = () => {
+    if (!isDM) return;
+    setIsRollingW12(true);
+    
+    const gelaende = GELAENDE_OPTIONEN.find(g => g.id === selectedGelaende);
+    const rollType = gelaende?.type || 'normal';
+    
+    let count = 0;
+    const interval = setInterval(() => {
+      setLastRollW12(Math.floor(Math.random() * 12)); // 0-11
+      count++;
+      if (count >= 8) {
+        clearInterval(interval);
+        
+        let finalResult;
+        if (rollType === 'bevorzugt') {
+          // Bevorzugt: 2 Würfe, nimm den höheren
+          const roll1 = Math.floor(Math.random() * 12);
+          const roll2 = Math.floor(Math.random() * 12);
+          finalResult = Math.max(roll1, roll2);
+        } else if (rollType === 'benachteiligt') {
+          // Benachteiligt: 2 Würfe, nimm den niedrigeren
+          const roll1 = Math.floor(Math.random() * 12);
+          const roll2 = Math.floor(Math.random() * 12);
+          finalResult = Math.min(roll1, roll2);
+        } else {
+          // Normal: 1 Wurf
+          finalResult = Math.floor(Math.random() * 12);
+        }
+        
+        setLastRollW12(finalResult);
+        setIsRollingW12(false);
+        
+        onAddEreignis({
+          id: Date.now().toString(),
+          type: 'w12',
+          result: finalResult,
+          gelaende: selectedGelaende,
+          rollType: rollType,
+          createdAt: new Date().toISOString()
+        });
+      }
+    }, 80);
+  };
+
   const rollenErgebnis = lastRoll ? getRollenErgebnis(lastRoll) : null;
+  const reiseEreignis = lastRollW12 !== null ? getReiseEreignis(lastRollW12) : null;
 
   return (
-    <div className="flex justify-center">
-      {/* Ergebnis-Box */}
-      <div className="relative bg-amber-50/50 border border-amber-200 rounded-lg p-4 min-w-[220px]">
+    <div className="flex flex-wrap justify-center gap-6">
+      {/* W6 Ergebnis-Box */}
+      <div className="relative bg-amber-50/50 border border-amber-200 rounded-lg p-4 min-w-[200px]">
         {/* Kleiner Würfel-Button oben rechts (nur DM) */}
         {isDM && (
           <button
@@ -587,7 +656,7 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
         </div>
 
         {/* Rollen-Ergebnis */}
-        <div className="mb-3">
+        <div>
           <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-2">Verantwortlich</h4>
           {rollenErgebnis ? (
             <div className="px-3 py-2 rounded border border-amber-200 bg-white/60">
@@ -600,7 +669,99 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
             </div>
           )}
         </div>
+      </div>
 
+      {/* W12 Ergebnis-Box (Reiseereignis) */}
+      <div className="relative bg-amber-50/50 border border-amber-200 rounded-lg p-4 min-w-[220px]">
+        {/* Kleiner Würfel-Button oben rechts (nur DM) */}
+        {isDM && (
+          <button
+            onClick={rollW12}
+            disabled={isRollingW12}
+            className={`
+              absolute -top-2 -right-2 w-8 h-8 rounded border border-amber-400 bg-amber-100
+              flex items-center justify-center text-xs font-bold text-amber-700
+              hover:bg-amber-200 hover:border-amber-500
+              active:scale-95 transition-all shadow-sm
+              ${isRollingW12 ? 'animate-pulse' : ''}
+            `}
+            title="W12 würfeln (0-11)"
+          >
+            W12
+          </button>
+        )}
+
+        {/* Gelände-Auswahl (nur DM) */}
+        {isDM && (
+          <div className="mb-3">
+            <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-2">Gelände</h4>
+            <div className="flex flex-col gap-1">
+              {GELAENDE_OPTIONEN.map(opt => (
+                <label 
+                  key={opt.id}
+                  className={`
+                    flex items-center gap-2 px-2 py-1 rounded cursor-pointer text-xs transition-colors
+                    ${selectedGelaende === opt.id 
+                      ? 'bg-amber-200 text-amber-900' 
+                      : 'hover:bg-amber-100 text-amber-700'}
+                  `}
+                >
+                  <input
+                    type="radio"
+                    name="gelaende"
+                    value={opt.id}
+                    checked={selectedGelaende === opt.id}
+                    onChange={(e) => setSelectedGelaende(e.target.value)}
+                    className="accent-amber-600"
+                  />
+                  <span>{opt.name}</span>
+                  <span className="text-amber-500 text-[10px]">
+                    {opt.type === 'bevorzugt' && '(↑)'}
+                    {opt.type === 'benachteiligt' && '(↓)'}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Gelände-Anzeige (Spieler) */}
+        {!isDM && (
+          <div className="mb-3">
+            <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-2">Gelände</h4>
+            <div className="px-2 py-1 text-xs text-amber-700">
+              {GELAENDE_OPTIONEN.find(g => g.id === selectedGelaende)?.name || 'Das Wilde Land'}
+            </div>
+          </div>
+        )}
+
+        {/* Wurf-Ergebnis */}
+        <div className="mb-3">
+          <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-2">Wurf</h4>
+          <div 
+            className={`
+              w-10 h-10 flex items-center justify-center text-lg font-bold rounded border
+              border-amber-300 bg-white/80 text-amber-800
+              ${isRollingW12 ? 'animate-bounce' : ''}
+            `}
+          >
+            {lastRollW12 !== null ? lastRollW12 : '–'}
+          </div>
+        </div>
+
+        {/* Ereignis-Ergebnis */}
+        <div>
+          <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-2">Ereignis</h4>
+          {reiseEreignis ? (
+            <div className="px-3 py-2 rounded border border-amber-200 bg-white/60">
+              <div className="font-semibold text-amber-900">{reiseEreignis}</div>
+            </div>
+          ) : (
+            <div className="px-3 py-2 rounded border border-amber-200 bg-white/60 text-amber-400 italic text-sm">
+              –
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
