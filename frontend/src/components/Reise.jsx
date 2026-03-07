@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { ChevronLeft, ChevronRight, Crown, Target, Eye, Compass, Footprints, Plus, Minus, Scroll } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Crown, Target, Eye, Compass, Footprints, Plus, Minus, Scroll, BookOpen } from 'lucide-react';
 import { DiceService } from '../services/diceService';
 import { toast } from '../hooks/use-toast';
 
@@ -934,6 +934,75 @@ const Ereignisse = ({ ereignisse, onAddEreignis, onCompleteEreignis, isDM, curre
 };
 
 /* ─────────────────────────────────────────────
+   Reisetagebuch-Komponente
+───────────────────────────────────────────── */
+const Reisetagebuch = ({ tagebuch, currentDayId, currentDayNumber, onSave, currentUserName }) => {
+  const [localContent, setLocalContent] = useState('');
+  const [hasChanges, setHasChanges] = useState(false);
+  const prevDayIdRef = useRef(currentDayId);
+
+  // Lade Inhalt wenn Tag wechselt
+  useEffect(() => {
+    if (currentDayId) {
+      const dayEntry = tagebuch?.[currentDayId] || '';
+      setLocalContent(dayEntry);
+      setHasChanges(false);
+    }
+  }, [currentDayId, tagebuch]);
+
+  // Speichere beim Tagwechsel
+  useEffect(() => {
+    if (prevDayIdRef.current && prevDayIdRef.current !== currentDayId && hasChanges) {
+      // Speichere den alten Tag
+      onSave(prevDayIdRef.current, localContent, currentUserName);
+    }
+    prevDayIdRef.current = currentDayId;
+  }, [currentDayId]);
+
+  const handleChange = (e) => {
+    setLocalContent(e.target.value);
+    setHasChanges(true);
+  };
+
+  const handleBlur = () => {
+    if (hasChanges && currentDayId) {
+      onSave(currentDayId, localContent, currentUserName);
+      setHasChanges(false);
+    }
+  };
+
+  if (!currentDayId) {
+    return (
+      <div className="text-center py-4 text-amber-400 text-sm italic">
+        Wähle einen Tag, um das Tagebuch zu öffnen
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider">
+          Tag {currentDayNumber}
+        </h4>
+        {hasChanges && (
+          <span className="text-xs text-amber-500 italic">Ungespeichert</span>
+        )}
+      </div>
+      <textarea
+        value={localContent}
+        onChange={handleChange}
+        onBlur={handleBlur}
+        placeholder="Schreibe hier die Ereignisse des Tages nieder..."
+        className="w-full h-40 max-h-40 px-3 py-2 text-sm bg-white/80 border border-amber-200 rounded-lg 
+          focus:outline-none focus:ring-2 focus:ring-amber-300 text-amber-900 placeholder-amber-300
+          resize-none overflow-y-auto"
+      />
+    </div>
+  );
+};
+
+/* ─────────────────────────────────────────────
    Reise-Hauptkomponente
 ───────────────────────────────────────────── */
 const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
@@ -952,6 +1021,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
   const [roles, setRoles]             = useState(eventData?.roles || {});
   const [exhaustion, setExhaustion]   = useState(eventData?.exhaustion || {});
   const [ereignisse, setEreignisse]   = useState(eventData?.ereignisse || []);
+  const [tagebuch, setTagebuch]       = useState(eventData?.tagebuch || {});
   const [editingName, setEditingName] = useState(false);
   const [showCloseModal, setShowCloseModal] = useState(false);
   const [closingName, setClosingName] = useState('');
@@ -973,6 +1043,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
         if (d.roles       !== undefined) setRoles(d.roles);
         if (d.exhaustion  !== undefined) setExhaustion(d.exhaustion);
         if (d.ereignisse  !== undefined) setEreignisse(d.ereignisse);
+        if (d.tagebuch    !== undefined) setTagebuch(d.tagebuch);
       }
     }, () => {});
     return () => { if (es) es.close(); };
@@ -1010,6 +1081,24 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
   const handleSelectDay = (id) => {
     setCurrentDayId(id);
     saveField({ currentDayId: id });
+  };
+
+  const handleSaveTagebuch = (dayId, content, userName) => {
+    // Bei Konflikt: Inhalt mit Benutzername anhängen
+    const existingContent = tagebuch[dayId] || '';
+    let newContent = content;
+    
+    // Wenn sich der Inhalt geändert hat und bereits Inhalt existiert
+    // und der neue Inhalt nicht mit dem existierenden übereinstimmt
+    if (existingContent && content !== existingContent && !content.startsWith(existingContent)) {
+      // Konflikt erkannt - füge den neuen Inhalt mit Benutzername hinzu
+      const timestamp = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+      newContent = existingContent + `\n\n[${userName || 'Unbekannt'} - ${timestamp}]\n${content.replace(existingContent, '').trim()}`;
+    }
+    
+    const newTagebuch = { ...tagebuch, [dayId]: newContent };
+    setTagebuch(newTagebuch);
+    saveField({ tagebuch: newTagebuch });
   };
 
   const handleAssignRole = (roleId, playerIds) => {
@@ -1210,21 +1299,44 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
           </div>
         )}
 
-        {/* ── Ereignisse ── */}
+        {/* ── Ereignisse & Reisetagebuch ── */}
         {(status === 'aktiv' || (status === 'vorbereitung' && isDM)) && (
           <div className="border-t border-amber-200/60 px-6 py-5">
-            <div className="flex items-center gap-2 mb-4 justify-center">
-              <Scroll className="w-4 h-4 text-amber-500" />
-              <h3 className="text-xs font-semibold text-amber-700 uppercase tracking-wider">Ereignisse</h3>
-              <Scroll className="w-4 h-4 text-amber-500" />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Ereignisse */}
+              <div>
+                <div className="flex items-center gap-2 mb-4 justify-center">
+                  <Scroll className="w-4 h-4 text-amber-500" />
+                  <h3 className="text-xs font-semibold text-amber-700 uppercase tracking-wider">Ereignisse</h3>
+                  <Scroll className="w-4 h-4 text-amber-500" />
+                </div>
+                <Ereignisse
+                  ereignisse={ereignisse}
+                  onAddEreignis={handleAddEreignis}
+                  onCompleteEreignis={handleCompleteEreignis}
+                  isDM={isDM}
+                  currentDay={currentDayNumber}
+                />
+              </div>
+
+              {/* Reisetagebuch */}
+              <div>
+                <div className="flex items-center gap-2 mb-4 justify-center">
+                  <BookOpen className="w-4 h-4 text-amber-500" />
+                  <h3 className="text-xs font-semibold text-amber-700 uppercase tracking-wider">Reisetagebuch</h3>
+                  <BookOpen className="w-4 h-4 text-amber-500" />
+                </div>
+                <div className="border border-amber-200 rounded-lg bg-amber-50/30 p-4 max-w-md mx-auto">
+                  <Reisetagebuch
+                    tagebuch={tagebuch}
+                    currentDayId={currentDayId}
+                    currentDayNumber={currentDayNumber}
+                    onSave={handleSaveTagebuch}
+                    currentUserName={currentPlayerName}
+                  />
+                </div>
+              </div>
             </div>
-            <Ereignisse
-              ereignisse={ereignisse}
-              onAddEreignis={handleAddEreignis}
-              onCompleteEreignis={handleCompleteEreignis}
-              isDM={isDM}
-              currentDay={currentDayNumber}
-            />
           </div>
         )}
 
