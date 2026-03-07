@@ -555,7 +555,10 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
       text: 'Etwas ist derart schlecht gelaufen, dass die Gemeinschaft sich müde dahinschleppt und das Ziel des Ereignisses Gefahr läuft, schweren Schaden zu erleiden. Die Jäger wurden verletzt, als die Beute sich als zu gefährlich herausstellte, die Kundschafter erlitten Schaden durch die bittere Kälte, ein Späher fiel beim Wachehalten aus einem Baum, und dergleichen.',
       zitat: '„Nur langsam kamen sie voran und mussten sich bald sehr anstrengen. Stellenweise war der Schnee brusthoch, und oft schien Boromir eher zu schwimmen oder mit seinen langen Armen zu graben als zu gehen."'
     };
-    if (roll === 1) return { text: '', zitat: '' }; // Verzweifelung
+    if (roll === 1) return {
+      text: 'Die Gemeinschaft hatte das Unglück, in etwas schrecklich Quälendes hineinzugeraten, in eine Begebenheit, die höchstwahrscheinlich mit der Ausbreitung des Schattens zusammenhängt. Beispiele für solche Erfahrungen sind: Die Gemeinschaft geriet in ein verdorbenes Gebiet, entdeckte die grauenhaften Überreste von anderen Wanderern, die von Orks ermordet wurden, spürte die eisige Gegenwart eines bösen Geistes, musste einen Zug mächtiger Diener des Feindes mit ansehen, und dergleichen.',
+      zitat: '„Die Sonne, ein blasses und wässriges Gelb, schimmerte durch den Nebelschleier gerade über den Westwall der Senke, in der sie lagen; im Norden, Süden und Osten war der Nebel jenseits dieses Waldes dicht, kalt und weiß. Die Luft war still, schwer und frostig."'
+    }; // Verzweifelung
     if (roll <= 3) return { text: '', zitat: '' }; // Schlechte Entscheidung
     if (roll <= 7) return { text: '', zitat: '' }; // Missgeschick
     if (roll <= 9) return { text: '', zitat: '' }; // Abkürzung
