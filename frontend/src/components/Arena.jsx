@@ -653,7 +653,7 @@ const Arena = ({ sessionData, onTabSave }) => {
 
   return (
     <div className="w-full h-full overflow-auto">
-      <Card className="bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-200 shadow-lg" style={{ width: '540px' }}>
+      <Card className={`bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-200 shadow-lg ${view === 'library' ? 'ml-auto' : ''}`} style={view === 'library' ? { width: '540px' } : {}}>
         <CardHeader>
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <CardTitle className="text-amber-900 text-lg flex items-center gap-2">
