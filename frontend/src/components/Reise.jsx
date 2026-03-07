@@ -428,7 +428,7 @@ const ReisendeBadges = ({ roles, exhaustion, onChangeExhaustion, isDM, sessionDa
       {travelers.map(({ odooUserId, playerName, roles: playerRoles, exhaustionLevel }) => (
         <div
           key={odooUserId}
-          className="flex items-center gap-3 bg-white/70 border border-amber-200 rounded-lg px-4 py-2 shadow-sm"
+          className="flex items-center gap-3 px-4 py-1"
           data-testid={`traveler-badge-${odooUserId}`}
         >
           {/* Rollen-Icons */}
@@ -442,7 +442,7 @@ const ReisendeBadges = ({ roles, exhaustion, onChangeExhaustion, isDM, sessionDa
           <span className="font-medium text-amber-900 text-sm min-w-[120px]">{playerName}</span>
           
           {/* Erschöpfungs-Anzeige */}
-          <div className="flex items-center gap-1 ml-auto pl-3 border-l border-amber-200">
+          <div className="flex items-center gap-1 ml-auto">
             {/* Minus Button (nur DM) */}
             {isDM && exhaustionLevel > 0 && (
               <button
@@ -459,19 +459,19 @@ const ReisendeBadges = ({ roles, exhaustion, onChangeExhaustion, isDM, sessionDa
               {exhaustionLevel === 0 ? (
                 <span className="text-xs text-amber-300 italic">Erholt</span>
               ) : (
-                Array.from({ length: Math.min(exhaustionLevel, 6) }).map((_, i) => (
+                Array.from({ length: Math.min(exhaustionLevel, 15) }).map((_, i) => (
                   <Footprints 
                     key={i} 
                     className={`w-4 h-4 ${
-                      i < 2 ? 'text-amber-400' : 
-                      i < 4 ? 'text-orange-500' : 
+                      i < 5 ? 'text-amber-400' : 
+                      i < 10 ? 'text-orange-500' : 
                       'text-red-500'
                     }`}
                   />
                 ))
               )}
-              {exhaustionLevel > 6 && (
-                <span className="text-xs text-red-600 font-bold ml-1">+{exhaustionLevel - 6}</span>
+              {exhaustionLevel > 15 && (
+                <span className="text-xs text-red-600 font-bold ml-1">+{exhaustionLevel - 15}</span>
               )}
             </div>
             
@@ -749,12 +749,12 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
           </div>
         )}
 
-        {/* ── Reisende mit Erschöpfung ── */}
+        {/* ── Erschöpfung ── */}
         {(status === 'aktiv' || (status === 'vorbereitung' && isDM)) && Object.values(roles || {}).some(v => v) && (
-          <div className="border-t border-amber-200/60 px-6 py-5 bg-gradient-to-b from-amber-50/30 to-transparent">
+          <div className="border-t border-amber-200/60 px-6 py-5">
             <div className="flex items-center gap-2 mb-4 justify-center">
               <Footprints className="w-4 h-4 text-amber-500" />
-              <h3 className="text-xs font-semibold text-amber-700 uppercase tracking-wider">Reisende & Erschöpfung</h3>
+              <h3 className="text-xs font-semibold text-amber-700 uppercase tracking-wider">Erschöpfung</h3>
               <Footprints className="w-4 h-4 text-amber-500" />
             </div>
             <ReisendeBadges
