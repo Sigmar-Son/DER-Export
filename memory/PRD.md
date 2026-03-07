@@ -57,15 +57,16 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 - [x] JPG viewer with fixed A4 sizing (non-scaling)
 - [x] Wiki data integrated into session export/import (including base64 images)
 - [x] Arena header artwork image
-- [x] **Arena Archives (vergangene Events) in Export/Import** — added arenaArchives to export, import, archive, restore, and delete flows
-- [x] **DM21 Button Layout fix** — Export/Import on first row, Undo smaller on second row
-- [x] All testing passed (iteration_1: wiki/viewer, iteration_2: archives/layout)
+- [x] Arena Archives (vergangene Events) in Export/Import
+- [x] DM21 Button Layout fix (Export/Import on first row, Undo smaller on second row)
+- [x] **Arena Library Split**: Feindlich/Freundlich toggle with creatureType field (enemy/npc)
+- [x] **Normalized Badge Sizing**: Fixed 480px width, no screen scaling
+- [x] All testing passed (iteration_1: wiki/viewer, iteration_2: archives/layout, iteration_3: library split)
 
 ## Known Issues
 - P0: Character profiles may not load for players joining a session (S2PlayerProfiles.jsx) - UNVERIFIED
 - Minor: Two "Reisen" entries in sidebar (one legacy empty PDF document)
-- Missing: Friendly NPC creation in Arena library (never implemented, title says "Gegner- & NPC-Bibliothek" but only enemies supported)
-- Missing: Arena display scaling with screen size (needs fix similar to Rules Wiki viewer)
+- Pending: Arena display scaling with screen size (arena combat view, not library)
 
 ## Backlog
 - P1: Arena.jsx refactoring (1400+ lines -> smaller components)
