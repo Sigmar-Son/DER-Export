@@ -5,49 +5,115 @@ import { toast } from '../hooks/use-toast';
 const API = process.env.REACT_APP_BACKEND_URL;
 
 /* ─────────────────────────────────────────────
+   Kompass-Indikator
+───────────────────────────────────────────── */
+const CompassIndicator = ({ dayNumber }) => (
+  <div className="flex flex-col items-center pointer-events-none animate-[fadeIn_0.15s_ease]">
+    {/* Kompass-Kreis */}
+    <div className="relative" style={{
+      width: '34px', height: '34px', borderRadius: '50%',
+      background: 'radial-gradient(ellipse at 32% 28%, #fffef0 0%, #fef3c7 30%, #fde68a 58%, #d97706 88%)',
+      border: '1.5px solid #b45309',
+      boxShadow: '0 0 10px 3px rgba(180,83,9,0.35), inset 0 0 6px rgba(255,255,255,0.55), inset -1px -2px 3px rgba(0,0,0,0.12)',
+    }}>
+      {/* Himmelsrichtungs-Striche */}
+      {[['top','2px','50%','-50%','4px','1.5px'],['bottom','2px','50%','-50%','4px','1.5px'],
+        ['left','50%','2px',null,'1.5px','4px'],['right','50%','2px',null,'1.5px','4px']
+      ].map(([side, v, h, tx, w, hh], i) => (
+        <div key={i} style={{
+          position:'absolute', [side]: v,
+          left: side==='left'||side==='right' ? undefined : h,
+          right: side==='right' ? v : undefined,
+          transform: tx ? `translateX(${tx})` : side==='left'||side==='right' ? 'translateY(-50%)' : undefined,
+          width: w, height: hh, background: '#92400e', borderRadius: '1px',
+        }} />
+      ))}
+      {/* Kleine ✦ bei N/S/W/O */}
+      <div style={{ position:'absolute', inset:0, display:'flex', alignItems:'center', justifyContent:'center' }}>
+        <span style={{ fontSize:'11px', fontWeight:'700', color:'#78350f', fontFamily:'Georgia, serif', lineHeight:1 }}>
+          {dayNumber}
+        </span>
+      </div>
+    </div>
+    {/* Pfeil nach unten */}
+    <div style={{ width:0, height:0,
+      borderLeft:'5px solid transparent', borderRight:'5px solid transparent',
+      borderTop:'7px solid #b45309',
+    }} />
+  </div>
+);
+
+/* ─────────────────────────────────────────────
    Perlenkette – Elvish pearl necklace
 ───────────────────────────────────────────── */
 const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
-  const pearlStyle = (active) => ({
+  const [hoveredDayId, setHoveredDayId] = useState(null);
+  const showCompassFor = hoveredDayId ?? currentDayId;
+
+  const pearlStyle = (active, hovered) => ({
     background: active
-      ? 'radial-gradient(ellipse at 32% 28%, #ffffff 0%, #fef9ec 20%, #fde68a 48%, #d97706 82%, #92400e 100%)'
-      : 'radial-gradient(ellipse at 32% 28%, #fffef5 0%, #fef9ec 28%, #fde68a 58%, #f59e0b 86%, #b45309 100%)',
+      ? 'radial-gradient(ellipse at 30% 26%, #ffffff 0%, #fef3c7 18%, #fbbf24 46%, #d97706 72%, #92400e 100%)'
+      : hovered
+      ? 'radial-gradient(ellipse at 30% 26%, #fffef0 0%, #fef9ec 22%, #fde68a 52%, #f59e0b 80%, #b45309 100%)'
+      : 'radial-gradient(ellipse at 30% 26%, #fef9ec 0%, #fde68a 38%, #f59e0b 68%, #b45309 92%, #78350f 100%)',
     boxShadow: active
-      ? 'inset -1px -2px 3px rgba(0,0,0,0.18), inset 1px 1px 3px rgba(255,255,255,0.95), 0 0 14px 4px rgba(251,191,36,0.55), 0 2px 5px rgba(0,0,0,0.14)'
-      : 'inset -1px -1px 2px rgba(0,0,0,0.12), inset 1px 1px 2px rgba(255,255,255,0.85), 0 1px 3px rgba(0,0,0,0.08)',
+      ? 'inset -2px -2px 4px rgba(0,0,0,0.22), inset 1px 1px 3px rgba(255,255,255,0.9), 0 0 14px 4px rgba(251,191,36,0.6), 0 2px 5px rgba(0,0,0,0.18)'
+      : hovered
+      ? 'inset -1px -1px 3px rgba(0,0,0,0.18), inset 1px 1px 2px rgba(255,255,255,0.85), 0 0 7px 2px rgba(251,191,36,0.35), 0 1px 3px rgba(0,0,0,0.12)'
+      : 'inset -1px -2px 3px rgba(0,0,0,0.28), inset 1px 1px 2px rgba(255,255,255,0.75), 0 2px 4px rgba(0,0,0,0.18)',
   });
 
   const Connector = ({ faint }) => (
     <div className="flex items-center flex-shrink-0">
-      <div className={`h-px w-5 ${faint ? 'bg-gradient-to-r from-amber-200/40 to-transparent' : 'bg-amber-300/55'}`} />
+      <div className={`h-px w-5 ${faint ? 'bg-amber-300/30' : 'bg-amber-500/60'}`} />
       <div
-        className={`w-[5px] h-[5px] rotate-45 border ${faint ? 'border-amber-200/30 bg-transparent' : 'border-amber-400/50 bg-amber-200/40'}`}
-        style={{ boxShadow: faint ? 'none' : 'inset 0 0 2px rgba(251,191,36,0.3)' }}
+        className={`w-[5px] h-[5px] rotate-45 border ${faint ? 'border-amber-300/30 bg-transparent' : 'border-amber-600/60 bg-amber-300/50'}`}
+        style={{ boxShadow: faint ? 'none' : 'inset 0 0 2px rgba(217,119,6,0.4)' }}
       />
-      <div className={`h-px w-5 ${faint ? 'bg-gradient-to-l from-amber-200/30 to-transparent' : 'bg-amber-300/55'}`} />
+      <div className={`h-px w-5 ${faint ? 'bg-amber-300/30' : 'bg-amber-500/60'}`} />
     </div>
   );
 
   return (
-    <div className="flex items-center justify-center py-5 select-none overflow-x-auto">
+    <div className="flex items-end justify-center py-3 select-none overflow-x-auto px-4">
       {/* Linker Abschluss */}
-      <span className="text-amber-400/50 flex-shrink-0 mr-1" style={{ fontSize: '11px', letterSpacing: '0.05em' }}>◈</span>
-      <div className="h-px w-4 bg-gradient-to-r from-transparent to-amber-300/55 flex-shrink-0" />
+      <div className="flex items-center mb-[7px]">
+        <span className="text-amber-600/70 flex-shrink-0 mr-1" style={{ fontSize: '12px' }}>◈</span>
+        <div className="h-px w-4 bg-gradient-to-r from-transparent to-amber-500/60 flex-shrink-0" />
+      </div>
 
       {days.map((day, i) => (
         <React.Fragment key={day.id}>
           {i > 0 && <Connector />}
-          <button
-            onClick={() => onSelectDay(day.id)}
-            title={`Tag ${day.number}`}
-            className="flex-shrink-0 rounded-full transition-all duration-300 focus:outline-none hover:scale-110 active:scale-95"
-            style={{
-              width:  currentDayId === day.id ? '20px' : '14px',
-              height: currentDayId === day.id ? '20px' : '14px',
-              ...pearlStyle(currentDayId === day.id),
-            }}
-            data-testid={`pearl-day-${day.id}`}
-          />
+          {/* Perle + Kompass-Container */}
+          <div className="relative flex flex-col items-center flex-shrink-0">
+            {/* Kompass – über der Perle */}
+            <div
+              className="absolute transition-opacity duration-200"
+              style={{
+                bottom: '100%', marginBottom: '6px',
+                opacity: showCompassFor === day.id ? 1 : 0,
+                pointerEvents: 'none',
+              }}
+            >
+              <CompassIndicator dayNumber={day.number} />
+            </div>
+
+            {/* Perle */}
+            <button
+              onMouseEnter={() => setHoveredDayId(day.id)}
+              onMouseLeave={() => setHoveredDayId(null)}
+              onClick={() => onSelectDay(day.id)}
+              title={`Tag ${day.number}`}
+              className="flex-shrink-0 rounded-full transition-all duration-300 focus:outline-none"
+              style={{
+                width:  currentDayId === day.id ? '20px' : '15px',
+                height: currentDayId === day.id ? '20px' : '15px',
+                ...pearlStyle(currentDayId === day.id, hoveredDayId === day.id),
+              }}
+              data-testid={`pearl-day-${day.id}`}
+            />
+          </div>
         </React.Fragment>
       ))}
 
@@ -55,24 +121,27 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
       {isDM && (
         <>
           {days.length > 0 && <Connector faint />}
-          <button
-            onClick={onAddDay}
-            className="flex-shrink-0 rounded-full transition-all duration-300 focus:outline-none hover:scale-110"
-            title="Tag hinzufügen"
-            style={{
-              width: '14px', height: '14px',
-              background: 'transparent',
-              border: '1.5px dashed rgba(217,119,6,0.45)',
-              boxShadow: 'none',
-            }}
-            data-testid="pearl-add-day"
-          />
+          <div className="relative flex flex-col items-center flex-shrink-0 mb-0">
+            <button
+              onClick={onAddDay}
+              className="flex-shrink-0 rounded-full transition-all duration-300 focus:outline-none hover:scale-110"
+              title="Tag hinzufügen"
+              style={{
+                width: '15px', height: '15px',
+                background: 'transparent',
+                border: '1.5px dashed rgba(180,83,9,0.5)',
+              }}
+              data-testid="pearl-add-day"
+            />
+          </div>
         </>
       )}
 
       {/* Rechter Abschluss */}
-      <div className="h-px w-4 bg-gradient-to-l from-transparent to-amber-300/55 flex-shrink-0" />
-      <span className="text-amber-400/50 flex-shrink-0 ml-1" style={{ fontSize: '11px', letterSpacing: '0.05em' }}>◈</span>
+      <div className="flex items-center mb-[7px]">
+        <div className="h-px w-4 bg-gradient-to-l from-transparent to-amber-500/60 flex-shrink-0" />
+        <span className="text-amber-600/70 flex-shrink-0 ml-1" style={{ fontSize: '12px' }}>◈</span>
+      </div>
     </div>
   );
 };
