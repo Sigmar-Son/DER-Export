@@ -5,50 +5,110 @@ import { toast } from '../hooks/use-toast';
 const API = process.env.REACT_APP_BACKEND_URL;
 
 /* ─────────────────────────────────────────────
-   Kompass-Indikator
+   Kompass-Indikator (draggable)
 ───────────────────────────────────────────── */
-const CompassIndicator = ({ dayNumber }) => (
-  <div className="flex flex-col items-center pointer-events-none animate-[fadeIn_0.15s_ease]">
+const CompassIndicator = ({ dayNumber, isDragging }) => (
+  <div className="flex flex-col items-center pointer-events-none select-none">
     {/* Kompass-Kreis */}
     <div className="relative" style={{
-      width: '34px', height: '34px', borderRadius: '50%',
-      background: 'radial-gradient(ellipse at 32% 28%, #fffef0 0%, #fef3c7 30%, #fde68a 58%, #d97706 88%)',
-      border: '1.5px solid #b45309',
-      boxShadow: '0 0 10px 3px rgba(180,83,9,0.35), inset 0 0 6px rgba(255,255,255,0.55), inset -1px -2px 3px rgba(0,0,0,0.12)',
+      width: '36px', height: '36px', borderRadius: '50%',
+      background: 'radial-gradient(ellipse at 32% 28%, #fffef0 0%, #fef3c7 28%, #fbbf24 54%, #d97706 80%, #92400e 100%)',
+      border: `2px solid ${isDragging ? '#92400e' : '#b45309'}`,
+      boxShadow: isDragging
+        ? '0 0 16px 5px rgba(180,83,9,0.55), inset 0 0 6px rgba(255,255,255,0.6), inset -1px -2px 3px rgba(0,0,0,0.18)'
+        : '0 0 10px 3px rgba(180,83,9,0.35), inset 0 0 6px rgba(255,255,255,0.55), inset -1px -2px 3px rgba(0,0,0,0.12)',
+      cursor: isDragging ? 'grabbing' : 'grab',
     }}>
-      {/* Himmelsrichtungs-Striche */}
-      {[['top','2px','50%','-50%','4px','1.5px'],['bottom','2px','50%','-50%','4px','1.5px'],
-        ['left','50%','2px',null,'1.5px','4px'],['right','50%','2px',null,'1.5px','4px']
-      ].map(([side, v, h, tx, w, hh], i) => (
+      {/* Himmelsrichtungs-Striche: N S W O */}
+      {[['top','2px','50%','translateX(-50%)','1.5px','5px'],
+        ['bottom','2px','50%','translateX(-50%)','1.5px','5px'],
+        ['left','50%','2px','translateY(-50%)','5px','1.5px'],
+        ['right','50%','2px','translateY(-50%)','5px','1.5px'],
+      ].map(([side, v, h, tf, w, hh], i) => (
         <div key={i} style={{
-          position:'absolute', [side]: v,
-          left: side==='left'||side==='right' ? undefined : h,
-          right: side==='right' ? v : undefined,
-          transform: tx ? `translateX(${tx})` : side==='left'||side==='right' ? 'translateY(-50%)' : undefined,
-          width: w, height: hh, background: '#92400e', borderRadius: '1px',
+          position:'absolute',
+          [side === 'right' ? 'right' : side === 'left' ? 'left' : side]: side === 'top' || side === 'bottom' ? v : undefined,
+          top: side === 'left' || side === 'right' ? v : side === 'top' ? h : undefined,
+          bottom: side === 'bottom' ? h : undefined,
+          left: side === 'left' ? h : side === 'top' || side === 'bottom' ? h : undefined,
+          right: side === 'right' ? h : undefined,
+          transform: tf, width: w, height: hh,
+          background: '#92400e', borderRadius: '1px',
         }} />
       ))}
-      {/* Kleine ✦ bei N/S/W/O */}
+      {/* Tageszahl */}
       <div style={{ position:'absolute', inset:0, display:'flex', alignItems:'center', justifyContent:'center' }}>
-        <span style={{ fontSize:'11px', fontWeight:'700', color:'#78350f', fontFamily:'Georgia, serif', lineHeight:1 }}>
+        <span style={{ fontSize:'12px', fontWeight:'700', color:'#78350f', fontFamily:'Georgia,serif', lineHeight:1 }}>
           {dayNumber}
         </span>
       </div>
     </div>
     {/* Pfeil nach unten */}
-    <div style={{ width:0, height:0,
-      borderLeft:'5px solid transparent', borderRight:'5px solid transparent',
-      borderTop:'7px solid #b45309',
-    }} />
+    <div style={{ width:0, height:0, borderLeft:'5px solid transparent', borderRight:'5px solid transparent', borderTop:'7px solid #b45309' }} />
+    {/* Verbindungslinie nach unten */}
+    <div style={{ width:'1.5px', height:'8px', background:'linear-gradient(to bottom, rgba(180,83,9,0.6), rgba(180,83,9,0.0))' }} />
   </div>
 );
 
 /* ─────────────────────────────────────────────
-   Perlenkette – Elvish pearl necklace
+   Perlenkette – Elvish pearl necklace (mit Drag-Kompass)
 ───────────────────────────────────────────── */
 const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
-  const [hoveredDayId, setHoveredDayId] = useState(null);
-  const showCompassFor = hoveredDayId ?? currentDayId;
+  const containerRef = useRef(null);
+  const pearlRefs = useRef({});
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragTarget, setDragTarget] = useState(null); // ID der Perle unter dem Cursor
+
+  // Finde Perle unter der Mausposition
+  const findPearlAtPosition = useCallback((clientX) => {
+    for (const [dayId, el] of Object.entries(pearlRefs.current)) {
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      // Etwas größerer Trefferbereich für bessere UX
+      if (clientX >= rect.left - 10 && clientX <= rect.right + 10) {
+        return dayId;
+      }
+    }
+    return null;
+  }, []);
+
+  const handleMouseDown = (e) => {
+    if (!isDM) return;
+    e.preventDefault();
+    setIsDragging(true);
+    const target = findPearlAtPosition(e.clientX);
+    setDragTarget(target);
+  };
+
+  const handleMouseMove = useCallback((e) => {
+    if (!isDragging) return;
+    const target = findPearlAtPosition(e.clientX);
+    setDragTarget(target);
+  }, [isDragging, findPearlAtPosition]);
+
+  const handleMouseUp = useCallback(() => {
+    if (!isDragging) return;
+    setIsDragging(false);
+    if (dragTarget && dragTarget !== currentDayId) {
+      onSelectDay(dragTarget);
+    }
+    setDragTarget(null);
+  }, [isDragging, dragTarget, currentDayId, onSelectDay]);
+
+  // Globale Mouse-Events beim Dragging
+  useEffect(() => {
+    if (isDragging) {
+      window.addEventListener('mousemove', handleMouseMove);
+      window.addEventListener('mouseup', handleMouseUp);
+      return () => {
+        window.removeEventListener('mousemove', handleMouseMove);
+        window.removeEventListener('mouseup', handleMouseUp);
+      };
+    }
+  }, [isDragging, handleMouseMove, handleMouseUp]);
+
+  // Welche Perle zeigt den Kompass? Beim Dragging: dragTarget, sonst: currentDayId
+  const showCompassFor = isDragging ? (dragTarget || currentDayId) : currentDayId;
 
   const pearlStyle = (active, hovered) => ({
     background: active
@@ -75,7 +135,11 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
   );
 
   return (
-    <div className="flex items-end justify-center py-3 select-none overflow-x-auto px-4">
+    <div 
+      ref={containerRef}
+      className="flex items-end justify-center pt-16 pb-3 select-none overflow-x-auto px-4"
+      style={{ cursor: isDragging ? 'grabbing' : 'default' }}
+    >
       {/* Linker Abschluss */}
       <div className="flex items-center mb-[7px]">
         <span className="text-amber-600/70 flex-shrink-0 mr-1" style={{ fontSize: '12px' }}>◈</span>
@@ -87,29 +151,32 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
           {i > 0 && <Connector />}
           {/* Perle + Kompass-Container */}
           <div className="relative flex flex-col items-center flex-shrink-0">
-            {/* Kompass – über der Perle */}
+            {/* Kompass – über der Perle, draggable */}
             <div
-              className="absolute transition-opacity duration-200"
+              className={`absolute transition-opacity ${isDragging ? 'duration-75' : 'duration-200'}`}
               style={{
                 bottom: '100%', marginBottom: '6px',
                 opacity: showCompassFor === day.id ? 1 : 0,
-                pointerEvents: 'none',
               }}
             >
-              <CompassIndicator dayNumber={day.number} />
+              <div
+                onMouseDown={showCompassFor === day.id ? handleMouseDown : undefined}
+                style={{ cursor: isDM ? (isDragging ? 'grabbing' : 'grab') : 'default' }}
+              >
+                <CompassIndicator dayNumber={day.number} isDragging={isDragging && showCompassFor === day.id} />
+              </div>
             </div>
 
             {/* Perle */}
             <button
-              onMouseEnter={() => setHoveredDayId(day.id)}
-              onMouseLeave={() => setHoveredDayId(null)}
-              onClick={() => onSelectDay(day.id)}
+              ref={el => pearlRefs.current[day.id] = el}
+              onClick={() => !isDragging && onSelectDay(day.id)}
               title={`Tag ${day.number}`}
-              className="flex-shrink-0 rounded-full transition-all duration-300 focus:outline-none"
+              className={`flex-shrink-0 rounded-full transition-all duration-300 focus:outline-none ${isDragging && dragTarget === day.id ? 'ring-2 ring-amber-400 ring-offset-2' : ''}`}
               style={{
                 width:  currentDayId === day.id ? '20px' : '15px',
                 height: currentDayId === day.id ? '20px' : '15px',
-                ...pearlStyle(currentDayId === day.id, hoveredDayId === day.id),
+                ...pearlStyle(currentDayId === day.id, dragTarget === day.id),
               }}
               data-testid={`pearl-day-${day.id}`}
             />
@@ -251,7 +318,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
 
   return (
     <div className="w-full">
-      <div className="mx-4 mt-4 rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50 to-yellow-50 shadow-lg overflow-hidden">
+      <div className="mx-4 mt-4 rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50 to-yellow-50 shadow-lg">
 
         {/* ── Ampel & Titel ── */}
         <div className="flex flex-col items-center pt-6 pb-2 px-4">

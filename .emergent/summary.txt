@@ -1,169 +1,177 @@
 <analysis>**original_problem_statement**:
-The user's initial goal was to add a header image to the Arena view, but this evolved into a series of major feature developments for a tabletop RPG management application.
+The user is developing a comprehensive tabletop RPG management application. The project has evolved from simple UI enhancements to a full-featured platform.
 
-The user's requests have evolved as follows:
-1.  **Rules Wiki CMS (Completed)**: A new Regeln (Rules) tab with a CMS for the Dungeon Master (DM) to create/manage topics and articles using JPG image uploads. Players have read-only access.
-2.  **Data Export/Import (Completed)**: Ensure all critical session data, including character profiles, logs, notes, archived events, and the new rules wiki content, is included in a unified session export/import feature.
-3.  **Arena Enhancements (Completed)**:
-    *   Split the creature library into Friendly and Hostile NPCs with a toggle.
-    *   Standardize the UI layout, fixing scaling issues with library badges and detail panels.
-    *   Implement Drag & Drop for the DM to place friendly NPCs on the combat grid.
-    -   Fix critical real-time synchronization bugs using Server-Sent Events (SSE).
-4.  **New Event System (In Progress)**:
-    -   Introduce a new Reise (Journey) event type alongside the existing Kampf (Combat).
-    -   The main Event tab should allow the DM to create new events via a hover dropdown.
-    -   Events must be persistent, meaning they remain active when a user navigates to other tabs.
-    -   The system must support multiple, parallel active events (e.g., a combat occurring during a journey).
+The current development phase focuses on a multi-event system, specifically building out the Reise (Journey) event type.
 
 **PRODUCT REQUIREMENTS**:
-- Create a standards document () defining conventions for real-time sync, data migration, and persistence.
+1.  **Rules Wiki CMS**: A CMS for the Dungeon Master (DM) to manage rules with image uploads. (Completed)
+2.  **Data Export/Import**: Unified session data backup, including all game elements. (Completed)
+3.  **Arena Enhancements**: Split NPC library, improved UI, Drag & Drop, and real-time sync. (Completed)
+4.  **New Event System**:
+    *   Introduce Reise (Journey) alongside Kampf (Combat) events.
+    *   Events must be persistent and allow parallel active sessions.
+    *   Implement a browser-like tab bar for navigating between active events.
+    *   Implement a Perlenkette (pearl chain) for the Reise event to track days.
+    *   The current day on the pearl chain should be indicated by a draggable Kompass (compass).
+    *   Implement an Event Historie (Event History) to view and delete archived events.
 
 **User's preferred language**: German
 
 **what currently exists?**
-The application has a functional Rules Wiki, a robust Arena with distinct friendly/hostile NPCs, and Drag & Drop placement for the DM. The session export/import feature now covers all 8 user-specified data types. Real-time synchronization in the Arena is fully functional after a critical SSE bug fix.
+The application features a Rules Wiki, an enhanced Arena, and a robust session export/import function. A major architectural refactor was completed to introduce a persistent, multi-event system managed via a browser-like tab strip below the main navigation. The backend was fixed, and the new event architecture is stable.
 
-The agent has begun a major architectural refactor to support multiple, persistent event types (Kampf and Reise). This involves a new  collection in MongoDB, new backend endpoints to manage these events, and a new  component to route users to the correct event view. The  component is being refactored to operate on a specific . The implementation is currently in a broken state due to a server-side crash.
+The Reise (Journey) event view is substantially complete. It includes an Ampel (traffic light) status system, editable fields for a title, start point (Ausgangspunkt), and destination (Ziel). It also features a Perlenkette (pearl chain) to visualize the days of the journey, with a button for the DM to add new days. An interactive Kompass (compass) indicator is being implemented to show the current day.
 
 **Last working item**:
--   **Last item agent was working**: Implementing the new, persistent, multi-event architecture. The agent created new backend routes to manage a  collection and was refactoring the frontend (, ) to use this new system. The goal is to allow multiple events (like Kampf and Reise) to exist in parallel and persist across tab navigation.
--   **Status**: BLOCKED
+-   **Last item agent was working**: The agent was refactoring the Kompass (compass) indicator on the Reise event's Perlenkette (pearl chain). The user reported that the compass was being clipped by the parent container and requested that the interaction be changed from a hover effect to a draggable element to select the current day. The agent identified  on a parent  as the cause of the clipping and began implementing drag-and-drop functionality using  and component state (, ).
+-   **Status**: IN PROGRESS
 -   **Agent Testing Done**: N
--   **Which testing method agent to use?**: After fixing the bug, use the  to conduct a thorough end-to-end test of the new event system: creating combat/journey events, ensuring they persist, switching between them, and archiving them.
+-   **Which testing method agent to use?**: manual testing by screenshot tool
 -   **User Testing Done**: N
 
 **All Pending/In progress Issue list**:
--   **Issue 1**: Server crash during event archiving. (Priority: P0 - HIGHEST)
+-   **Issue 1**: The draggable compass indicator is partially implemented and broken. (Priority: P0 - HIGHEST)
 -   **Issue 2**: Character profiles may not load for users joining a session. (Priority: P1 - CRITICAL)
 
 **Issues Detail**:
--   **Issue 1**: Server crash during event archiving
-    -   **Attempted fixes**: None. The error just occurred. The backend logs show an  in  at line 457 in the  function. The code  is incorrect because  returns a  object, not the deleted document.
+-   **Issue 1**: Draggable compass indicator is clipped and non-functional.
+    -   **Attempted fixes**: The agent started adding state and a  event handler to  to manage the drag state. This is incomplete.
     -   **Next debug checklist**:
-        1.  Open .
-        2.  Go to the  function.
-        3.  Modify the return statement. The function should simply perform the database operations and return a success status, e.g., .
-        4.  In , find where the  callback is used and ensure it no longer expects the event ID in the response, but instead triggers a refresh of the event list.
-    -   **Why fix this issue and what will be achieved with the fix?**: This bug is a hard blocker for the entire multi-event feature, which is the user's current top priority. Fixing it will unblock development.
+        1.  In , locate the parent container of  and remove or override the  style, possibly by adding vertical padding ( or similar) to make space for the compass.
+        2.  In , complete the drag-and-drop logic:
+            *   Implement  to track the drag distance and identify the pearl being hovered over.
+            *   Implement  to finalize the drag, update the  state, and call the backend to persist the change.
+            *   Ensure the Kompass element is rendered at the correct position during the drag.
+    -   **Why fix this issue and what will be achieved with the fix?**: This is the user's current top priority and is required to complete the Reise event's day-tracking feature.
     -   **Status**: IN PROGRESS
     -   **Is recurring issue?**: N
-    -   **Should Test frontend/backend/both after fix?**: backend
-    -   **Blocked on other issue**: None
-
--   **Issue 2**: Character profiles may not load for users joining a session.
-    -   **Attempted fixes**: This issue has been carried over from a previous fork and work on it has been consistently postponed by the user in favor of new features.
-    -   **Next debug checklist**:
-        1.  Investigate the filtering and data-fetching logic in .
-        2.  Check WebSocket or SSE messages upon a new user joining a session.
-        3.  Review browser console logs for any frontend errors during profile rendering.
-    -   **Why fix this issue and what will be achieved with the fix?**: This is a session-breaking bug that prevents new players from participating in a game, compromising the core functionality of the application.
-    -   **Status**: NOT STARTED
-    -   **Is recurring issue?**: Y
     -   **Should Test frontend/backend/both after fix?**: frontend
     -   **Blocked on other issue**: None
 
-**In progress Task List**:
--   **Task 1**: Complete the multi-event system implementation. (Priority: P0)
-    -   **Where to resume**: After fixing the  blocker (Issue 1), the agent must finish implementing and testing the entire event lifecycle. This includes creating a new Reise event view and ensuring the DM can switch between parallel events.
-    -   **What will be achieved with this?**: The application will support multiple, persistent events that do not disappear on tab change, fulfilling a core user requirement.
-    -   **Status**: IN PROGRESS
+-   **Issue 2**: Character profiles may not load for users joining a session.
+    -   **Attempted fixes**: None in this or recent forks. The issue has been repeatedly de-prioritized by the user.
+    -   **Next debug checklist**:
+        1.  Investigate data-fetching and filtering logic in .
+        2.  Monitor WebSocket/SSE messages and frontend state when a new user joins a session.
+        3.  Review browser console logs for errors during profile rendering for the joining user.
+    -   **Why fix this issue and what will be achieved with the fix?**: This is a session-breaking bug that prevents new players from participating, compromising the application's core multi-user functionality.
+    -   **Status**: NOT STARTED
+    -   **Is recurring issue?**: Y
     -   **Should Test frontend/backend/both after fix?**: both
-    -   **Blocked on something**: Issue 1: Server crash during event archiving.
+    -   **Blocked on other issue**: None
+
+**In progress Task List**:
+-   **Task 1**: Complete the draggable compass implementation. (Priority: P0)
+    -   **Where to resume**:  and .
+    -   **What will be achieved with this?**: A functional, draggable compass that allows the DM to set the current day of the journey and is not visually clipped.
+    -   **Status**: IN PROGRESS
+    -   **Should Test frontend/backend/both after fix?**: frontend
+    -   **Blocked on something**: None.
 
 **Upcoming and Future Tasks**
--   **P0: Implement the Reise (Journey) Event View**: Once the event framework is stable, create the UI and functionality for the Reise event type. The specific requirements for this view need to be gathered from the user.
--   **P1: Refactor **: This 1400+ line component is a significant source of technical debt and should be broken down into smaller, reusable components (, , etc.) to improve maintainability.
--   **P2: Define and Implement Core Combat Flow**: The core mechanics of combat, such as turn order, initiative, and attack resolution, are still missing from the Arena.
--   **P3: Verify Full Import/Export Cycle**: Verify that the import functionality correctly processes all exported data, especially the base64-encoded images from the Rules Wiki.
+-   **P0: Implement Pearl Click Functionality**: The user stated that clicking a pearl should have a different function from dragging the compass. This requirement needs to be clarified and implemented.
+-   **P1: Define and Implement Core Combat Flow**: The core mechanics of combat, such as turn order, initiative, and attack resolution, are still missing from the Arena view.
+-   **P2: Refactor **: This 1400+ line component is a significant source of technical debt and should be broken down into smaller, reusable components to improve maintainability.
+-   **P3: Verify Full Import/Export Cycle**: A comprehensive test of the import functionality is needed to ensure it correctly restores all 8 specified data types, including base64-encoded images.
 
 **Completed work in this session**
--   **Arena Library Rework**: Implemented a Friendly vs. Hostile NPC library with a toggle, standardized badge sizes to fix scaling issues, and corrected the layout.
--   **Arena Layout and Usability**: Moved the library to the right-hand side, expanded the main combat grid, and added  to detail panels to prevent excessive scaling.
--   **NPC Drag & Drop**: DMs can now drag and drop friendly NPCs from a list directly onto the combat grid, where they are styled like player characters.
--   **Data Persistence**: Successfully integrated  into the session export/import flow, completing the user's list of 8 required data types. Fixed a UI layout bug on the import/export page.
--   **Real-time Sync Fixed**: Identified and fixed a critical bug where the Arena's Server-Sent Events (SSE) connection used an incorrect URL, enabling real-time synchronization of all Arena actions. A  serialization bug found by the testing agent was also fixed.
--   **Internal Documentation**: Created  to document key architectural decisions and standards for data persistence, migration, and real-time updates.
+-   **Backend Stability**: Fixed a critical server crash ( in ) and repaired multiple broken API endpoints related to event management.
+-   **Event System Refactor**:
+    -   Successfully implemented a browser-like tab strip for managing parallel events, which is only visible within the main Event tab.
+    -   The main Event tab now features a hover dropdown to create new events (Kampf, Reise) or view the Event Historie.
+    -   The oldest active event is now automatically selected upon navigating to the event tab.
+-   **Event History Feature**:
+    -   Created a scrollable Event Historie view.
+    -   Fixed a bug that prevented access to the history view.
+    -   Added a feature for DMs to permanently delete events from the history via a new  endpoint.
+-   **Reise (Journey) Event Implementation**:
+    -   Created the  component with a full Ampel (traffic light) status system (In Preparation, Active, Archived) synced via SSE.
+    -   Implemented editable fields for the journey's title, start, and destination, including layout fixes.
+    -   Designed and implemented the Perlenkette (pearl chain) UI in a new  component to represent journey days.
+    -   Added a backend endpoint and UI button for the DM to add new days to the journey.
+-   **UI/UX Improvements**: Replaced several unreliable CSS-hover dropdowns with more robust click-toggle menus.
 
 **Earlier issues found/mentioned but not fixed**
--   **Issue 1**: Character profiles not loading for users joining a session.
+-   **Issue 1**: Character profiles may not load for new users joining a session.
     -   **Debug checklist**: Check filtering logic in .
     -   **Why to solve this issue and what will be achieved with this?**: This is a critical bug that prevents players from participating in a session.
-    -   **Should Test frontend/backend/both after fix**: frontend
+    -   **Should Test frontend/backend/both after fix**: both
     -   **Is recurring issue?**: Y
 
 **Known issue recurrence from previous fork**
--   The unverified character loading issue persists from the previous fork. It was marked as solved by the user in a prior session, but no agent has ever implemented or tested a fix.
+-   **Issue recurrence in previous fork**: Character profiles not loading for new users.
+-   **Recurrence count**: 2+
+-   **Status**: NOT STARTED
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
--   **Stack**: React Frontend, FastAPI Backend, MongoDB Database.
--   **Real-Time**: Server-Sent Events (SSE) for live updates in the Arena.
--   **Architecture**: Transitioning to an event-driven model with a new  collection to manage parallel user activities.
--   **UI Interaction**: Drag & Drop for DM actions in the Arena.
--   **Data Persistence**: Unified JSON export/import for session state, including base64-encoded images.
+-   **Stack**: React, FastAPI, MongoDB
+-   **Real-Time**: Server-Sent Events (SSE)
+-   **Architecture**: Event-driven model using a  MongoDB collection.
+-   **State Management**: Complex UI state managed with React hooks (, , ) for features like dropdowns, tab selection, and drag-and-drop.
+-   **UI Interaction**: Implementing custom Drag & Drop with mouse events (, , ).
 
 **key DB schema**
--   : 
--   : Now includes an  field to link to a specific event.
--   : Now includes an  field.
+-   ****: 
+
+**changes in tech stack**
+-   None.
 
 **All files of reference**
--   : Contains the logic for the new event system and the location of the current blocking bug.
--   : The new top-level component for handling and displaying different event types.
--   : Has been refactored to be a reusable component driven by an  prop.
--   : The main navigation component, modified to include the Create Event dropdown.
--   : New file containing internal development standards and conventions.
+-   : The main component for the Journey event.
+-   : The component containing the UI for the pearl chain and the compass, where the current work is focused.
+-   : Contains the API endpoints for managing journey events, including adding days and updating fields.
+-   : Manages the overall event navigation structure.
+-   : Renders the appropriate event component based on the active event.
 
 **Areas that need refactoring**:
--   ****: This remains the highest priority for refactoring. At over 1400 lines, its complexity hinders development and increases the risk of bugs. It should be broken down into smaller, focused components.
+-   ****: Remains a large, monolithic component that is difficult to maintain.
+-   ****: Has absorbed significant complexity related to event navigation and state management, and could benefit from being broken down.
 
 **key api endpoints**
--   : Creates a new event (combat or travel).
--   : Fetches all active events for the session.
--   : Fetches all archived events for the session.
--   : Archives a specific event.
--   All  and  endpoints are now implicitly tied to an .
+-   : Used to update journey details like name, start, destination, and current day.
+-   : Adds a new day to a journey event.
+-   : Permanently deletes an archived event from history.
 
 **Critical Info for New Agent**
--   **You are resuming mid-refactor.** The application is in a broken state due to a backend crash ( in ). Your first priority must be to fix this bug.
--   **Understand the new Event Architecture.** The goal is to allow multiple, parallel, persistent events. A new  collection is the source of truth. The  component routes to the correct view, and components like  are becoming event-specific.
--   **The critical character loading bug is still pending.** While the user is focused on the new event system, this high-priority bug should be addressed as soon as the current feature is stable.
--   **The user has not defined the Reise (Journey) event.** After fixing the event framework, you will need to ask the user for the requirements for this new event type.
+-   **Your immediate task is to implement the draggable compass.** You need to fix the visual clipping () and complete the drag-and-drop logic (, ) in .
+-   **The user's language is German.** All communication should be in German.
+-   **The character profile loading bug is a high-priority, recurring issue.** It should be addressed as soon as the current Reise feature is stable.
+-   The user has mentioned that **clicking a pearl will have a different function.** This will be a future task and requires clarification.
 
 **documents and test reports created in this job**
 -   
+-   
 
 **Last 10 User Messages and any pending HUMAN messages**
-10. **User**: The Arena should update in real-time for all users. (Task: Completed, SSE bug fixed)
-9. **User**: Create a standards document detailing how sync, migration, and persistence work. (Task: Completed)
-8. **User**: Is the new NPC library saved persistently? (Agent confirmed yes)
-7. **User**: Let's create a new Reise (Journey) event type. (Task: In Progress)
-6. **User**: Here's how the Event tab should work: hover to create, click to view active/past events. (Task: In Progress)
-5. **User**: fahr fort (Continue).
-4. **User**: Events must persist when switching tabs, and multiple events must be possible in parallel. (Task: In Progress, this triggered the major refactor)
-3.  **Agent**: *starts implementing the new event architecture, creates files, modifies backend...*
-2.  **Agent**: *encounters a server error after making changes*
-1.  **Agent**: *checks logs and finds *
+10. **User**: Add Ausgangspunkt (start point) and Ziel (destination) fields to the Reise event. Make the title editable.
+9. **User**: The input fields are too wide. Limit their width.
+8. **User**: The labels for the input fields are next to them, not above. Fix the layout.
+7. **User**: A journey consists of days. Represent the days as a Perlenkette (pearl chain) in an elegant Elven design.
+6. **User**: Increase the contrast of the pearls. Add a compass-like indicator that can be moved over the pearls to show the current day.
+5. **User**: The compass is cut off.
+4. **User**: The hover effect should be replaced with drag-and-drop to move the compass.
+3. **User**: Clicking the pearls will have a different function.
+2. **User**: The compass should enclose the pearl from top and bottom.
+1. **User**: fahr fort (Continue).
 
 **Project Health Check:**
--   **Broken**: The backend is currently crashing due to a bug in the new event system (). This blocks all event-related functionality. A critical, long-standing character profile loading bug also remains unfixed.
+-   **Broken**: The compass indicator feature in the Reise view is non-functional and partially implemented. The UI is visually clipped.
 -   **Mocked**: N/A
 
 **3rd Party Integrations**
 -   None.
 
 **Testing status**
--   **Testing agent used after significant changes**: YES (Successfully used to find and fix SSE bugs).
+-   **Testing agent used after significant changes**: YES, successfully validated the event-system refactor.
 -   **Troubleshoot agent used after agent stuck in loop**: NO
 -   **Test files created**: None.
--   **Known regressions**: None, but the current implementation is broken.
+-   **Known regressions**: None.
 
 **Credentials to test flow:**
 N/A
 
 **What agent forgot to execute**
-- The agent has been following the user's priorities. However, this has led to the consistent de-prioritization of two key items mentioned in previous handoffs:
-    - **Critical Bug Fix**: The character profile loading issue was never investigated or fixed.
-    - **Refactoring**: The  component refactoring is long overdue.</analysis>
+-   The agent has consistently followed user prioritization, which has led to the continued postponement of fixing the critical character profile loading bug and refactoring the  monolith.</analysis>

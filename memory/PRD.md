@@ -83,17 +83,16 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 - [x] **Event Tab Architecture (Mar 2026)**: Browser-style tab strip below main nav, persistent across all tabs, DM creates events via "+ Neu" dropdown, parallel events supported, SSE real-time sync
 
 ## Known Issues
-- P0: Character profiles may not load for players joining a session (S2PlayerProfiles.jsx) - UNVERIFIED
+- P1: Character profiles may not load for players joining a session (S2PlayerProfiles.jsx) - UNVERIFIED
 - Minor: "Maximum update depth exceeded" React warning (pre-existing, non-functional)
-- Minor: Two "Reisen" entries in sidebar (one legacy empty PDF document)
 
 ## Backlog
 ### P0
-- Implement Reise event view (content TBD by user – user needs to define requirements)
+- Define and implement Pearl Click functionality (clicking a pearl will have a different function from dragging compass - TBD)
 
 ### P1
 - Arena.jsx refactoring (1400+ lines → smaller components: CombatGridView, EnemyDetailsPanel)
-- Fix character profiles loading bug (S2PlayerProfiles.jsx)
+- Fix character profiles loading bug (S2PlayerProfiles.jsx) - recurring issue
 
 ### P2
 - Combat flow mechanics (initiative, turn order, attacks, damage)
