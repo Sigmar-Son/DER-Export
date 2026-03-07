@@ -171,7 +171,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
           <div className="border-t border-amber-200/60 px-6 py-6 space-y-5">
             {/* Ausgangspunkt – nur DM editierbar */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-amber-700 uppercase tracking-wider">
+              <label className="block text-xs font-semibold text-amber-700 uppercase tracking-wider">
                 Ausgangspunkt
               </label>
               {isDM ? (
@@ -193,7 +193,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
 
             {/* Ziel – DM und Spieler editierbar */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-amber-700 uppercase tracking-wider">
+              <label className="block text-xs font-semibold text-amber-700 uppercase tracking-wider">
                 Ziel
               </label>
               <input
