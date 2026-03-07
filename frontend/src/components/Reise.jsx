@@ -563,7 +563,10 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
       text: 'Das misslungene Ereignis brachte dem Ziel viel Leid oder Enttäuschung ein. Vielleicht konnte der Kundschafter den rechten Weg nicht finden und verlor Schlaf darüber, einen guten Pfad zu finden, der Jäger sorgte sich um knappe Vorräte, der Späher fürchtete ständig, die Gemeinschaft in Gefahr zu bringen, und dergleichen.',
       zitat: '„Ihr überlasst die Wahl einem schlechten Entscheider", sagte Aragorn. „Seit wir die Argonath passiert haben, waren meine Entscheidungen falsch."'
     }; // Schlechte Entscheidung
-    if (roll <= 7) return { text: '', zitat: '' }; // Missgeschick
+    if (roll <= 7) return {
+      text: 'Irgendeine Widrigkeit hat dafür gesorgt, dass die Gemeinschaft langsamer wird oder sogar gänzlich anhalten muss, so dass das Ziel stärker unter den Folgen der Erschöpfung leidet. Dies kann alles Mögliche sein, angefangen von der falschen Reiseausrüstung oder mangelnden Vorräten, weswegen man fischen oder jagen muss, bis dahin, dass man einen längeren und schwierigeren Reiseweg einschlagen muss.',
+      zitat: '„Ein Seil!", murmelte er. „Kein Seil! Und erst gestern Abend hast du dir gesagt: ‚Sam, wie ist es mit einem Stück Seil? Du wirst es brauchen, wenn du keins hast.' Ja, ich werde es brauchen. Jetzt kann ich keins mehr beschaffen."'
+    }; // Missgeschick
     if (roll <= 9) return { text: '', zitat: '' }; // Abkürzung
     if (roll === 10) return { text: '', zitat: '' }; // Zufallsbegegnung
     return { text: '', zitat: '' }; // Erfreulicher Anblick
