@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { ChevronLeft, ChevronRight, Crown, Target, Eye, Compass, Footprints, Plus, Minus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Crown, Target, Eye, Compass, Footprints, Plus, Minus, Scroll, X } from 'lucide-react';
 import { DiceService } from '../services/diceService';
 import { toast } from '../hooks/use-toast';
 
@@ -511,6 +511,113 @@ const ReisendeBadges = ({ roles, exhaustion, onChangeExhaustion, isDM, sessionDa
 };
 
 /* ─────────────────────────────────────────────
+   Ereignisse-Komponente
+───────────────────────────────────────────── */
+const Ereignisse = ({ ereignisse, onAddEreignis, onDeleteEreignis, isDM, currentDay }) => {
+  const [newEreignis, setNewEreignis] = useState('');
+  const [isAdding, setIsAdding] = useState(false);
+
+  const handleAdd = () => {
+    if (!newEreignis.trim()) return;
+    onAddEreignis({
+      id: Date.now().toString(),
+      text: newEreignis.trim(),
+      day: currentDay,
+      createdAt: new Date().toISOString()
+    });
+    setNewEreignis('');
+    setIsAdding(false);
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleAdd();
+    } else if (e.key === 'Escape') {
+      setIsAdding(false);
+      setNewEreignis('');
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      {/* Ereignis-Liste */}
+      {ereignisse && ereignisse.length > 0 ? (
+        <div className="space-y-2">
+          {ereignisse.map((ereignis) => (
+            <div 
+              key={ereignis.id}
+              className="flex items-start gap-2 px-3 py-2 bg-white/50 rounded-lg border border-amber-100"
+            >
+              <Scroll className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm text-amber-900">{ereignis.text}</p>
+                {ereignis.day && (
+                  <span className="text-xs text-amber-400">Tag {ereignis.day}</span>
+                )}
+              </div>
+              {isDM && (
+                <button
+                  onClick={() => onDeleteEreignis(ereignis.id)}
+                  className="text-amber-300 hover:text-red-500 transition-colors flex-shrink-0"
+                  title="Ereignis löschen"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="text-center text-amber-400 text-sm italic py-2">
+          Noch keine Ereignisse
+        </p>
+      )}
+
+      {/* Neues Ereignis hinzufügen (nur DM) */}
+      {isDM && (
+        <>
+          {isAdding ? (
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newEreignis}
+                onChange={(e) => setNewEreignis(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Was ist passiert?"
+                autoFocus
+                className="flex-1 px-3 py-2 text-sm bg-white/80 border border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-300 text-amber-900 placeholder-amber-300"
+              />
+              <button
+                onClick={handleAdd}
+                disabled={!newEreignis.trim()}
+                className="px-3 py-2 bg-amber-500 text-white rounded-lg text-sm hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                Hinzufügen
+              </button>
+              <button
+                onClick={() => { setIsAdding(false); setNewEreignis(''); }}
+                className="px-3 py-2 bg-amber-100 text-amber-700 rounded-lg text-sm hover:bg-amber-200 transition-colors"
+              >
+                Abbrechen
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={() => setIsAdding(true)}
+              className="w-full px-3 py-2 border border-dashed border-amber-300 rounded-lg text-sm text-amber-500 hover:border-amber-400 hover:text-amber-600 hover:bg-amber-50 transition-colors flex items-center justify-center gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              Ereignis hinzufügen
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+};
+
+/* ─────────────────────────────────────────────
    Reise-Hauptkomponente
 ───────────────────────────────────────────── */
 const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
@@ -528,6 +635,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
   const [currentDayId, setCurrentDayId] = useState(eventData?.currentDayId || null);
   const [roles, setRoles]             = useState(eventData?.roles || {});
   const [exhaustion, setExhaustion]   = useState(eventData?.exhaustion || {});
+  const [ereignisse, setEreignisse]   = useState(eventData?.ereignisse || []);
   const [editingName, setEditingName] = useState(false);
   const [showCloseModal, setShowCloseModal] = useState(false);
   const [closingName, setClosingName] = useState('');
@@ -548,6 +656,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
         if (d.currentDayId !== undefined) setCurrentDayId(d.currentDayId);
         if (d.roles       !== undefined) setRoles(d.roles);
         if (d.exhaustion  !== undefined) setExhaustion(d.exhaustion);
+        if (d.ereignisse  !== undefined) setEreignisse(d.ereignisse);
       }
     }, () => {});
     return () => { if (es) es.close(); };
@@ -600,6 +709,23 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
     setExhaustion(newExhaustion);
     saveField({ exhaustion: newExhaustion });
   };
+
+  const handleAddEreignis = (newEreignis) => {
+    if (!isDM) return;
+    const updated = [...ereignisse, newEreignis];
+    setEreignisse(updated);
+    saveField({ ereignisse: updated });
+  };
+
+  const handleDeleteEreignis = (ereignisId) => {
+    if (!isDM) return;
+    const updated = ereignisse.filter(e => e.id !== ereignisId);
+    setEreignisse(updated);
+    saveField({ ereignisse: updated });
+  };
+
+  // Aktueller Tag-Nummer für Ereignisse
+  const currentDayNumber = days.find(d => d.id === currentDayId)?.number || 1;
 
   const handleStart = async () => {
     if (!isDM || status !== 'vorbereitung') return;
@@ -764,6 +890,24 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
                 Klicke auf eine freie Rolle, um sie zu übernehmen. Klicke erneut, um dich abzumelden.
               </p>
             )}
+          </div>
+        )}
+
+        {/* ── Ereignisse ── */}
+        {(status === 'aktiv' || (status === 'vorbereitung' && isDM)) && (
+          <div className="border-t border-amber-200/60 px-6 py-5">
+            <div className="flex items-center gap-2 mb-4 justify-center">
+              <Scroll className="w-4 h-4 text-amber-500" />
+              <h3 className="text-xs font-semibold text-amber-700 uppercase tracking-wider">Ereignisse</h3>
+              <Scroll className="w-4 h-4 text-amber-500" />
+            </div>
+            <Ereignisse
+              ereignisse={ereignisse}
+              onAddEreignis={handleAddEreignis}
+              onDeleteEreignis={handleDeleteEreignis}
+              isDM={isDM}
+              currentDay={currentDayNumber}
+            />
           </div>
         )}
 
