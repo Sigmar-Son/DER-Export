@@ -160,33 +160,39 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM, selectedT
     </div>
   );
 
+  // Breiten für konsistentes Layout - alle Perlen gleiche Breite für Alignment
+  const PEARL_WIDTH = 12;
+  const RUBY_WIDTH = 22;
+  const CONNECTOR_WIDTH = 45; // w-5 (20px) + diamond (5px) + w-5 (20px)
+  const ADD_BTN_WIDTH = 14;
+  // Für Alignment: immer RUBY_WIDTH verwenden, damit Nummern/Symbole zentriert bleiben
+  const ITEM_WIDTH = RUBY_WIDTH;
+
   return (
     <div className="flex flex-col items-center py-5 select-none">
       {/* Zeile 1: Nummerierung (nur ungerade Tage) */}
-      <div className="flex items-center justify-center px-4 mb-1">
-        {/* Platzhalter für linken Abschluss */}
-        <div className="flex items-center">
-          <span className="text-transparent flex-shrink-0 mr-1" style={{ fontSize: '12px' }}>◈</span>
-          <div className="w-4 flex-shrink-0" />
-        </div>
+      <div className="flex items-center justify-center px-4 mb-1" style={{ height: '16px' }}>
+        {/* Platzhalter für linken Abschluss: ◈ (12px + mr-1) + w-4 (16px) */}
+        <div style={{ width: '32px' }} className="flex-shrink-0" />
         
         {/* Platzhalter für Rubin am Start */}
         {currentDayId === null && days.length > 0 && (
           <>
-            <div className="w-[22px] h-4" />
-            <div className="w-[55px]" />
+            <div style={{ width: `${ITEM_WIDTH}px` }} className="flex-shrink-0" />
+            <div style={{ width: `${CONNECTOR_WIDTH}px` }} className="flex-shrink-0" />
           </>
         )}
         
         {days.map((day, i) => (
           <React.Fragment key={`num-${day.id}`}>
-            {i > 0 && <div className="w-[55px]" />}
-            <div className="w-[12px] flex items-center justify-center">
+            {i > 0 && <div style={{ width: `${CONNECTOR_WIDTH}px` }} className="flex-shrink-0" />}
+            <div 
+              style={{ width: `${ITEM_WIDTH}px` }} 
+              className="flex-shrink-0 flex items-center justify-center"
+            >
               {day.number % 2 === 1 ? (
                 <span className="text-[10px] text-amber-500 font-medium">{day.number}</span>
-              ) : (
-                <span className="text-transparent text-[10px]">0</span>
-              )}
+              ) : null}
             </div>
           </React.Fragment>
         ))}
@@ -194,16 +200,13 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM, selectedT
         {/* Platzhalter für Add-Button */}
         {isDM && (
           <>
-            {days.length > 0 && <div className="w-[55px]" />}
-            <div className="w-[18px]" />
+            {days.length > 0 && <div style={{ width: `${CONNECTOR_WIDTH}px` }} className="flex-shrink-0" />}
+            <div style={{ width: `${ADD_BTN_WIDTH}px` }} className="flex-shrink-0" />
           </>
         )}
         
         {/* Platzhalter für rechten Abschluss */}
-        <div className="flex items-center">
-          <div className="w-4 flex-shrink-0" />
-          <span className="text-transparent flex-shrink-0 ml-1" style={{ fontSize: '12px' }}>◈</span>
-        </div>
+        <div style={{ width: '32px' }} className="flex-shrink-0" />
       </div>
 
       {/* Zeile 2: Perlenkette */}
@@ -217,7 +220,9 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM, selectedT
         {/* Rubin am Start (wenn currentDayId null ist) */}
         {currentDayId === null && days.length > 0 && (
           <>
-            <RubyGem />
+            <div style={{ width: `${ITEM_WIDTH}px` }} className="flex items-center justify-center">
+              <RubyGem />
+            </div>
             <Connector />
           </>
         )}
@@ -225,29 +230,31 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM, selectedT
         {days.map((day, i) => (
           <React.Fragment key={day.id}>
             {i > 0 && <Connector />}
-            {currentDayId === day.id ? (
-              /* Rubin-Edelstein für aktiven Tag (Cursor) */
-              <button
-                onClick={() => handlePearlClick(day.id)}
-                className={`focus:outline-none transition-transform hover:scale-110 flex-shrink-0 ${
-                  selectedTagebuchDayId === day.id ? 'ring-2 ring-amber-400 ring-offset-2 rounded-full' : ''
-                }`}
-                title={`Tag ${day.number} - Klicken für Tagebuch`}
-              >
-                <RubyGem />
-              </button>
-            ) : (
-              /* Goldene Perle für andere Tage - klickbar für Tagebuch */
-              <button 
-                onClick={() => handlePearlClick(day.id)}
-                className={`flex-shrink-0 rounded-full transition-all hover:scale-125 focus:outline-none ${
-                  selectedTagebuchDayId === day.id ? 'ring-2 ring-amber-400 ring-offset-1' : ''
-                }`}
-                style={pearlStyle}
-                title={`Tag ${day.number} - Klicken für Tagebuch`}
-                data-testid={`pearl-day-${day.id}`}
-              />
-            )}
+            <div style={{ width: `${ITEM_WIDTH}px` }} className="flex-shrink-0 flex items-center justify-center">
+              {currentDayId === day.id ? (
+                /* Rubin-Edelstein für aktiven Tag (Cursor) */
+                <button
+                  onClick={() => handlePearlClick(day.id)}
+                  className={`focus:outline-none transition-transform hover:scale-110 ${
+                    selectedTagebuchDayId === day.id ? 'ring-2 ring-amber-400 ring-offset-2 rounded-full' : ''
+                  }`}
+                  title={`Tag ${day.number} - Klicken für Tagebuch`}
+                >
+                  <RubyGem />
+                </button>
+              ) : (
+                /* Goldene Perle für andere Tage - klickbar für Tagebuch */
+                <button 
+                  onClick={() => handlePearlClick(day.id)}
+                  className={`rounded-full transition-all hover:scale-125 focus:outline-none ${
+                    selectedTagebuchDayId === day.id ? 'ring-2 ring-amber-400 ring-offset-1' : ''
+                  }`}
+                  style={pearlStyle}
+                  title={`Tag ${day.number} - Klicken für Tagebuch`}
+                  data-testid={`pearl-day-${day.id}`}
+                />
+              )}
+            </div>
           </React.Fragment>
         ))}
 
@@ -277,25 +284,25 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM, selectedT
       </div>
 
       {/* Zeile 3: Symbole/Reaktionen */}
-      <div className="flex items-center justify-center px-4 mt-1 relative">
+      <div className="flex items-center justify-center px-4 mt-1 relative" style={{ minHeight: '20px' }}>
         {/* Platzhalter für linken Abschluss */}
-        <div className="flex items-center">
-          <span className="text-transparent flex-shrink-0 mr-1" style={{ fontSize: '12px' }}>◈</span>
-          <div className="w-4 flex-shrink-0" />
-        </div>
+        <div style={{ width: '32px' }} className="flex-shrink-0" />
         
         {/* Platzhalter für Rubin am Start */}
         {currentDayId === null && days.length > 0 && (
           <>
-            <div className="w-[22px] h-5" />
-            <div className="w-[55px]" />
+            <div style={{ width: `${ITEM_WIDTH}px` }} className="flex-shrink-0" />
+            <div style={{ width: `${CONNECTOR_WIDTH}px` }} className="flex-shrink-0" />
           </>
         )}
         
         {days.map((day, i) => (
           <React.Fragment key={`sym-${day.id}`}>
-            {i > 0 && <div className="w-[55px]" />}
-            <div className="w-[12px] flex flex-col items-center justify-start relative">
+            {i > 0 && <div style={{ width: `${CONNECTOR_WIDTH}px` }} className="flex-shrink-0" />}
+            <div 
+              style={{ width: `${ITEM_WIDTH}px` }} 
+              className="flex-shrink-0 flex flex-col items-center justify-start relative"
+            >
               {/* Reaktions-Picker (nur wenn ausgewählt) */}
               {showReactionPicker === day.id && (
                 <div className="absolute top-0 left-1/2 -translate-x-1/2 flex gap-1 bg-white/95 border border-amber-200 rounded-lg p-1.5 shadow-lg z-20">
@@ -330,16 +337,13 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM, selectedT
         {/* Platzhalter für Add-Button */}
         {isDM && (
           <>
-            {days.length > 0 && <div className="w-[55px]" />}
-            <div className="w-[18px]" />
+            {days.length > 0 && <div style={{ width: `${CONNECTOR_WIDTH}px` }} className="flex-shrink-0" />}
+            <div style={{ width: `${ADD_BTN_WIDTH}px` }} className="flex-shrink-0" />
           </>
         )}
         
         {/* Platzhalter für rechten Abschluss */}
-        <div className="flex items-center">
-          <div className="w-4 flex-shrink-0" />
-          <span className="text-transparent flex-shrink-0 ml-1" style={{ fontSize: '12px' }}>◈</span>
-        </div>
+        <div style={{ width: '32px' }} className="flex-shrink-0" />
       </div>
 
       {/* Navigation (nur für DM) */}
