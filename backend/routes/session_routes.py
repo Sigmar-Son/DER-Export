@@ -94,6 +94,74 @@ async def verify_session_password(session_id: str, password_data: dict, db: Asyn
         logger.error(f"Error verifying password for session {session_id}: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Fehler bei der Passwort-Verifizierung: {str(e)}")
 
+# =============================
+# Online User Management
+# =============================
+
+@router.post("/{session_id}/online")
+async def set_user_online(session_id: str, data: dict, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Mark a user as online in the session"""
+    try:
+        profile_id = data.get("profileId")
+        if not profile_id:
+            raise HTTPException(status_code=400, detail="profileId is required")
+        
+        # Add profile_id to onlineUsers set
+        result = await db.sessions.update_one(
+            {"id": session_id},
+            {"$addToSet": {"onlineUsers": profile_id}}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Session nicht gefunden")
+        
+        # Get updated session and broadcast
+        session_doc = await db.sessions.find_one({"id": session_id}, {"_id": 0})
+        if session_doc:
+            await sse_service.broadcast_to_session(session_id, {
+                "type": "online_users_updated",
+                "data": {"onlineUsers": session_doc.get("onlineUsers", [])}
+            })
+        
+        return {"success": True, "onlineUsers": session_doc.get("onlineUsers", [])}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error setting user online: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/{session_id}/offline")
+async def set_user_offline(session_id: str, data: dict, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Mark a user as offline in the session"""
+    try:
+        profile_id = data.get("profileId")
+        if not profile_id:
+            raise HTTPException(status_code=400, detail="profileId is required")
+        
+        # Remove profile_id from onlineUsers set
+        result = await db.sessions.update_one(
+            {"id": session_id},
+            {"$pull": {"onlineUsers": profile_id}}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Session nicht gefunden")
+        
+        # Get updated session and broadcast
+        session_doc = await db.sessions.find_one({"id": session_id}, {"_id": 0})
+        if session_doc:
+            await sse_service.broadcast_to_session(session_id, {
+                "type": "online_users_updated",
+                "data": {"onlineUsers": session_doc.get("onlineUsers", [])}
+            })
+        
+        return {"success": True, "onlineUsers": session_doc.get("onlineUsers", [])}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error setting user offline: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @router.delete("/{session_id}")
 async def delete_session(session_id: str, password_data: dict, db: AsyncIOMotorDatabase = Depends(get_database)):
     try:

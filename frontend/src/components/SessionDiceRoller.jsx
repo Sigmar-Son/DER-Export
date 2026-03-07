@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import DiceRoller from './DiceRoller';
 import { SessionService } from '../services/sessionService';
@@ -8,6 +8,7 @@ const SessionDiceRoller = () => {
   const [searchParams] = useSearchParams();
   const [sessionData, setSessionData] = useState(null);
   const [backendSession, setBackendSession] = useState(null);
+  const onlineStatusSetRef = useRef(false);
 
   // Load backend session for accurate party name
   useEffect(() => {
@@ -26,6 +27,42 @@ const SessionDiceRoller = () => {
       setBackendSession(null);
     }
   };
+
+  // Set user online when joining and offline when leaving
+  useEffect(() => {
+    if (sessionData?.playerId && sessionData?.sessionId && !onlineStatusSetRef.current) {
+      onlineStatusSetRef.current = true;
+      
+      // Set user online
+      SessionService.setUserOnline(sessionData.sessionId, sessionData.playerId)
+        .then(() => console.log("✅ User set online:", sessionData.playerId))
+        .catch(err => console.error("❌ Failed to set user online:", err));
+
+      // Cleanup: Set user offline when component unmounts
+      return () => {
+        SessionService.setUserOffline(sessionData.sessionId, sessionData.playerId)
+          .then(() => console.log("👋 User set offline:", sessionData.playerId))
+          .catch(err => console.error("❌ Failed to set user offline:", err));
+      };
+    }
+  }, [sessionData?.playerId, sessionData?.sessionId]);
+
+  // Also handle page unload
+  useEffect(() => {
+    if (sessionData?.playerId && sessionData?.sessionId) {
+      const handleBeforeUnload = () => {
+        // Use sendBeacon for reliable delivery on page close
+        const data = JSON.stringify({ profileId: sessionData.playerId });
+        navigator.sendBeacon(
+          `${process.env.REACT_APP_BACKEND_URL}/api/sessions/${sessionData.sessionId}/offline`,
+          new Blob([data], { type: 'application/json' })
+        );
+      };
+
+      window.addEventListener('beforeunload', handleBeforeUnload);
+      return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+    }
+  }, [sessionData?.playerId, sessionData?.sessionId]);
 
   useEffect(() => {
     // Extract user data from URL parameters

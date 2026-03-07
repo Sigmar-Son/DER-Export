@@ -1,36 +1,70 @@
 import React, { useState, useEffect } from 'react';
 import { Crown, Users } from 'lucide-react';
+import { DiceService } from '../services/diceService';
 
 const ActiveUsers = ({ sessionData, backendSession, onSelectPlayer }) => {
   const [activeUsers, setActiveUsers] = useState([]);
+  const [onlineUserIds, setOnlineUserIds] = useState([]);
 
+  // Initial load from backendSession
+  useEffect(() => {
+    if (backendSession) {
+      setOnlineUserIds(backendSession.onlineUsers || []);
+    }
+  }, [backendSession]);
+
+  // Build active users list based on online status
   useEffect(() => {
     if (backendSession && sessionData) {
       const users = [];
-      const dmProfile = backendSession.profiles?.find(p => p.role === 'dm');
-      if (dmProfile) {
-        users.push({
-          id: dmProfile.id,
-          role: 'dm',
-          displayName: 'Dungeonmaster',
-          subName: dmProfile.ingameName,
-          isActive: sessionData.role === 'dm'
-        });
-      }
-      const playerProfiles = backendSession.profiles?.filter(p => p.role === 'player') || [];
-      playerProfiles.forEach(profile => {
-        users.push({
-          id: profile.id,
-          role: 'player',
-          displayName: profile.ingameName,
-          culture: profile.culture,
-          realName: profile.realName,
-          isActive: sessionData.role === 'player' && sessionData.playerName === profile.ingameName
-        });
+      const profiles = backendSession.profiles || [];
+      
+      // Only show profiles that are online
+      profiles.forEach(profile => {
+        if (!onlineUserIds.includes(profile.id)) return;
+        
+        if (profile.role === 'dm') {
+          users.push({
+            id: profile.id,
+            role: 'dm',
+            displayName: 'Dungeonmaster',
+            subName: profile.ingameName,
+            isActive: sessionData.role === 'dm'
+          });
+        } else {
+          users.push({
+            id: profile.id,
+            role: 'player',
+            displayName: profile.ingameName,
+            culture: profile.culture,
+            realName: profile.realName,
+            isActive: sessionData.role === 'player' && sessionData.playerName === profile.ingameName
+          });
+        }
       });
+      
       setActiveUsers(users);
     }
-  }, [backendSession, sessionData]);
+  }, [backendSession, sessionData, onlineUserIds]);
+
+  // Listen for SSE updates for online users
+  useEffect(() => {
+    if (!sessionData?.sessionId) return;
+
+    const eventSource = DiceService.connectToSSE(
+      sessionData.sessionId,
+      (event) => {
+        if (event.type === 'online_users_updated' && event.data?.onlineUsers) {
+          setOnlineUserIds(event.data.onlineUsers);
+        }
+      },
+      () => {}
+    );
+
+    return () => {
+      if (eventSource) eventSource.close();
+    };
+  }, [sessionData?.sessionId]);
 
   if (!activeUsers.length) return null;
 

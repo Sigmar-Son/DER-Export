@@ -121,6 +121,27 @@ export class SessionService {
     }
   }
 
+  // Online Status Management
+  static async setUserOnline(sessionId, profileId) {
+    try {
+      const response = await http.post(`/sessions/${sessionId}/online`, { profileId });
+      return response.data;
+    } catch (error) {
+      console.error('Fehler beim Setzen des Online-Status:', error);
+      throw error;
+    }
+  }
+
+  static async setUserOffline(sessionId, profileId) {
+    try {
+      const response = await http.post(`/sessions/${sessionId}/offline`, { profileId });
+      return response.data;
+    } catch (error) {
+      console.error('Fehler beim Setzen des Offline-Status:', error);
+      throw error;
+    }
+  }
+
   // Utility Functions
   static generateSessionId(partyName) {
     const cleanName = partyName.toLowerCase().replace(/[^a-z0-9]/g, '-');
