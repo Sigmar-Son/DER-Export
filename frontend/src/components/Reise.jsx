@@ -8,21 +8,32 @@ const API = process.env.REACT_APP_BACKEND_URL;
 /* ─────────────────────────────────────────────
    Perlenkette – Elvish pearl necklace mit Rubin-Edelstein
 ───────────────────────────────────────────── */
-const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
+const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM, selectedTagebuchDayId, onSelectTagebuchDay }) => {
   
-  // Finde Index des aktuellen Tags
-  const currentIndex = days.findIndex(d => d.id === currentDayId);
+  // Finde Index des aktuellen Tags (Cursor)
+  const currentIndex = currentDayId ? days.findIndex(d => d.id === currentDayId) : -1;
   
   const handlePrev = () => {
     if (currentIndex > 0) {
       onSelectDay(days[currentIndex - 1].id);
+    } else if (currentIndex === 0) {
+      // Cursor auf 0 setzen (vor Tag 1)
+      onSelectDay(null);
     }
   };
   
   const handleNext = () => {
-    if (currentIndex < days.length - 1) {
+    if (currentIndex === -1 && days.length > 0) {
+      // Von Position 0 zu Tag 1
+      onSelectDay(days[0].id);
+    } else if (currentIndex < days.length - 1) {
       onSelectDay(days[currentIndex + 1].id);
     }
+  };
+
+  // Perle anklicken für Tagebuch (für alle User)
+  const handlePearlClick = (dayId) => {
+    onSelectTagebuchDay(dayId);
   };
 
   // Goldene Perle Style
@@ -143,18 +154,37 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
           <div className="h-px w-4 bg-gradient-to-r from-transparent to-amber-500/60 flex-shrink-0" />
         </div>
 
+        {/* Rubin am Start (wenn currentDayId null ist) */}
+        {currentDayId === null && days.length > 0 && (
+          <>
+            <RubyGem />
+            <Connector />
+          </>
+        )}
+
         {days.map((day, i) => (
           <React.Fragment key={day.id}>
             {i > 0 && <Connector />}
             {currentDayId === day.id ? (
-              /* Rubin-Edelstein für aktiven Tag */
-              <RubyGem />
+              /* Rubin-Edelstein für aktiven Tag (Cursor) */
+              <button
+                onClick={() => handlePearlClick(day.id)}
+                className={`focus:outline-none transition-transform hover:scale-110 ${
+                  selectedTagebuchDayId === day.id ? 'ring-2 ring-amber-400 ring-offset-2 rounded-full' : ''
+                }`}
+                title={`Tag ${day.number} - Klicken für Tagebuch`}
+              >
+                <RubyGem />
+              </button>
             ) : (
-              /* Goldene Perle für andere Tage */
-              <div 
-                className="flex-shrink-0 rounded-full"
+              /* Goldene Perle für andere Tage - klickbar für Tagebuch */
+              <button 
+                onClick={() => handlePearlClick(day.id)}
+                className={`flex-shrink-0 rounded-full transition-all hover:scale-125 focus:outline-none ${
+                  selectedTagebuchDayId === day.id ? 'ring-2 ring-amber-400 ring-offset-1' : ''
+                }`}
                 style={pearlStyle}
-                title={`Tag ${day.number}`}
+                title={`Tag ${day.number} - Klicken für Tagebuch`}
                 data-testid={`pearl-day-${day.id}`}
               />
             )}
@@ -191,9 +221,9 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
         <div className="flex items-center gap-4 mt-4">
           <button
             onClick={handlePrev}
-            disabled={currentIndex <= 0}
+            disabled={currentIndex <= -1}
             className={`p-1 rounded transition-all ${
-              currentIndex > 0 
+              currentIndex > -1 
                 ? 'text-amber-600 hover:text-amber-800 hover:bg-amber-100' 
                 : 'text-amber-300 cursor-not-allowed'
             }`}
@@ -204,7 +234,7 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
           </button>
           
           <span className="text-sm font-medium text-amber-700 min-w-[60px] text-center">
-            Tag {days[currentIndex]?.number || 1}
+            {currentIndex === -1 ? 'Start' : `Tag ${days[currentIndex]?.number || 1}`}
           </span>
           
           <button
@@ -1022,6 +1052,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
   const [exhaustion, setExhaustion]   = useState(eventData?.exhaustion || {});
   const [ereignisse, setEreignisse]   = useState(eventData?.ereignisse || []);
   const [tagebuch, setTagebuch]       = useState(eventData?.tagebuch || {});
+  const [selectedTagebuchDayId, setSelectedTagebuchDayId] = useState(null); // Separate State für Tagebuch
   const [editingName, setEditingName] = useState(false);
   const [showCloseModal, setShowCloseModal] = useState(false);
   const [closingName, setClosingName] = useState('');
@@ -1129,9 +1160,13 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
     saveField({ ereignisse: updated });
   };
 
-  // Aktuellen Tag ermitteln
+  // Aktuellen Tag ermitteln (für Cursor/Ereignisse)
   const currentDayIndex = days.findIndex(d => d.id === currentDayId);
-  const currentDayNumber = currentDayIndex >= 0 ? days[currentDayIndex].number : 1;
+  const currentDayNumber = currentDayIndex >= 0 ? days[currentDayIndex].number : 0;
+
+  // Tagebuch-Tag ermitteln (unabhängig vom Cursor)
+  const tagebuchDayIndex = days.findIndex(d => d.id === selectedTagebuchDayId);
+  const tagebuchDayNumber = tagebuchDayIndex >= 0 ? days[tagebuchDayIndex].number : null;
 
   const handleStart = async () => {
     if (!isDM || status !== 'vorbereitung') return;
@@ -1231,6 +1266,8 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
               onSelectDay={handleSelectDay}
               onAddDay={handleAddDay}
               isDM={isDM}
+              selectedTagebuchDayId={selectedTagebuchDayId}
+              onSelectTagebuchDay={setSelectedTagebuchDayId}
             />
           </div>
         )}
@@ -1329,8 +1366,8 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
                 <div className="border border-amber-200 rounded-lg bg-amber-50/30 p-4 max-w-md mx-auto">
                   <Reisetagebuch
                     tagebuch={tagebuch}
-                    currentDayId={currentDayId}
-                    currentDayNumber={currentDayNumber}
+                    currentDayId={selectedTagebuchDayId}
+                    currentDayNumber={tagebuchDayNumber}
                     onSave={handleSaveTagebuch}
                     currentUserName={currentPlayerName}
                   />
