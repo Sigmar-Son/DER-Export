@@ -519,9 +519,11 @@ const Arena = ({ sessionData, onTabSave }) => {
       setArenaEnemies((prev) => [...prev, created]);
       
       toast({ title: 'Zur Arena hinzugefügt', description: `${enemy.name} wurde zur Arena hinzugefügt` });
+      return created;
     } catch (e) {
       console.error('Fehler beim Hinzufügen zur Arena:', e);
       toast({ title: 'Fehler', description: e.message || 'Gegner konnte nicht hinzugefügt werden', variant: 'destructive' });
+      return null;
     }
   };
 
@@ -576,7 +578,37 @@ const Arena = ({ sessionData, onTabSave }) => {
 
   // Combat Table Functions
   const addGegnerFromModal = async (enemy) => {
-    await addToArena(enemy);
+    const isNPC = (enemy.creatureType || 'enemy') === 'npc';
+    const created = await addToArena(enemy);
+    
+    if (isNPC && created) {
+      // Auto-place NPC in bereitschaft of the first available row
+      const npcLabel = `[NPC] ${created.displayName || created.name}`;
+      const PLACEHOLDER_ID = '__npc_placeholder__';
+      const targetRowId = arenaHostiles.length > 0 ? arenaHostiles[0].id : PLACEHOLDER_ID;
+      const rowPositions = combatPositions[targetRowId] || { fernkampf: [], defensiv: [], bereitschaft: [], offensiv: [] };
+      const newPositions = {
+        ...combatPositions,
+        [targetRowId]: {
+          ...rowPositions,
+          bereitschaft: [...(rowPositions.bereitschaft || []), npcLabel]
+        }
+      };
+      setCombatPositions(newPositions);
+      await saveCombatPositions(newPositions);
+    } else if (!isNPC && created) {
+      // When adding the first real enemy, migrate positions from placeholder row
+      const PLACEHOLDER_ID = '__npc_placeholder__';
+      const placeholderPositions = combatPositions[PLACEHOLDER_ID];
+      if (placeholderPositions) {
+        const newPositions = { ...combatPositions };
+        delete newPositions[PLACEHOLDER_ID];
+        newPositions[created.id] = placeholderPositions;
+        setCombatPositions(newPositions);
+        await saveCombatPositions(newPositions);
+      }
+    }
+    
     setShowGegnerModal(false);
   };
 
@@ -812,170 +844,83 @@ const Arena = ({ sessionData, onTabSave }) => {
                   <div>Gegner</div>
                 </div>
                 
-                {/* Friendly NPCs - Drag & Drop wie Spieler */}
-                {arenaFriendlyNPCs.length > 0 && (
-                  <div className="mb-3 flex flex-wrap items-center gap-2 p-2 bg-emerald-50/50 rounded border border-emerald-200">
-                    <span className="text-xs text-emerald-700 font-semibold">NPCs:</span>
-                    {arenaFriendlyNPCs.map(npc => {
-                      const npcLabel = `[NPC] ${npc.displayName || npc.name}`;
-                      // Check if already placed somewhere
-                      const isPlaced = Object.values(combatPositions).some(p =>
-                        ['fernkampf','defensiv','bereitschaft','offensiv'].some(pos => (p[pos] || []).includes(npcLabel))
-                      );
-                      return (
-                        <div
-                          key={npc.id}
-                          draggable={sessionData?.role === 'dm'}
-                          onDragStart={(e) => {
-                            e.dataTransfer.setData('npcLabel', npcLabel);
-                            e.dataTransfer.effectAllowed = 'move';
-                          }}
-                          className={`px-2 py-1 text-xs rounded border font-semibold bg-emerald-100 border-emerald-400 text-emerald-900 ${
-                            sessionData?.role === 'dm' ? 'cursor-grab active:cursor-grabbing' : ''
-                          } ${isPlaced ? 'opacity-50' : ''}`}
-                          title={sessionData?.role === 'dm' ? 'Per Drag & Drop in eine Zelle ziehen' : npc.name}
-                          data-testid={`npc-drag-${npc.id}`}
+                {/* Table Rows - feindliche Kreaturen + Platzhalter für NPCs */}
+                {(() => {
+                  const PLACEHOLDER_ID = '__npc_placeholder__';
+                  const rows = arenaHostiles.length > 0 ? arenaHostiles : (arenaFriendlyNPCs.length > 0 ? [{ id: PLACEHOLDER_ID, name: '', displayName: '', _placeholder: true }] : []);
+                  
+                  return rows.map((enemy) => (
+                    <div key={enemy.id} className="grid grid-cols-5 gap-2 mb-2 border-b border-amber-200 pb-2">
+                      {['fernkampf', 'defensiv', 'bereitschaft', 'offensiv'].map(position => (
+                        <div 
+                          key={position}
+                          onClick={() => sessionData?.role !== 'dm' && !enemy._placeholder && addHeroToPosition(enemy.id, position)}
+                          onDragOver={(e) => { if (sessionData?.role === 'dm') { e.preventDefault(); e.currentTarget.classList.add('bg-emerald-100'); } }}
+                          onDragLeave={(e) => { e.currentTarget.classList.remove('bg-emerald-100'); }}
+                          onDrop={(e) => { e.preventDefault(); e.currentTarget.classList.remove('bg-emerald-100'); const label = e.dataTransfer.getData('npcLabel'); if (label) placeNPCAtPosition(enemy.id, position, label); }}
+                          className={`rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start border bg-amber-50 border-amber-200 transition-colors ${
+                            sessionData?.role !== 'dm' && !enemy._placeholder ? 'cursor-pointer hover:bg-amber-100 hover:border-amber-400' : ''
+                          }`}
+                          title={sessionData?.role === 'dm' ? 'NPC hierher ziehen' : 'Klicken um Position einzunehmen'}
+                          data-testid={`cell-${enemy.id}-${position}`}
                         >
-                          {npc.displayName || npc.name}
-                          {isPlaced && ' (platziert)'}
+                          {(combatPositions[enemy.id]?.[position] || []).map((hero, idx) => {
+                            const isNPC = hero.startsWith('[NPC]');
+                            const isOwnHero = hero === (sessionData?.playerName || sessionData?.ingameName);
+                            const canRemove = sessionData?.role === 'dm' || isOwnHero;
+                            return (
+                              <div 
+                                key={idx}
+                                draggable={isNPC && sessionData?.role === 'dm'}
+                                onDragStart={(e) => {
+                                  if (isNPC) {
+                                    e.dataTransfer.setData('npcLabel', hero);
+                                    e.dataTransfer.effectAllowed = 'move';
+                                  }
+                                }}
+                                className={`bg-emerald-100 border border-emerald-400 text-emerald-900 rounded px-2 py-1 text-xs font-semibold flex items-center gap-1 ${
+                                  sessionData?.role === 'dm' ? 'cursor-pointer hover:bg-emerald-200' : ''
+                                } ${isNPC && sessionData?.role === 'dm' ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                                onClick={() => { if (sessionData?.role === 'dm') { setSelectedPlayer(hero); setSelectedEnemy(null); } }}
+                              >
+                                {hero}
+                                {canRemove && (
+                                  <button onClick={(e) => { e.stopPropagation(); sessionData?.role === 'dm' ? removeHeroFromPosition(enemy.id, position, hero) : removeOwnHero(); }} className="text-red-600 hover:text-red-800 ml-1">×</button>
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* Table Rows - nur feindliche Kreaturen */}
-                {arenaHostiles.map((enemy) => (
-                  <div key={enemy.id} className="grid grid-cols-5 gap-2 mb-2 border-b border-amber-200 pb-2">
-                    {/* Fernkampf */}
-                    <div 
-                      onClick={() => sessionData?.role !== 'dm' && addHeroToPosition(enemy.id, 'fernkampf')}
-                      onDragOver={(e) => { if (sessionData?.role === 'dm') { e.preventDefault(); e.currentTarget.classList.add('bg-emerald-100'); } }}
-                      onDragLeave={(e) => { e.currentTarget.classList.remove('bg-emerald-100'); }}
-                      onDrop={(e) => { e.preventDefault(); e.currentTarget.classList.remove('bg-emerald-100'); const label = e.dataTransfer.getData('npcLabel'); if (label) placeNPCAtPosition(enemy.id, 'fernkampf', label); }}
-                      className={`rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start border bg-amber-50 border-amber-200 transition-colors ${
-                        sessionData?.role !== 'dm' ? 'cursor-pointer hover:bg-amber-100 hover:border-amber-400' : ''
-                      }`}
-                      title={sessionData?.role !== 'dm' ? 'Klicken um Position einzunehmen' : 'NPC hierher ziehen'}
-                    >
-                      {(combatPositions[enemy.id]?.fernkampf || []).map((hero, idx) => {
-                        const isOwnHero = hero === (sessionData?.playerName || sessionData?.ingameName);
-                        const canRemove = sessionData?.role === 'dm' || isOwnHero;
-                        return (
-                          <div key={idx} className={`bg-emerald-100 border border-emerald-400 text-emerald-900 rounded px-2 py-1 text-xs font-semibold flex items-center gap-1 ${sessionData?.role === 'dm' ? 'cursor-pointer hover:bg-emerald-200' : ''}`}
-                            onClick={() => { if (sessionData?.role === 'dm') { setSelectedPlayer(hero); setSelectedEnemy(null); } }}
+                      ))}
+                      
+                      {/* Gegner-Spalte */}
+                      {enemy._placeholder ? (
+                        <div className="bg-amber-50 border border-amber-200 border-dashed rounded p-2 min-h-[60px] flex items-center justify-center text-amber-400 text-xs italic">
+                          Kein Gegner
+                        </div>
+                      ) : (
+                        <div className="bg-amber-100 border border-amber-300 rounded p-2 min-h-[60px] flex items-center justify-between">
+                          <span 
+                            className={`font-bold text-amber-900 ${sessionData?.role === 'dm' ? 'cursor-pointer hover:text-amber-600 transition-colors' : ''}`}
+                            onClick={() => sessionData?.role === 'dm' && setSelectedEnemy(enemy)}
+                            title={sessionData?.role === 'dm' ? 'Klick um Gegner-Details zu sehen' : ''}
                           >
-                            {hero}
-                            {canRemove && (
-                              <button onClick={(e) => { e.stopPropagation(); sessionData?.role === 'dm' ? removeHeroFromPosition(enemy.id, 'fernkampf', hero) : removeOwnHero(); }} className="text-red-600 hover:text-red-800 ml-1">×</button>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                    
-                    {/* Defensiv */}
-                    <div 
-                      onClick={() => sessionData?.role !== 'dm' && addHeroToPosition(enemy.id, 'defensiv')}
-                      onDragOver={(e) => { if (sessionData?.role === 'dm') { e.preventDefault(); e.currentTarget.classList.add('bg-emerald-100'); } }}
-                      onDragLeave={(e) => { e.currentTarget.classList.remove('bg-emerald-100'); }}
-                      onDrop={(e) => { e.preventDefault(); e.currentTarget.classList.remove('bg-emerald-100'); const label = e.dataTransfer.getData('npcLabel'); if (label) placeNPCAtPosition(enemy.id, 'defensiv', label); }}
-                      className={`rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start border bg-amber-50 border-amber-200 transition-colors ${
-                        sessionData?.role !== 'dm' ? 'cursor-pointer hover:bg-amber-100 hover:border-amber-400' : ''
-                      }`}
-                      title={sessionData?.role !== 'dm' ? 'Klicken um Position einzunehmen' : 'NPC hierher ziehen'}
-                    >
-                      {(combatPositions[enemy.id]?.defensiv || []).map((hero, idx) => {
-                        const isOwnHero = hero === (sessionData?.playerName || sessionData?.ingameName);
-                        const canRemove = sessionData?.role === 'dm' || isOwnHero;
-                        return (
-                          <div key={idx} className={`bg-emerald-100 border border-emerald-400 text-emerald-900 rounded px-2 py-1 text-xs font-semibold flex items-center gap-1 ${sessionData?.role === 'dm' ? 'cursor-pointer hover:bg-emerald-200' : ''}`}
-                            onClick={() => { if (sessionData?.role === 'dm') { setSelectedPlayer(hero); setSelectedEnemy(null); } }}
-                          >
-                            {hero}
-                            {canRemove && (
-                              <button onClick={(e) => { e.stopPropagation(); sessionData?.role === 'dm' ? removeHeroFromPosition(enemy.id, 'defensiv', hero) : removeOwnHero(); }} className="text-red-600 hover:text-red-800 ml-1">×</button>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                    
-                    {/* Bereitschaft */}
-                    <div 
-                      onClick={() => sessionData?.role !== 'dm' && addHeroToPosition(enemy.id, 'bereitschaft')}
-                      onDragOver={(e) => { if (sessionData?.role === 'dm') { e.preventDefault(); e.currentTarget.classList.add('bg-emerald-100'); } }}
-                      onDragLeave={(e) => { e.currentTarget.classList.remove('bg-emerald-100'); }}
-                      onDrop={(e) => { e.preventDefault(); e.currentTarget.classList.remove('bg-emerald-100'); const label = e.dataTransfer.getData('npcLabel'); if (label) placeNPCAtPosition(enemy.id, 'bereitschaft', label); }}
-                      className={`rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start border bg-amber-50 border-amber-200 transition-colors ${
-                        sessionData?.role !== 'dm' ? 'cursor-pointer hover:bg-amber-100 hover:border-amber-400' : ''
-                      }`}
-                      title={sessionData?.role !== 'dm' ? 'Klicken um Position einzunehmen' : 'NPC hierher ziehen'}
-                    >
-                      {(combatPositions[enemy.id]?.bereitschaft || []).map((hero, idx) => {
-                        const isOwnHero = hero === (sessionData?.playerName || sessionData?.ingameName);
-                        const canRemove = sessionData?.role === 'dm' || isOwnHero;
-                        return (
-                          <div key={idx} className={`bg-emerald-100 border border-emerald-400 text-emerald-900 rounded px-2 py-1 text-xs font-semibold flex items-center gap-1 ${sessionData?.role === 'dm' ? 'cursor-pointer hover:bg-emerald-200' : ''}`}
-                            onClick={() => { if (sessionData?.role === 'dm') { setSelectedPlayer(hero); setSelectedEnemy(null); } }}
-                          >
-                            {hero}
-                            {canRemove && (
-                              <button onClick={(e) => { e.stopPropagation(); sessionData?.role === 'dm' ? removeHeroFromPosition(enemy.id, 'bereitschaft', hero) : removeOwnHero(); }} className="text-red-600 hover:text-red-800 ml-1">×</button>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                    
-                    {/* Offensiv */}
-                    <div 
-                      onClick={() => sessionData?.role !== 'dm' && addHeroToPosition(enemy.id, 'offensiv')}
-                      onDragOver={(e) => { if (sessionData?.role === 'dm') { e.preventDefault(); e.currentTarget.classList.add('bg-emerald-100'); } }}
-                      onDragLeave={(e) => { e.currentTarget.classList.remove('bg-emerald-100'); }}
-                      onDrop={(e) => { e.preventDefault(); e.currentTarget.classList.remove('bg-emerald-100'); const label = e.dataTransfer.getData('npcLabel'); if (label) placeNPCAtPosition(enemy.id, 'offensiv', label); }}
-                      className={`rounded p-2 min-h-[60px] flex flex-wrap gap-1 items-start border bg-amber-50 border-amber-200 transition-colors ${
-                        sessionData?.role !== 'dm' ? 'cursor-pointer hover:bg-amber-100 hover:border-amber-400' : ''
-                      }`}
-                      title={sessionData?.role !== 'dm' ? 'Klicken um Position einzunehmen' : 'NPC hierher ziehen'}
-                    >
-                      {(combatPositions[enemy.id]?.offensiv || []).map((hero, idx) => {
-                        const isOwnHero = hero === (sessionData?.playerName || sessionData?.ingameName);
-                        const canRemove = sessionData?.role === 'dm' || isOwnHero;
-                        return (
-                          <div key={idx} className={`bg-emerald-100 border border-emerald-400 text-emerald-900 rounded px-2 py-1 text-xs font-semibold flex items-center gap-1 ${sessionData?.role === 'dm' ? 'cursor-pointer hover:bg-emerald-200' : ''}`}
-                            onClick={() => { if (sessionData?.role === 'dm') { setSelectedPlayer(hero); setSelectedEnemy(null); } }}
-                          >
-                            {hero}
-                            {canRemove && (
-                              <button onClick={(e) => { e.stopPropagation(); sessionData?.role === 'dm' ? removeHeroFromPosition(enemy.id, 'offensiv', hero) : removeOwnHero(); }} className="text-red-600 hover:text-red-800 ml-1">×</button>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                    
-                    {/* Gegner */}
-                    <div className="bg-amber-100 border border-amber-300 rounded p-2 min-h-[60px] flex items-center justify-between">
-                      <span 
-                        className={`font-bold text-amber-900 ${sessionData?.role === 'dm' ? 'cursor-pointer hover:text-amber-600 transition-colors' : ''}`}
-                        onClick={() => sessionData?.role === 'dm' && setSelectedEnemy(enemy)}
-                        title={sessionData?.role === 'dm' ? 'Klick um Gegner-Details zu sehen' : ''}
-                      >
-                        {enemy.displayName || enemy.name}
-                      </span>
-                      {sessionData?.role === 'dm' && (
-                        <button 
-                          onClick={() => removeFromArena(enemy.id)}
-                          className="text-red-600 hover:text-red-800 font-bold text-lg"
-                          title="Gegner entfernen"
-                        >
-                          ×
-                        </button>
+                            {enemy.displayName || enemy.name}
+                          </span>
+                          {sessionData?.role === 'dm' && (
+                            <button 
+                              onClick={() => removeFromArena(enemy.id)}
+                              className="text-red-600 hover:text-red-800 font-bold text-lg"
+                              title="Gegner entfernen"
+                            >
+                              ×
+                            </button>
+                          )}
+                        </div>
                       )}
                     </div>
-                  </div>
-                ))}
+                  ));
+                })()}
                 
                 {/* Plus-Zeile für DM */}
                 {sessionData?.role === 'dm' && (
