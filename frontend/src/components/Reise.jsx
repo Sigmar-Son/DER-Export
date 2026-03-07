@@ -5,50 +5,44 @@ import { toast } from '../hooks/use-toast';
 const API = process.env.REACT_APP_BACKEND_URL;
 
 /* ─────────────────────────────────────────────
-   Kompass-Indikator (draggable)
+   Nadel-Indikator (dezent, umschließt die Perle vertikal)
 ───────────────────────────────────────────── */
-const CompassIndicator = ({ dayNumber, isDragging }) => (
-  <div className="flex flex-col items-center pointer-events-none select-none">
-    {/* Kompass-Kreis */}
-    <div className="relative" style={{
-      width: '36px', height: '36px', borderRadius: '50%',
-      background: 'radial-gradient(ellipse at 32% 28%, #fffef0 0%, #fef3c7 28%, #fbbf24 54%, #d97706 80%, #92400e 100%)',
-      border: `2px solid ${isDragging ? '#92400e' : '#b45309'}`,
-      boxShadow: isDragging
-        ? '0 0 16px 5px rgba(180,83,9,0.55), inset 0 0 6px rgba(255,255,255,0.6), inset -1px -2px 3px rgba(0,0,0,0.18)'
-        : '0 0 10px 3px rgba(180,83,9,0.35), inset 0 0 6px rgba(255,255,255,0.55), inset -1px -2px 3px rgba(0,0,0,0.12)',
-      cursor: isDragging ? 'grabbing' : 'grab',
-    }}>
-      {/* Himmelsrichtungs-Striche: N S W O */}
-      {[['top','2px','50%','translateX(-50%)','1.5px','5px'],
-        ['bottom','2px','50%','translateX(-50%)','1.5px','5px'],
-        ['left','50%','2px','translateY(-50%)','5px','1.5px'],
-        ['right','50%','2px','translateY(-50%)','5px','1.5px'],
-      ].map(([side, v, h, tf, w, hh], i) => (
-        <div key={i} style={{
-          position:'absolute',
-          [side === 'right' ? 'right' : side === 'left' ? 'left' : side]: side === 'top' || side === 'bottom' ? v : undefined,
-          top: side === 'left' || side === 'right' ? v : side === 'top' ? h : undefined,
-          bottom: side === 'bottom' ? h : undefined,
-          left: side === 'left' ? h : side === 'top' || side === 'bottom' ? h : undefined,
-          right: side === 'right' ? h : undefined,
-          transform: tf, width: w, height: hh,
-          background: '#92400e', borderRadius: '1px',
-        }} />
-      ))}
-      {/* Tageszahl */}
-      <div style={{ position:'absolute', inset:0, display:'flex', alignItems:'center', justifyContent:'center' }}>
-        <span style={{ fontSize:'12px', fontWeight:'700', color:'#78350f', fontFamily:'Georgia,serif', lineHeight:1 }}>
-          {dayNumber}
-        </span>
-      </div>
+const NeedleIndicator = ({ isDragging }) => {
+  const color = isDragging ? '#92400e' : '#b45309';
+  const glowColor = isDragging ? 'rgba(146,64,14,0.5)' : 'rgba(180,83,9,0.3)';
+  
+  return (
+    <div 
+      className="absolute pointer-events-none"
+      style={{ 
+        left: '50%',
+        top: '50%',
+        transform: 'translate(-50%, -50%)',
+      }}
+    >
+      {/* Vertikale Nadel mit Spitzen oben und unten */}
+      <svg width="8" height="52" viewBox="0 0 8 52" style={{ overflow: 'visible' }}>
+        {/* Obere Spitze */}
+        <path 
+          d="M4 0 L6 8 L4 6 L2 8 Z" 
+          fill={color}
+          style={{ filter: `drop-shadow(0 0 2px ${glowColor})` }}
+        />
+        {/* Oberer Strich */}
+        <line x1="4" y1="6" x2="4" y2="18" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
+        {/* Lücke für Perle (18-34) */}
+        {/* Unterer Strich */}
+        <line x1="4" y1="34" x2="4" y2="46" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
+        {/* Untere Spitze */}
+        <path 
+          d="M4 52 L6 44 L4 46 L2 44 Z" 
+          fill={color}
+          style={{ filter: `drop-shadow(0 0 2px ${glowColor})` }}
+        />
+      </svg>
     </div>
-    {/* Pfeil nach unten */}
-    <div style={{ width:0, height:0, borderLeft:'5px solid transparent', borderRight:'5px solid transparent', borderTop:'7px solid #b45309' }} />
-    {/* Verbindungslinie nach unten */}
-    <div style={{ width:'1.5px', height:'8px', background:'linear-gradient(to bottom, rgba(180,83,9,0.6), rgba(180,83,9,0.0))' }} />
-  </div>
-);
+  );
+};
 
 /* ─────────────────────────────────────────────
    Perlenkette – Elvish pearl necklace (mit Drag-Kompass)
@@ -137,7 +131,7 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
   return (
     <div 
       ref={containerRef}
-      className="flex items-end justify-center pt-16 pb-3 select-none overflow-x-auto px-4"
+      className="flex items-center justify-center py-8 select-none overflow-x-auto px-4"
       style={{ cursor: isDragging ? 'grabbing' : 'default' }}
     >
       {/* Linker Abschluss */}
@@ -149,22 +143,21 @@ const PearlChain = ({ days, currentDayId, onSelectDay, onAddDay, isDM }) => {
       {days.map((day, i) => (
         <React.Fragment key={day.id}>
           {i > 0 && <Connector />}
-          {/* Perle + Kompass-Container */}
-          <div className="relative flex flex-col items-center flex-shrink-0">
-            {/* Kompass – über der Perle, draggable */}
+          {/* Perle + Nadel-Container */}
+          <div 
+            className="relative flex flex-col items-center flex-shrink-0"
+            onMouseDown={showCompassFor === day.id && isDM ? handleMouseDown : undefined}
+            style={{ cursor: showCompassFor === day.id && isDM ? (isDragging ? 'grabbing' : 'grab') : 'default' }}
+          >
+            {/* Nadel – umschließt die Perle */}
             <div
               className={`absolute transition-opacity ${isDragging ? 'duration-75' : 'duration-200'}`}
               style={{
-                bottom: '100%', marginBottom: '6px',
                 opacity: showCompassFor === day.id ? 1 : 0,
+                pointerEvents: 'none',
               }}
             >
-              <div
-                onMouseDown={showCompassFor === day.id ? handleMouseDown : undefined}
-                style={{ cursor: isDM ? (isDragging ? 'grabbing' : 'grab') : 'default' }}
-              >
-                <CompassIndicator dayNumber={day.number} isDragging={isDragging && showCompassFor === day.id} />
-              </div>
+              <NeedleIndicator isDragging={isDragging && showCompassFor === day.id} />
             </div>
 
             {/* Perle */}
