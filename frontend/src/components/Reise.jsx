@@ -526,6 +526,8 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
 
   // W12 State
   const [lastRollW12, setLastRollW12] = useState(null);
+  const [secondRollW12, setSecondRollW12] = useState(null); // Zweiter Wurf für bevorzugt/benachteiligt
+  const [lastRollType, setLastRollType] = useState('normal'); // Speichert den Wurf-Typ
   const [isRollingW12, setIsRollingW12] = useState(false);
   const [selectedGelaende, setSelectedGelaende] = useState('wildesland');
 
@@ -574,9 +576,11 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
   const rollW12 = () => {
     if (!isDM) return;
     setIsRollingW12(true);
+    setSecondRollW12(null); // Reset zweiter Wurf
     
     const gelaende = GELAENDE_OPTIONEN.find(g => g.id === selectedGelaende);
     const rollType = gelaende?.type || 'normal';
+    setLastRollType(rollType);
     
     let count = 0;
     const interval = setInterval(() => {
@@ -586,28 +590,34 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
         clearInterval(interval);
         
         let finalResult;
+        let otherRoll = null;
+        
         if (rollType === 'bevorzugt') {
           // Bevorzugt: 2 Würfe, nimm den höheren
           const roll1 = Math.floor(Math.random() * 12);
           const roll2 = Math.floor(Math.random() * 12);
           finalResult = Math.max(roll1, roll2);
+          otherRoll = Math.min(roll1, roll2);
         } else if (rollType === 'benachteiligt') {
           // Benachteiligt: 2 Würfe, nimm den niedrigeren
           const roll1 = Math.floor(Math.random() * 12);
           const roll2 = Math.floor(Math.random() * 12);
           finalResult = Math.min(roll1, roll2);
+          otherRoll = Math.max(roll1, roll2);
         } else {
           // Normal: 1 Wurf
           finalResult = Math.floor(Math.random() * 12);
         }
         
         setLastRollW12(finalResult);
+        setSecondRollW12(otherRoll);
         setIsRollingW12(false);
         
         onAddEreignis({
           id: Date.now().toString(),
           type: 'w12',
           result: finalResult,
+          secondRoll: otherRoll,
           gelaende: selectedGelaende,
           rollType: rollType,
           createdAt: new Date().toISOString()
@@ -738,14 +748,33 @@ const Ereignisse = ({ ereignisse, onAddEreignis, isDM }) => {
         {/* Wurf-Ergebnis */}
         <div className="mb-3">
           <h4 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-2">Wurf</h4>
-          <div 
-            className={`
-              w-10 h-10 flex items-center justify-center text-lg font-bold rounded border
-              border-amber-300 bg-white/80 text-amber-800
-              ${isRollingW12 ? 'animate-bounce' : ''}
-            `}
-          >
-            {lastRollW12 !== null ? lastRollW12 : '–'}
+          <div className="flex items-center gap-2">
+            {/* Hauptwurf (gewerteter Wurf) */}
+            <div 
+              className={`
+                w-10 h-10 flex items-center justify-center text-lg font-bold rounded border
+                border-amber-300 bg-white/80 text-amber-800
+                ${isRollingW12 ? 'animate-bounce' : ''}
+              `}
+            >
+              {lastRollW12 !== null ? lastRollW12 : '–'}
+            </div>
+            
+            {/* Zweiter Wurf (nicht gewertet) - nur bei bevorzugt/benachteiligt */}
+            {secondRollW12 !== null && lastRollType !== 'normal' && (
+              <div className="flex items-center gap-1">
+                <span className="text-amber-400 text-xs">
+                  {lastRollType === 'bevorzugt' ? '>' : '<'}
+                </span>
+                <div 
+                  className="w-8 h-8 flex items-center justify-center text-sm rounded border
+                    border-amber-200 bg-amber-50/50 text-amber-400 line-through"
+                  title="Nicht gewerteter Wurf"
+                >
+                  {secondRollW12}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
