@@ -96,6 +96,13 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 - P1: Character profiles may not load for players joining a session (S2PlayerProfiles.jsx) - UNVERIFIED
 - Minor: "Maximum update depth exceeded" React warning (pre-existing, non-functional)
 
+## Recent Bug Fixes (Apr 2026)
+### Arena Unique ID Bug (P0 - FIXED)
+- **Original Bug**: Wenn derselbe Gegner mehrfach zur Arena hinzugefügt wurde, verhielten sie sich als eine Einheit (teilten HP/Status) weil sie dieselbe ID hatten
+- **Root Cause**: Frontend sendete die Bibliotheks-Gegner-ID mit zum Backend, sodass alle Instanzen dieselbe ID bekamen
+- **Fix**: In `Arena.jsx` `addToArena()` wird jetzt die `id` aus dem Payload entfernt (`const { id, ...enemyWithoutId } = enemy`), sodass das Backend für jede Instanz eine neue UUID generiert
+- **Verification**: Alle Tests bestanden - Backend 100% (8/8), Frontend 100%
+
 ## Backlog
 ### P0
 - (None currently)
@@ -112,3 +119,9 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 ### P3
 - Event name editing (inline edit of event tab name)
 - Export/Import to include session_events collection
+- Reise.jsx refactoring (>1500 lines → PearlChain, TravelDiary, EventRoller components)
+
+## Changelog
+### Apr 11, 2026
+- **FIXED**: Arena unique ID bug - each enemy instance now gets a unique UUID
+- **FIXED**: Player badge duplication bug (linked to unique ID issue)
