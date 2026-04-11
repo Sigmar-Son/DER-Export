@@ -58,12 +58,13 @@ useEffect(() => {
 
 | Event-Name                | Ausloeser                          | Datei (Backend)        | Listener (Frontend)         |
 |---------------------------|-------------------------------------|------------------------|-----------------------------|
-| `arena_positions_updated` | Positionen gespeichert              | session_routes.py:912  | Arena.jsx:282               |
-| `arena_enemy_added`       | Aktiver Gegner/NPC zur Arena        | session_routes.py:821  | Arena.jsx:293               |
-| `arena_enemy_removed`     | Aktiver Gegner/NPC aus Arena        | session_routes.py:877  | Arena.jsx:308               |
-| `arena_enemy_updated`     | Aktiver Gegner/NPC aktualisiert     | session_routes.py:861  | Arena.jsx:319               |
-| `arena_combat_closed`     | Kampf archiviert                    | session_routes.py:752  | Arena.jsx:330               |
-| `arena_combat_reset`      | Kampfvorbereitung zurueckgesetzt    | session_routes.py:703  | Arena.jsx:345               |
+| `arena_positions_updated` | Positionen gespeichert              | session_routes.py:912  | arena/Arena.jsx             |
+| `arena_enemy_added`       | Aktiver Gegner/NPC zur Arena        | session_routes.py:821  | arena/Arena.jsx             |
+| `arena_enemy_removed`     | Aktiver Gegner/NPC aus Arena        | session_routes.py:877  | arena/Arena.jsx             |
+| `arena_enemy_updated`     | Aktiver Gegner/NPC aktualisiert     | session_routes.py:861  | arena/Arena.jsx             |
+| `arena_combat_closed`     | Kampf archiviert                    | session_routes.py:752  | arena/Arena.jsx             |
+| `arena_combat_reset`      | Kampfvorbereitung zurueckgesetzt    | session_routes.py:703  | arena/Arena.jsx             |
+| `event_updated`           | Reise-Event aktualisiert            | session_routes.py      | reise/Reise.jsx             |
 | `dice_roll`               | Neuer Wuerfelwurf                   | dice_routes.py:67      | diceService.js:42           |
 | `dice_roll_secret`        | Geheimer DM-Wurf                    | dice_routes.py:74      | diceService.js:42           |
 | `logbook_updated`         | Logbuch-Eintrag erstellt/geaendert  | logbook_routes.py:29   | (ueber DiceRoller-Refresh)  |
@@ -262,3 +263,150 @@ const getPlayerName = (profileId) => {
 - REST-Endpunkte folgen dem Muster: `/api/{resource}/{id}/{sub-resource}`
 - Antworten enthalten nie `_id` (MongoDB-intern)
 - Fehler: HTTP-Statuscodes + `{ "detail": "Fehlermeldung" }`
+
+---
+
+## 7. Unified Frontend Architecture
+
+### Problem
+Getrennte DM-View und Player-View fuehren zu massiven SSE-Synchronisationsproblemen.
+Clients haben unterschiedliche States, was zu Desyncs fuehrt.
+
+### Loesung
+Eine einzige View mit conditional rendering basierend auf der Benutzerrolle.
+
+```jsx
+// FALSCH - Getrennte Komponenten
+{isDM ? <DMArenaView /> : <PlayerArenaView />}
+
+// RICHTIG - Unified View mit Conditional Rendering
+const Arena = ({ sessionData }) => {
+  const isDM = sessionData?.role === 'dm';
+  
+  return (
+    <div>
+      {/* Gemeinsamer State, gemeinsames Rendering */}
+      <CombatGrid 
+        positions={combatPositions}
+        canEdit={isDM}
+        onPositionChange={isDM ? handleDMPositionChange : handlePlayerPositionChange}
+      />
+      
+      {/* DM-only Features */}
+      {isDM && <EnemyLibrary />}
+      
+      {/* Player-only Features */}
+      {!isDM && <PlayerEffectDisplay />}
+    </div>
+  );
+};
+```
+
+### Vorteile
+- Alle Clients teilen denselben State-Baum
+- SSE-Updates wirken identisch auf alle Clients
+- Keine State-Divergenz zwischen Views
+- Einfacheres Debugging
+
+---
+
+## 8. Universal Input Persistence
+
+### Problem
+Nicht alle Gameplay-relevanten Inputs werden persistent gespeichert.
+Bei Refresh oder Client-Wechsel gehen Daten verloren.
+
+### Loesung
+ALLE benutzerveraenderbaren Felder muessen in der Datenbank persistiert werden.
+
+### Implementierung (onBlur-Pattern)
+
+```jsx
+// Text-Inputs: Speichern bei Blur
+const [value, setValue] = useState(initialValue);
+
+const handleBlur = () => {
+  saveField({ fieldName: value.trim() });
+};
+
+<input 
+  value={value}
+  onChange={(e) => setValue(e.target.value)}
+  onBlur={handleBlur}
+/>
+```
+
+### Debouncing fuer Textareas (optional)
+
+```jsx
+const debouncedSave = useMemo(
+  () => debounce((value) => saveToBackend(value), 500),
+  []
+);
+
+const handleChange = (e) => {
+  setValue(e.target.value);
+  debouncedSave(e.target.value);
+};
+```
+
+### Persistenz-Regeln
+- **Text-Inputs**: Speichern bei `onBlur` (oder mit 300-500ms Debounce)
+- **Dropdowns/Toggles**: Sofort speichern (kein Debounce)
+- **Slider/Range**: 200ms Debounce
+- **Position-Changes**: Sofort speichern (kritisch fuer Sync)
+
+---
+
+## 9. Komponenten-Struktur
+
+### Dateistruktur fuer grosse Features
+
+```
+/components
+  /arena                    # Feature-Ordner
+    Arena.jsx               # Haupt-Container (State + SSE)
+    ArenaCombatGrid.jsx     # Kampftabelle
+    ArenaPhaseIndicator.jsx # Status-Ampel
+    ArenaEnemyDetail.jsx    # Gegner-Editor
+    ArenaLibrary.jsx        # Bibliotheks-View
+    ArenaModals.jsx         # Modals
+    index.js                # Re-exports
+  /reise                    # Feature-Ordner
+    Reise.jsx               # Haupt-Container (State + SSE)
+    ReisePearlChain.jsx     # Perlenkette mit Rubin
+    ReiseRollen.jsx         # Rollen-Zuweisung
+    ReisendeBadges.jsx      # Erschoepfungs-Anzeige
+    ReiseEreignisse.jsx     # W6/W12 Event-Roller
+    Reisetagebuch.jsx       # Reisetagebuch
+    index.js                # Re-exports
+```
+
+### Komponenten-Groesse
+- **Max 200 Zeilen** pro Komponente (Ziel: <100)
+- Wenn groesser → aufteilen in Sub-Komponenten
+- State-Management im Container, Rendering in Children
+
+---
+
+## 10. ID-Generierung
+
+### Prinzip: Backend generiert IDs
+
+```jsx
+// FALSCH - Frontend sendet ID
+const newEnemy = { id: enemy.id, ...enemyData };
+await api.addEnemy(newEnemy);
+
+// RICHTIG - Backend generiert UUID
+const { id, ...enemyDataWithoutId } = enemy;
+const newEnemy = { 
+  originalId: id,  // Referenz zur Vorlage
+  ...enemyDataWithoutId 
+};
+const created = await api.addEnemy(newEnemy);
+// created.id ist vom Backend generierte UUID
+```
+
+Grund: Wenn dieselbe Bibliotheks-Kreatur mehrfach zur Arena hinzugefuegt wird,
+braucht jede Instanz eine eigene UUID fuer unabhaengigen State (HP, Status, etc.).
