@@ -19,8 +19,19 @@ const API = process.env.REACT_APP_BACKEND_URL;
 const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
   const sid = sessionData?.sessionId || sessionData?.id;
   const isDM = sessionData?.role === 'dm';
-  const currentPlayerId = sessionData?.playerId || sessionData?.odooUserId;
-  const currentPlayerName = sessionData?.playerName || sessionData?.ingameName || sessionData?.name;
+  
+  // URL-Parameter für ingameName auslesen (falls vorhanden)
+  const urlIngameName = typeof window !== 'undefined' 
+    ? new URLSearchParams(window.location.search).get('ingameName') 
+    : null;
+  const currentPlayerName = urlIngameName || sessionData?.playerName || sessionData?.ingameName || sessionData?.name;
+  
+  // Spieler-ID aus Profil ermitteln (für Erschöpfungs-Selbstbearbeitung)
+  const profiles = sessionData?.backendSession?.profiles || [];
+  const currentPlayerProfile = !isDM 
+    ? profiles.find(p => p.role === 'player' && (p.ingameName === currentPlayerName || p.name === currentPlayerName))
+    : null;
+  const currentPlayerId = currentPlayerProfile?.id || sessionData?.playerId || sessionData?.odooUserId;
 
   // State
   const [status, setStatus] = useState(eventData?.status || 'vorbereitung');
@@ -129,7 +140,9 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
   };
 
   const handleChangeExhaustion = (playerId, newLevel) => {
-    if (!isDM) return;
+    // Spieler kann nur eigene Erschöpfung ändern, DM kann alle ändern
+    if (!isDM && String(playerId) !== String(currentPlayerId)) return;
+    
     const newExhaustion = { ...exhaustion, [playerId]: Math.max(0, newLevel) };
     setExhaustion(newExhaustion);
     saveField({ exhaustion: newExhaustion });
@@ -363,8 +376,8 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
           </div>
         )}
 
-        {/* Erschöpfung */}
-        {(status === 'aktiv' || (status === 'vorbereitung' && isDM)) && Object.values(roles || {}).some(v => v) && (
+        {/* Erschöpfung - immer anzeigen wenn Reise aktiv */}
+        {(status === 'aktiv' || (status === 'vorbereitung' && isDM)) && (
           <div className="border-t border-amber-200/60 px-6 py-5">
             <div className="flex items-center gap-2 mb-4 justify-center">
               <Footprints className="w-4 h-4 text-amber-500" />
@@ -377,6 +390,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
               onChangeExhaustion={handleChangeExhaustion}
               isDM={isDM}
               sessionData={sessionData}
+              currentPlayerId={currentPlayerId}
             />
           </div>
         )}
