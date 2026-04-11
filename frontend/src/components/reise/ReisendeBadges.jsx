@@ -106,16 +106,16 @@ const ReisendeBadges = ({ roles, exhaustion, onChangeExhaustion, isDM, sessionDa
                 {exhaustionLevel === 0 ? (
                   <span className="text-xs text-amber-300 italic">Erholt</span>
                 ) : (
-                  Array.from({ length: Math.min(exhaustionLevel, 15) }).map((_, i) => (
-                    <Footprints 
-                      key={i} 
-                      className="w-4 h-4"
-                      style={getFootprintStyle(i)}
-                    />
-                  ))
-                )}
-                {exhaustionLevel > 15 && (
-                  <span className="text-xs font-bold ml-1" style={{ color: '#4c1d95' }}>+{exhaustionLevel - 15}</span>
+                  <>
+                    {Array.from({ length: Math.min(exhaustionLevel, 15) }).map((_, i) => (
+                      <Footprints 
+                        key={i} 
+                        className="w-4 h-4"
+                        style={getFootprintStyle(i)}
+                      />
+                    ))}
+                    <span className="text-xs font-semibold text-amber-700 ml-1">({exhaustionLevel})</span>
+                  </>
                 )}
               </div>
               
