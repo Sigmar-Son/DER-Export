@@ -898,6 +898,28 @@ async def archive_event(session_id: str, event_id: str, request: Request, db: As
 
     return {"message": "Event archiviert", "archiveId": archive_doc["id"]}
 
+# =============================
+# Music State (DM → Players via SSE)
+# =============================
+
+@router.put("/{session_id}/music")
+async def update_music_state(session_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    """DM sendet den aktuellen Musik-State, der per SSE an alle Spieler gebroadcastet wird."""
+    music_state = {
+        "videoId": payload.get("videoId"),
+        "isPlaying": payload.get("isPlaying", False),
+        "currentTime": payload.get("currentTime", 0),
+        "videoTitle": payload.get("videoTitle", ""),
+        "url": payload.get("url", ""),
+    }
+    
+    await sse_service.broadcast_to_session(session_id, {
+        "type": "music_state",
+        "data": music_state
+    })
+    
+    return {"ok": True}
+
 @router.get("/{session_id}/arena/combat-status")
 async def get_combat_status(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
     """Gibt den aktuellen Kampf-Status zurück"""
