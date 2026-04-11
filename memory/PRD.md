@@ -108,7 +108,6 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 - (None currently)
 
 ### P1
-- Arena.jsx refactoring (1400+ lines → smaller components: CombatGridView, EnemyDetailsPanel)
 - Fix character profiles loading bug (S2PlayerProfiles.jsx) - recurring issue
 
 ### P2
@@ -119,9 +118,31 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 ### P3
 - Event name editing (inline edit of event tab name)
 - Export/Import to include session_events collection
-- Reise.jsx refactoring (>1500 lines → PearlChain, TravelDiary, EventRoller components)
 
 ## Changelog
 ### Apr 11, 2026
 - **FIXED**: Arena unique ID bug - each enemy instance now gets a unique UUID
 - **FIXED**: Player badge duplication bug (linked to unique ID issue)
+- **REFACTORED**: Arena.jsx (1438 lines → 6 sub-components in /components/arena/)
+  - ArenaPhaseIndicator.jsx (72 lines) - Three-phase traffic light
+  - ArenaCombatGrid.jsx (155 lines) - Combat table with 5 columns
+  - ArenaEnemyDetail.jsx (165 lines) - Enemy editor panel
+  - ArenaLibrary.jsx (133 lines) - Enemy/NPC library view
+  - ArenaModals.jsx (189 lines) - All modal dialogs
+  - ArenaPlayerEffect.jsx (127 lines) - Player special effects
+  - Arena.jsx (450 lines) - Main container with state/SSE
+- **REFACTORED**: Reise.jsx (1573 lines → 5 sub-components in /components/reise/)
+  - ReisePearlChain.jsx (290 lines) - Day tracker with ruby gem
+  - ReiseRollen.jsx (120 lines) - Role assignment system
+  - ReisendeBadges.jsx (110 lines) - Exhaustion display
+  - ReiseEreignisse.jsx (290 lines) - W6/W12 event roller
+  - Reisetagebuch.jsx (70 lines) - Travel diary
+  - Reise.jsx (300 lines) - Main container with state/SSE
+- **CREATED**: /app/docs/STANDARDS.md - Development standards document
+  - Unified Frontend Architecture pattern
+  - Universal Input Persistence with debouncing
+  - User-Identifikation (profile.id)
+  - SSE-Event-Handling best practices
+  - Component structure guidelines
+  - ID-Generierung (Backend generates UUIDs)
+  - MongoDB best practices
