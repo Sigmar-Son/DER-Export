@@ -1,177 +1,144 @@
-<analysis>**original_problem_statement**:
-The user is developing a comprehensive tabletop RPG management application. The project has evolved from simple UI enhancements to a full-featured platform.
-
-The current development phase focuses on a multi-event system, specifically building out the Reise (Journey) event type.
-
+<analysis>**original_problem_statement**: The user is building a comprehensive tabletop RPG management application in React, FastAPI, and MongoDB. The system includes a multi-event framework (Reise for travel/journey and Kampf/Arena for combat). The application relies heavily on Server-Sent Events (SSE) for real-time synchronization between the Dungeon Master (DM) and players. Current focus is on a synchronized YouTube Radio feature for background music, where the DM controls the track/playback and players can only adjust their local volume/mute.
 **PRODUCT REQUIREMENTS**:
-1.  **Rules Wiki CMS**: A CMS for the Dungeon Master (DM) to manage rules with image uploads. (Completed)
-2.  **Data Export/Import**: Unified session data backup, including all game elements. (Completed)
-3.  **Arena Enhancements**: Split NPC library, improved UI, Drag & Drop, and real-time sync. (Completed)
-4.  **New Event System**:
-    *   Introduce Reise (Journey) alongside Kampf (Combat) events.
-    *   Events must be persistent and allow parallel active sessions.
-    *   Implement a browser-like tab bar for navigating between active events.
-    *   Implement a Perlenkette (pearl chain) for the Reise event to track days.
-    *   The current day on the pearl chain should be indicated by a draggable Kompass (compass).
-    *   Implement an Event Historie (Event History) to view and delete archived events.
+1. Rules Wiki CMS & Data Export/Import: (Completed)
+2. Event System (Reise & Kampf): Fully functional with role systems, exhaustion tracking, shared diaries, W12 event rollers, and real-time SSE syncing.
+3. Component Architecture: Modular architecture preventing massive single-file monoliths. (Refactored)
+4. Universal Input Persistence: Auto-save (onBlur/debounce) on all text inputs.
+5. Background Music Player: Synchronized YouTube audio player controlled by the DM.
+6. Unified Frontend Architecture: Migrating from split DM/Player views to conditional rendering to prevent SSE desyncs (Future).
 
-**User's preferred language**: German
+**User's preferred language**: German (You MUST automatically detect the user's primary language from their messages inside the <trajectory> tag and INSTRUCT next agent to respond in the German language only)
 
-**what currently exists?**
-The application features a Rules Wiki, an enhanced Arena, and a robust session export/import function. A major architectural refactor was completed to introduce a persistent, multi-event system managed via a browser-like tab strip below the main navigation. The backend was fixed, and the new event architecture is stable.
-
-The Reise (Journey) event view is substantially complete. It includes an Ampel (traffic light) status system, editable fields for a title, start point (Ausgangspunkt), and destination (Ziel). It also features a Perlenkette (pearl chain) to visualize the days of the journey, with a button for the DM to add new days. An interactive Kompass (compass) indicator is being implemented to show the current day.
+**what currently exists?**: A highly functional, real-time synchronized RPG session manager. The  and  components are modularized. Critical bugs regarding duplicate enemy IDs in the Arena are fixed. Character notes auto-save reliably. A new  (YouTube iframe) sits above the DiceRoller for the DM, styled in Amber/Red/Gold, and the DM-facing controls (play, pause, seek, volume) are built but pending full backend SSE sync.
 
 **Last working item**:
--   **Last item agent was working**: The agent was refactoring the Kompass (compass) indicator on the Reise event's Perlenkette (pearl chain). The user reported that the compass was being clipped by the parent container and requested that the interaction be changed from a hover effect to a draggable element to select the current day. The agent identified  on a parent  as the cause of the clipping and began implementing drag-and-drop functionality using  and component state (, ).
--   **Status**: IN PROGRESS
--   **Agent Testing Done**: N
--   **Which testing method agent to use?**: manual testing by screenshot tool
--   **User Testing Done**: N
+- **Last item agent was working**: Formulating a plan and awaiting user confirmation via the  tool to verify the seek/spulen functionality for the Music Player and implement the player-side Server-Sent Events (SSE) synchronization.
+- **Status**: BLOCKED (Waiting for user response to  prompt)
+- **Agent Testing Done**: N
+- **Which testing method agent to use?**: both (Screenshot tool for UI tweaks;  / curl once SSE synchronization for the player side is implemented)
+- **User Testing Done**: N
 
 **All Pending/In progress Issue list**:
--   **Issue 1**: The draggable compass indicator is partially implemented and broken. (Priority: P0 - HIGHEST)
--   **Issue 2**: Character profiles may not load for users joining a session. (Priority: P1 - CRITICAL)
-
-**Issues Detail**:
--   **Issue 1**: Draggable compass indicator is clipped and non-functional.
-    -   **Attempted fixes**: The agent started adding state and a  event handler to  to manage the drag state. This is incomplete.
-    -   **Next debug checklist**:
-        1.  In , locate the parent container of  and remove or override the  style, possibly by adding vertical padding ( or similar) to make space for the compass.
-        2.  In , complete the drag-and-drop logic:
-            *   Implement  to track the drag distance and identify the pearl being hovered over.
-            *   Implement  to finalize the drag, update the  state, and call the backend to persist the change.
-            *   Ensure the Kompass element is rendered at the correct position during the drag.
-    -   **Why fix this issue and what will be achieved with the fix?**: This is the user's current top priority and is required to complete the Reise event's day-tracking feature.
-    -   **Status**: IN PROGRESS
-    -   **Is recurring issue?**: N
-    -   **Should Test frontend/backend/both after fix?**: frontend
-    -   **Blocked on other issue**: None
-
--   **Issue 2**: Character profiles may not load for users joining a session.
-    -   **Attempted fixes**: None in this or recent forks. The issue has been repeatedly de-prioritized by the user.
-    -   **Next debug checklist**:
-        1.  Investigate data-fetching and filtering logic in .
-        2.  Monitor WebSocket/SSE messages and frontend state when a new user joins a session.
-        3.  Review browser console logs for errors during profile rendering for the joining user.
-    -   **Why fix this issue and what will be achieved with the fix?**: This is a session-breaking bug that prevents new players from participating, compromising the application's core multi-user functionality.
-    -   **Status**: NOT STARTED
-    -   **Is recurring issue?**: Y
-    -   **Should Test frontend/backend/both after fix?**: both
-    -   **Blocked on other issue**: None
+- **Issue 1**: Music Player - Verify Seek/Spulen and Implement Player-Side Sync (Priority: P0 - HIGHEST)
+   - **Attempted fixes**: DM UI and basic seek logic written and styled in the previous session. 
+   - **Next debug checklist**:  (Ensure conditionally renders full controls for DM and only volume/mute for players. Add SSE listeners for ).  (Add a new endpoint e.g.,  to accept playback state from DM and broadcast via ).
+   - **Why fix this issue and what will be achieved with the fix?**: Completes the user's latest feature request for synchronized background music.
+   - **Status**: IN PROGRESS
+   - **Is recurring issue?**: N
+   - **Should Test frontend/backend/both after fix?**: both
+   - **Blocked on other issue**: Waiting on user confirmation from 
 
 **In progress Task List**:
--   **Task 1**: Complete the draggable compass implementation. (Priority: P0)
-    -   **Where to resume**:  and .
-    -   **What will be achieved with this?**: A functional, draggable compass that allows the DM to set the current day of the journey and is not visually clipped.
-    -   **Status**: IN PROGRESS
-    -   **Should Test frontend/backend/both after fix?**: frontend
-    -   **Blocked on something**: None.
+- **Task 1**: Complete YouTube Music Player
+   - **Where to resume**: Review user's response to the pending  question. Then resume in  and .
+   - **What will be achieved with this?**: Full realization of the synchronized Radio feature.
+   - **Status**: IN PROGRESS
+   - **Should Test frontend/backend/both after fix?**: both
+   - **Blocked on something**: Waiting for user response in chat.
 
-**Upcoming and Future Tasks**
--   **P0: Implement Pearl Click Functionality**: The user stated that clicking a pearl should have a different function from dragging the compass. This requirement needs to be clarified and implemented.
--   **P1: Define and Implement Core Combat Flow**: The core mechanics of combat, such as turn order, initiative, and attack resolution, are still missing from the Arena view.
--   **P2: Refactor **: This 1400+ line component is a significant source of technical debt and should be broken down into smaller, reusable components to improve maintainability.
--   **P3: Verify Full Import/Export Cycle**: A comprehensive test of the import functionality is needed to ensure it correctly restores all 8 specified data types, including base64-encoded images.
+**Upcoming and Future Tasks**:
+- **P0: Phase 2 - Architecture Refactoring (Unified Frontend)**: Replace the split  /  paradigm with a single, unified View that uses conditional rendering () on a shared state. This is required to permanently resolve older massive SSE desyncs.
+- **P1: Define and Implement Core Combat Flow**: Add turn order, initiative, and attack resolution into the Arena.
+- **P2: Verify Full Import/Export Cycle**: Test complete backup/restore for all data types (session_events, character_notes, etc.).
 
-**Completed work in this session**
--   **Backend Stability**: Fixed a critical server crash ( in ) and repaired multiple broken API endpoints related to event management.
--   **Event System Refactor**:
-    -   Successfully implemented a browser-like tab strip for managing parallel events, which is only visible within the main Event tab.
-    -   The main Event tab now features a hover dropdown to create new events (Kampf, Reise) or view the Event Historie.
-    -   The oldest active event is now automatically selected upon navigating to the event tab.
--   **Event History Feature**:
-    -   Created a scrollable Event Historie view.
-    -   Fixed a bug that prevented access to the history view.
-    -   Added a feature for DMs to permanently delete events from the history via a new  endpoint.
--   **Reise (Journey) Event Implementation**:
-    -   Created the  component with a full Ampel (traffic light) status system (In Preparation, Active, Archived) synced via SSE.
-    -   Implemented editable fields for the journey's title, start, and destination, including layout fixes.
-    -   Designed and implemented the Perlenkette (pearl chain) UI in a new  component to represent journey days.
-    -   Added a backend endpoint and UI button for the DM to add new days to the journey.
--   **UI/UX Improvements**: Replaced several unreliable CSS-hover dropdowns with more robust click-toggle menus.
+**Completed work in this session**:
+- **None in the current fork** (Agent only executed  and is awaiting a response).
 
-**Earlier issues found/mentioned but not fixed**
--   **Issue 1**: Character profiles may not load for new users joining a session.
-    -   **Debug checklist**: Check filtering logic in .
-    -   **Why to solve this issue and what will be achieved with this?**: This is a critical bug that prevents players from participating in a session.
-    -   **Should Test frontend/backend/both after fix**: both
-    -   **Is recurring issue?**: Y
+- **Recently completed (in previous fork)**:
+  - Arena & Reise component refactoring (DONE)
+  - Character Notes Persistence via onBlur (DONE)
+  - Reise SSE Sync for W12 and reactions (DONE)
+  - Music Player Phase 1: DM UI styling and layout (DONE)
 
-**Known issue recurrence from previous fork**
--   **Issue recurrence in previous fork**: Character profiles not loading for new users.
--   **Recurrence count**: 2+
--   **Status**: NOT STARTED
+**Earlier issues found/mentioned but not fixed**:
+- **Issue 1**: Character profiles not loading for new users joining a session.
+   - **Debug checklist**: Check filtering logic in  alongside online status.
+   - **Why to solve this issue and what will be achieved with this?**: Prevents breaking the session for new users joining mid-game.
+   - **Should Test frontend/backend/both after fix**: both
+   - **Is recurring issue?**: Y
 
-**Code Architecture**
+**Known issue recurrence from previous fork**:
+- **Issue recurrence in previous fork**: Character profiles not loading for new users.
+- **Recurrence count**: 4+
+- **Status**: TESTING PENDING
+
+**Code Architecture**:
 
 
-**Key Technical Concepts**
--   **Stack**: React, FastAPI, MongoDB
--   **Real-Time**: Server-Sent Events (SSE)
--   **Architecture**: Event-driven model using a  MongoDB collection.
--   **State Management**: Complex UI state managed with React hooks (, , ) for features like dropdowns, tab selection, and drag-and-drop.
--   **UI Interaction**: Implementing custom Drag & Drop with mouse events (, , ).
+**Key Technical Concepts**:
+- **Stack**: React, FastAPI, MongoDB.
+- **Real-Time**: Server-Sent Events (SSE). 
+- **Auto-save**:  debouncing used heavily for UI persistence.
+- **Media**: YouTube IFrame API implemented for background audio without autoplay violations.
 
-**key DB schema**
--   ****: 
+**key DB schema**:
+- : Stores , , , , .
+- : Auto-saved user character notes.
 
-**changes in tech stack**
--   None.
+**changes in tech stack**:
+- Added YouTube IFrame API integration via standard React hooks.
 
-**All files of reference**
--   : The main component for the Journey event.
--   : The component containing the UI for the pearl chain and the compass, where the current work is focused.
--   : Contains the API endpoints for managing journey events, including adding days and updating fields.
--   : Manages the overall event navigation structure.
--   : Renders the appropriate event component based on the active event.
+**All files of reference**:
+- 
+- 
+- 
+- 
+- 
 
 **Areas that need refactoring**:
--   ****: Remains a large, monolithic component that is difficult to maintain.
--   ****: Has absorbed significant complexity related to event navigation and state management, and could benefit from being broken down.
+- **Frontend Architecture**: Moving from  to unified views (P0 future task).
 
-**key api endpoints**
--   : Used to update journey details like name, start, destination, and current day.
--   : Adds a new day to a journey event.
--   : Permanently deletes an archived event from history.
+**key api endpoints**:
+- : Updates Reise events (dice rolls, reactions, etc.)
+- : Saves character sheet text.
 
-**Critical Info for New Agent**
--   **Your immediate task is to implement the draggable compass.** You need to fix the visual clipping () and complete the drag-and-drop logic (, ) in .
--   **The user's language is German.** All communication should be in German.
--   **The character profile loading bug is a high-priority, recurring issue.** It should be addressed as soon as the current Reise feature is stable.
--   The user has mentioned that **clicking a pearl will have a different function.** This will be a future task and requires clarification.
+**Critical Info for New Agent**:
+- **Language**: The user speaks German. All interactions MUST be in German.
+- **Current Context**: The agent sent an  tool request outlining the plan to finish the Music Player sync. You are waiting for the user's explicit reply. Read their response before writing code.
+- **Music Player Requirements**: 
+  - DM controls playback, URL, and time. 
+  - State must sync via SSE to players. 
+  - Players DO NOT get playback controls or URL inputs. They only get a Volume slider and a Mute button (client-side only). 
+  - No Autoplay on page load (requires initial user interaction due to browser policies).
+- **Persistence Standard**: All text inputs must use  to auto-save to the backend. Avoid saving on every keystroke.
 
-**documents and test reports created in this job**
--   
--   
+**documents and test reports created in this job**:
+- 
+- 
+- 
+- 
 
-**Last 10 User Messages and any pending HUMAN messages**
-10. **User**: Add Ausgangspunkt (start point) and Ziel (destination) fields to the Reise event. Make the title editable.
-9. **User**: The input fields are too wide. Limit their width.
-8. **User**: The labels for the input fields are next to them, not above. Fix the layout.
-7. **User**: A journey consists of days. Represent the days as a Perlenkette (pearl chain) in an elegant Elven design.
-6. **User**: Increase the contrast of the pearls. Add a compass-like indicator that can be moved over the pearls to show the current day.
-5. **User**: The compass is cut off.
-4. **User**: The hover effect should be replaced with drag-and-drop to move the compass.
-3. **User**: Clicking the pearls will have a different function.
-2. **User**: The compass should enclose the pearl from top and bottom.
-1. **User**: fahr fort (Continue).
+**Last 10 User Messages and any pending HUMAN messages**:
+- **Pending HUMAN Message**: [Tool result: Question has been sent to the user. Waiting for response]
+- **User**: Please use ask_human tool and confirm your plan now. (COMPLETED)
+- **User**: Asked if elements are persistent now. Pointed out character sheet notes are not persistent. (COMPLETED previously)
+- **User**: Flagged that Reise tags/symbols and exhaustion aren't visible to players, and players can't edit their own exhaustion. (COMPLETED previously)
+- **User**: Pointed out custom symbols (reactions) and W6/W12 dice events triggered by DM aren't syncing to players in real-time. (COMPLETED previously)
 
 **Project Health Check:**
--   **Broken**: The compass indicator feature in the Reise view is non-functional and partially implemented. The UI is visually clipped.
--   **Mocked**: N/A
+- Broken: N/A
+- Mocked: N/A
 
-**3rd Party Integrations**
--   None.
+**3rd Party Integrations**:
+- YouTube IFrame API (User-provided URLs, no keys required).
 
-**Testing status**
--   **Testing agent used after significant changes**: YES, successfully validated the event-system refactor.
--   **Troubleshoot agent used after agent stuck in loop**: NO
--   **Test files created**: None.
--   **Known regressions**: None.
+**Testing status**:
+- Testing agent used after significant changes: NO (in this specific session)
+- Troubleshoot agent used after agent stuck in loop: NO
+- Test files created: None
+- Known regressions: None
 
 **Credentials to test flow:**
-N/A
+None required.
 
-**What agent forgot to execute**
--   The agent has consistently followed user prioritization, which has led to the continued postponement of fixing the critical character profile loading bug and refactoring the  monolith.</analysis>
+**What agent forgot to execute**:
+The previous agent built the DM side of the Music Player but has not yet implemented the backend SSE route to broadcast the music state, nor the Player UI (volume/mute only) to consume that state.
+
+**Debugging checklist for current issue**:
+    Issue: YouTube Music Player Sync & Player View
+
+    Frontend files to check: 
+    -  (Ensure it conditionally renders full controls for DM and only volume/mute for players. Add SSE listeners for ).
+
+    Backend files to check:
+    -  (Add a new endpoint e.g.,  to accept playback state from DM and broadcast via ).</analysis>
