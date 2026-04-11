@@ -10,11 +10,12 @@ import OverlayOnlyViewer from './OverlayOnlyViewer';
 // Fallback mapping URL (fillable PDF) – used only if no mapping present
 const DEFAULT_MAPPING_URL = 'https://customer-assets.emergentagent.com/job_dereinering/artifacts/7hffjr8m_Charakterbogen%20%28ausf%C3%BCllbar%29.pdf';
 
-const ParchmentPage = ({ value, onChange, readOnly }) => (
+const ParchmentPage = ({ value, onChange, onBlur, readOnly }) => (
   <div className="rounded-lg border border-amber-400 bg-amber-50 p-3">
     <textarea
       value={value}
       onChange={(e) => !readOnly && onChange(e.target.value)}
+      onBlur={onBlur}
       readOnly={readOnly}
       className={`w-full h-64 bg-amber-50 border border-amber-300 rounded p-3 text-[18px] font-bold text-stone-900 placeholder-stone-500 focus:outline-none ${readOnly ? 'opacity-80 cursor-not-allowed' : 'focus:ring-2 focus:ring-amber-400'}`}
       placeholder="Eigene Notizen..."
@@ -62,6 +63,16 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
   // Für DM: viewAsPlayerId verwenden, für Player: eigene ID aus sessionData
   const effectivePlayerId = isDM ? viewAsPlayerId : sessionData?.playerId;
   const userId = effectivePlayerId;
+
+  // Speichert eine einzelne Notiz persistent
+  const saveNote = async (noteId, content) => {
+    if (readOnly || !sessionId || !effectivePlayerId || !noteId) return;
+    try {
+      await CharacterService.updateNote(sessionId, effectivePlayerId, noteId, content ?? '');
+    } catch (e) {
+      console.warn('Note save failed:', e);
+    }
+  };
 
   // Entfernt - nicht mehr benötigt für vereinfachte DM-Logic
 
@@ -281,17 +292,35 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
       {/* Notes section */}
       <div className="flex items-center justify-between bg-amber-900/20 border border-amber-700/30 rounded p-2">
         <div className="flex items-center gap-2">
-          <Button onClick={() => setCurrentPage((p) => Math.max(0, p - 1))} disabled={currentPage <= 0} variant="outline" className="border-amber-400 text-amber-200 hover:bg-amber-900/20 h-8 px-2">
+          <Button onClick={() => { 
+            const note = notes[currentPage]; 
+            if (note) saveNote(note.id, note.content); 
+            setCurrentPage((p) => Math.max(0, p - 1)); 
+          }} disabled={currentPage <= 0} variant="outline" className="border-amber-400 text-amber-200 hover:bg-amber-900/20 h-8 px-2">
             <ChevronLeft className="w-4 h-4" />
           </Button>
           <div className="text-amber-200 text-sm">Seite {notes.length === 0 ? 0 : currentPage + 1} / {notes.length}</div>
-          <Button onClick={() => setCurrentPage((p) => Math.min(notes.length - 1, p + 1))} disabled={currentPage >= notes.length - 1} variant="outline" className="border-amber-400 text-amber-200 hover:bg-amber-900/20 h-8 px-2">
+          <Button onClick={() => { 
+            const note = notes[currentPage]; 
+            if (note) saveNote(note.id, note.content); 
+            setCurrentPage((p) => Math.min(notes.length - 1, p + 1)); 
+          }} disabled={currentPage >= notes.length - 1} variant="outline" className="border-amber-400 text-amber-200 hover:bg-amber-900/20 h-8 px-2">
             <ChevronRight className="w-4 h-4" />
           </Button>
         </div>
         {!readOnly && (
           <div className="flex items-center gap-2">
-            <Button onClick={async () => { try { const newNote = await CharacterService.createNote(sessionId, effectivePlayerId); setNotes((prev) => [...prev, newNote]); setCurrentPage(notes.length); } catch { toast({ title: 'Fehler', description: 'Seite konnte nicht angelegt werden.', variant: 'destructive' }); } }} className="bg-amber-700 hover:bg-amber-800 text-white text-sm">
+            <Button onClick={async () => { 
+              const note = notes[currentPage]; 
+              if (note) saveNote(note.id, note.content);
+              try { 
+                const newNote = await CharacterService.createNote(sessionId, effectivePlayerId); 
+                setNotes((prev) => [...prev, newNote]); 
+                setCurrentPage(notes.length); 
+              } catch { 
+                toast({ title: 'Fehler', description: 'Seite konnte nicht angelegt werden.', variant: 'destructive' }); 
+              } 
+            }} className="bg-amber-700 hover:bg-amber-800 text-white text-sm">
               <Plus className="w-4 h-4 mr-1" /> Seite hinzufügen
             </Button>
             <Button onClick={async () => { if (notes.length === 0) return; const note = notes[currentPage]; if (!note) return; const ok = window.confirm('Diese Seite wirklich löschen?'); if (!ok) return; try { await CharacterService.deleteNote(sessionId, effectivePlayerId, note.id); const newNotes = notes.filter((n) => n.id !== note.id); setNotes(newNotes); const newIndex = Math.max(0, currentPage - 1); setCurrentPage(newIndex); if (newNotes.length === 0) { const first = await CharacterService.createNote(sessionId, effectivePlayerId); setNotes([first]); setCurrentPage(0); } } catch { toast({ title: 'Fehler', description: 'Seite konnte nicht gelöscht werden.', variant: 'destructive' }); } }} disabled={notes.length === 0} variant="outline" className="border-red-400 text-red-300 hover:bg-red-900/20 h-8 px-3 text-xs">
@@ -303,37 +332,28 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
 
       {/* Notes content */}
       {notes[currentPage] ? (
-        <ParchmentPage value={notes[currentPage].content} onChange={(val) => { const id = notes[currentPage].id; setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, content: val } : n))); }} readOnly={readOnly} />
+        <ParchmentPage 
+          value={notes[currentPage].content} 
+          onChange={(val) => { 
+            const id = notes[currentPage].id; 
+            setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, content: val } : n))); 
+          }} 
+          onBlur={() => {
+            const note = notes[currentPage];
+            if (note) saveNote(note.id, note.content);
+          }}
+          readOnly={readOnly} 
+        />
       ) : (
         <div className="text-amber-300 text-sm">Keine Seiten vorhanden.</div>
       )}
 
-      {/* Notes autosave + save button */}
+      {/* Notes status indicator */}
       {!readOnly && notes[currentPage] && (
-        <div className="flex items-center gap-2">
-          <Button
-            onClick={async () => {
-              const note = notes[currentPage];
-              if (!note) return;
-              const content = note.content ?? '';
-              try {
-                const saved = await CharacterService.updateNote(sessionId, effectivePlayerId, note.id, content);
-                setNotes((prev) => prev.map((n) => (n.id === note.id ? saved : n)));
-                toast({ title: 'Gespeichert', description: 'Notiz wurde gespeichert.' });
-              } catch {
-                toast({ title: 'Fehler', description: 'Speichern fehlgeschlagen.', variant: 'destructive' });
-              }
-            }}
-            className="bg-green-700 hover:bg-green-800 text-white text-sm"
-          >
-            <Save className="w-4 h-4 mr-1" /> Speichern
-          </Button>
+        <div className="text-right text-xs text-amber-400 opacity-70">
+          Wird automatisch beim Verlassen gespeichert
         </div>
       )}
-
-      <div className="text-right text-xs text-amber-300 opacity-70">
-        {readOnly ? 'Nur Leserechte' : 'Automatisch gespeichert'}
-      </div>
 
     </div>
   );

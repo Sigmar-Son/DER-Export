@@ -352,9 +352,20 @@ const handleChange = (e) => {
 
 ### Persistenz-Regeln
 - **Text-Inputs**: Speichern bei `onBlur` (oder mit 300-500ms Debounce)
+- **Textareas (Notizen)**: Speichern bei `onBlur` und bei Seitenwechsel
 - **Dropdowns/Toggles**: Sofort speichern (kein Debounce)
 - **Slider/Range**: 200ms Debounce
 - **Position-Changes**: Sofort speichern (kritisch fuer Sync)
+
+### Aktuelle Persistenz-Implementierungen
+
+| Komponente | Input | Persistenz-Methode |
+|------------|-------|-------------------|
+| Reise | eventName, startPoint, destination | `onBlur` → `saveField()` |
+| Reise | days, roles, exhaustion, ereignisse, tagebuch, reactions | Sofort → `saveField()` |
+| Arena | combatPositions | Sofort → `saveCombatPositions()` |
+| Arena | Enemy Details (name, stats, etc.) | `onBlur` → `handleBlur()` |
+| CharacterSheet | Eigene Notizen | `onBlur` + Seitenwechsel → `saveNote()` |
 
 ---
 
