@@ -45,6 +45,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
   const [ereignisse, setEreignisse] = useState(eventData?.ereignisse || []);
   const [tagebuch, setTagebuch] = useState(eventData?.tagebuch || {});
   const [reactions, setReactions] = useState(eventData?.reactions || {});
+  const [currentRoll, setCurrentRoll] = useState(eventData?.currentRoll || null);
   const [selectedTagebuchDayId, setSelectedTagebuchDayId] = useState(null);
   const [editingName, setEditingName] = useState(false);
   const [showCloseModal, setShowCloseModal] = useState(false);
@@ -69,6 +70,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
         if (d.ereignisse !== undefined) setEreignisse(d.ereignisse);
         if (d.tagebuch !== undefined) setTagebuch(d.tagebuch);
         if (d.reactions !== undefined) setReactions(d.reactions);
+        if (d.currentRoll !== undefined) setCurrentRoll(d.currentRoll);
       }
     }, () => {});
     return () => { if (es) es.close(); };
@@ -153,6 +155,11 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
     const updated = [...ereignisse, newEreignis];
     setEreignisse(updated);
     saveField({ ereignisse: updated });
+  };
+
+  const handleUpdateCurrentRoll = (rollData) => {
+    setCurrentRoll(rollData);
+    saveField({ currentRoll: rollData });
   };
 
   const handleCompleteEreignis = (completedEvent) => {
@@ -353,6 +360,8 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
                   onCompleteEreignis={handleCompleteEreignis}
                   isDM={isDM}
                   currentDay={currentDayNumber}
+                  currentRoll={currentRoll}
+                  onUpdateCurrentRoll={handleUpdateCurrentRoll}
                 />
               </div>
 

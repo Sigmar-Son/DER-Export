@@ -822,11 +822,11 @@ async def create_event(session_id: str, request: Request, db: AsyncIOMotorDataba
 
 @router.put("/{session_id}/events/{event_id}")
 async def update_event(session_id: str, event_id: str, request: Request, db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Aktualisiert ein Event (Name, Status, Rollen, Erschöpfung, Ereignisse etc.)"""
+    """Aktualisiert ein Event (Name, Status, Rollen, Erschöpfung, Ereignisse, Tagebuch, Reaktionen, aktuelle Würfe etc.)"""
     payload = await request.json()
     now = datetime.now(timezone.utc)
     update = {"updatedAt": now}
-    for field in ("eventName", "status", "startPoint", "destination", "days", "currentDayId", "roles", "exhaustion", "ereignisse"):
+    for field in ("eventName", "status", "startPoint", "destination", "days", "currentDayId", "roles", "exhaustion", "ereignisse", "tagebuch", "reactions", "currentRoll"):
         if field in payload:
             update[field] = payload[field]
     

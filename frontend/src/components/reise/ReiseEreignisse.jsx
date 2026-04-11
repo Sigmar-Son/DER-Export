@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Scroll } from 'lucide-react';
 
 /**
  * ReiseEreignisse - Event system with W6/W12 dice rolls
  * Handles terrain modifiers and event completion
+ * Würfel-Status wird über SSE synchronisiert
  */
 
 const GELAENDE_OPTIONEN = [
@@ -12,15 +13,25 @@ const GELAENDE_OPTIONEN = [
   { id: 'dunklesland', name: 'Das Dunkle Land', type: 'benachteiligt' },
 ];
 
-const ReiseEreignisse = ({ ereignisse, onAddEreignis, onCompleteEreignis, isDM, currentDay }) => {
-  const [lastRoll, setLastRoll] = useState(null);
+const ReiseEreignisse = ({ ereignisse, onAddEreignis, onCompleteEreignis, isDM, currentDay, currentRoll, onUpdateCurrentRoll }) => {
+  // Lokaler Rolling-State für Animation
   const [isRolling, setIsRolling] = useState(false);
-  const [lastRollW12, setLastRollW12] = useState(null);
-  const [secondRollW12, setSecondRollW12] = useState(null);
-  const [lastRollType, setLastRollType] = useState('normal');
   const [isRollingW12, setIsRollingW12] = useState(false);
   const [selectedGelaende, setSelectedGelaende] = useState('wildesland');
   const [showEreignisBox, setShowEreignisBox] = useState(false);
+  
+  // Synchronisierte Würfel-Werte aus currentRoll (kommt vom Parent via SSE)
+  const lastRoll = currentRoll?.w6 ?? null;
+  const lastRollW12 = currentRoll?.w12 ?? null;
+  const secondRollW12 = currentRoll?.w12Second ?? null;
+  const lastRollType = currentRoll?.rollType ?? 'normal';
+  
+  // Zeige Ereignis-Box automatisch wenn DM würfelt
+  useEffect(() => {
+    if (currentRoll?.w6 !== undefined || currentRoll?.w12 !== undefined) {
+      setShowEreignisBox(true);
+    }
+  }, [currentRoll]);
 
   const getRollenErgebnis = (roll) => {
     if (roll <= 2) return { rolle: 'Kundschafter', aktion: 'Erkunden' };
@@ -75,19 +86,16 @@ const ReiseEreignisse = ({ ereignisse, onAddEreignis, onCompleteEreignis, isDM, 
     
     let count = 0;
     const interval = setInterval(() => {
-      setLastRoll(Math.floor(Math.random() * 6) + 1);
       count++;
       if (count >= 8) {
         clearInterval(interval);
         const finalResult = Math.floor(Math.random() * 6) + 1;
-        setLastRoll(finalResult);
         setIsRolling(false);
         
-        onAddEreignis({
-          id: Date.now().toString(),
-          type: 'w6',
-          result: finalResult,
-          createdAt: new Date().toISOString()
+        // Synchronisiere den Würfel-Status für alle Clients
+        onUpdateCurrentRoll({
+          ...currentRoll,
+          w6: finalResult,
         });
       }
     }, 80);
@@ -96,15 +104,12 @@ const ReiseEreignisse = ({ ereignisse, onAddEreignis, onCompleteEreignis, isDM, 
   const rollW12 = () => {
     if (!isDM) return;
     setIsRollingW12(true);
-    setSecondRollW12(null);
     
     const gelaende = GELAENDE_OPTIONEN.find(g => g.id === selectedGelaende);
     const rollType = gelaende?.type || 'normal';
-    setLastRollType(rollType);
     
     let count = 0;
     const interval = setInterval(() => {
-      setLastRollW12(Math.floor(Math.random() * 12));
       count++;
       if (count >= 8) {
         clearInterval(interval);
@@ -126,18 +131,15 @@ const ReiseEreignisse = ({ ereignisse, onAddEreignis, onCompleteEreignis, isDM, 
           finalResult = Math.floor(Math.random() * 12);
         }
         
-        setLastRollW12(finalResult);
-        setSecondRollW12(otherRoll);
         setIsRollingW12(false);
         
-        onAddEreignis({
-          id: Date.now().toString(),
-          type: 'w12',
-          result: finalResult,
-          secondRoll: otherRoll,
-          gelaende: selectedGelaende,
+        // Synchronisiere den Würfel-Status für alle Clients
+        onUpdateCurrentRoll({
+          ...currentRoll,
+          w12: finalResult,
+          w12Second: otherRoll,
           rollType: rollType,
-          createdAt: new Date().toISOString()
+          gelaende: selectedGelaende,
         });
       }
     }, 80);
@@ -161,9 +163,8 @@ const ReiseEreignisse = ({ ereignisse, onAddEreignis, onCompleteEreignis, isDM, 
     };
     
     onCompleteEreignis(completedEvent);
-    setLastRollW12(null);
-    setSecondRollW12(null);
-    setLastRoll(null);
+    // Setze currentRoll zurück (synchronisiert für alle)
+    onUpdateCurrentRoll(null);
     setShowEreignisBox(false);
   };
 
@@ -189,9 +190,8 @@ const ReiseEreignisse = ({ ereignisse, onAddEreignis, onCompleteEreignis, isDM, 
           <button
             onClick={() => {
               setShowEreignisBox(false);
-              setLastRollW12(null);
-              setSecondRollW12(null);
-              setLastRoll(null);
+              // Setze currentRoll zurück wenn der DM abbricht
+              if (isDM) onUpdateCurrentRoll(null);
             }}
             className="absolute top-2 right-2 w-6 h-6 rounded-full bg-amber-100 hover:bg-amber-200 
               flex items-center justify-center text-amber-600 hover:text-amber-800 transition-colors"
