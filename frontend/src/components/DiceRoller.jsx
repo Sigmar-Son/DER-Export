@@ -15,6 +15,7 @@ import Wiki from './Wiki';
 import Story from './Story';
 import Arena from './Arena';
 import EventHub from './EventHub';
+import MusicPlayer from './MusicPlayer';
 
 const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const [numD6, setNumD6] = useState(2);
@@ -511,6 +512,11 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
 
       {/* Right Side - Fixed Dice Tool */}
       <div className="w-96 bg-gradient-to-b from-amber-900/20 to-red-900/20 border-l border-amber-700/40 p-4 overflow-y-auto">
+        {/* Music Player (nur für DM) */}
+        {sessionData?.role === 'dm' && (
+          <MusicPlayer sessionData={sessionData} />
+        )}
+        
         {/* Dice Configuration */}
         <Card className="mb-4 bg-gradient-to-b from-amber-100/95 to-amber-50/90 border-2 border-amber-400 shadow-xl">
           <CardHeader>
