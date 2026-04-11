@@ -530,10 +530,11 @@ const Arena = ({ sessionData, onTabSave, eventId, onArchived }) => {
     if (!sid) return;
     
     try {
-      // Erstelle eine Kopie mit neuer eindeutiger ID
+      // Erstelle eine Kopie OHNE die originale ID - Backend generiert neue UUID
+      const { id, ...enemyWithoutId } = enemy;
       const enemyCopy = {
-        ...enemy,
-        originalId: enemy.id,
+        ...enemyWithoutId,
+        originalId: id, // Speichere Original-ID als Referenz zur Bibliothek
         displayName: '',
         creatureType: enemy.creatureType || 'enemy',
         eventId: eventId || '',
@@ -542,8 +543,11 @@ const Arena = ({ sessionData, onTabSave, eventId, onArchived }) => {
       // Speichere in MongoDB
       const created = await ArenaService.addEnemyToArena(sid, enemyCopy);
       
-      // Aktualisiere lokalen State
-      setArenaEnemies((prev) => [...prev, created]);
+      // Aktualisiere lokalen State (mit Duplikat-Prüfung für SSE-Synchronisation)
+      setArenaEnemies((prev) => {
+        if (prev.find(e => e.id === created.id)) return prev;
+        return [...prev, created];
+      });
       
       toast({ title: 'Zur Arena hinzugefügt', description: `${enemy.name} wurde zur Arena hinzugefügt` });
       return created;

@@ -1,0 +1,73 @@
+{
+  "summary": "Tested Arena unique ID bug fix. Backend: 8/8 tests pass. Frontend: Bug fix verified - adding same enemy multiple times creates separate rows with unique IDs, each instance can be edited independently (displayName, stats).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "All tabs",
+        "issues": [
+          "Pre-existing: 'Maximum update depth exceeded' React console warning - useEffect dependency issue in DiceRoller/SessionDiceRoller (not a functional bug, performance concern)"
+        ]
+      }
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_arena_unique_ids.py",
+    "/app/test_reports/pytest/pytest_arena_unique_ids.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "BUG FIX VERIFIED: Arena.jsx addToArena() (line 528-558) now correctly removes 'id' from enemy before sending to backend using destructuring: const { id, ...enemyWithoutId } = enemy",
+    "Backend session_routes.py add_enemy_to_arena (line 1038-1079) correctly generates UUID when no id is provided: 'id': payload.get('id') or str(uuid.uuid4())",
+    "SSE listener arena_enemy_added (line 294-307) has duplicate check: if (prev.find(e => e.id === data.enemy.id)) return prev - prevents duplicate entries in local state",
+    "Each arena instance stores 'originalId' referencing the library enemy, allowing tracking of which template was used",
+    "displayName can be edited separately for each instance without affecting others"
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "100% (8/8)",
+    "frontend": "100% (all bug fixes verified)"
+  },
+  "test_credentials": "Session ID: 68e0aeb0-2f79-406a-b82e-95b12d756a0e | URL: /session/{id}?role=dm",
+  "seed_data_creation": "Created and cleaned up TEST_ enemies during testing",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Arena unique ID bug fix fully tested and working. Backend generates unique UUIDs for each arena instance. Frontend correctly displays multiple instances as separate rows. Each instance can be edited independently (displayName, stats). Pre-existing React warning about 'Maximum update depth exceeded' still present but not affecting functionality.",
+  "verified_features": {
+    "unique_id_generation": {
+      "status": "PASS",
+      "details": "Backend generates unique UUID for each arena enemy when no id is provided in payload"
+    },
+    "multiple_instances_display": {
+      "status": "PASS",
+      "details": "Adding same enemy from library multiple times creates separate rows in arena table"
+    },
+    "independent_editing": {
+      "status": "PASS",
+      "details": "Each instance can have its displayName and stats edited independently without affecting other instances"
+    },
+    "original_id_tracking": {
+      "status": "PASS",
+      "details": "Each arena instance stores originalId referencing the library enemy template"
+    },
+    "sse_duplicate_prevention": {
+      "status": "PASS",
+      "details": "SSE listener has duplicate check to prevent same enemy appearing twice in local state"
+    },
+    "frontend_id_removal": {
+      "status": "PASS",
+      "details": "addToArena() correctly removes id from enemy before sending to backend, forcing UUID generation"
+    }
+  },
+  "bug_fix_verification": {
+    "original_bug": "When same enemy was added multiple times to arena, they behaved as one unit (shared HP/status) because they had the same ID",
+    "root_cause": "Frontend was sending the library enemy's ID to backend, causing all instances to have the same ID",
+    "fix_applied": "Frontend now removes 'id' from enemy payload before sending to backend, backend generates unique UUID for each instance",
+    "verification_method": "1) Created library enemy, 2) Added same enemy 3 times via API without id, 3) Verified all 3 have unique IDs, 4) Updated one instance's displayName, 5) Verified other instances unchanged"
+  }
+}
