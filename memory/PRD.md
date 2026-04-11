@@ -67,6 +67,7 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 - `GET /api/sessions/{id}/events` – lists all events for session
 - `PUT /api/sessions/{id}/events/{event_id}` – updates event (name, status)
 - `POST /api/sessions/{id}/events/{event_id}/archive` – archives event + arena data
+- `PUT /api/sessions/{id}/music` – DM broadcasts music state (videoId, isPlaying, currentTime, videoTitle) via SSE
 
 ## What's Been Completed (Feb–Mar 2026)
 - [x] Rules Wiki full CRUD (topics, articles, image galleries)
@@ -102,6 +103,15 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 - **Root Cause**: Frontend sendete die Bibliotheks-Gegner-ID mit zum Backend, sodass alle Instanzen dieselbe ID bekamen
 - **Fix**: In `Arena.jsx` `addToArena()` wird jetzt die `id` aus dem Payload entfernt (`const { id, ...enemyWithoutId } = enemy`), sodass das Backend für jede Instanz eine neue UUID generiert
 - **Verification**: Alle Tests bestanden - Backend 100% (8/8), Frontend 100%
+
+### Apr 11, 2026 (Session 2)
+- **IMPLEMENTED**: Synchronized YouTube Music Player — full SSE sync between DM and players
+  - Backend: `PUT /api/sessions/{id}/music` broadcasts `music_state` via SSE
+  - DM: Full playback controls (URL input, play/pause, seek, volume)
+  - Player: "ZWERG RADIO" — dwarven-styled radio with volume slider, mute button, track name display
+  - Design: Copper/bronze tones, metallic rivets, rune-style header, scan-line display
+  - Browser autoplay policy handled via "Empfang aktivieren" button
+  - **Verified**: 100% backend (9/9 tests), 100% frontend tests pass
 
 ## Backlog
 ### P0

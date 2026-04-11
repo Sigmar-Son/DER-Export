@@ -70,6 +70,8 @@ useEffect(() => {
 | `logbook_updated`         | Logbuch-Eintrag erstellt/geaendert  | logbook_routes.py:29   | (ueber DiceRoller-Refresh)  |
 | `logbook_deleted`         | Logbuch-Eintrag geloescht           | logbook_routes.py:94   | (ueber DiceRoller-Refresh)  |
 
+| `music_state`             | DM Musik-State geaendert           | session_routes.py        | MusicPlayer/PlayerRadio     |
+
 ### Checkliste fuer neue SSE-Events
 1. Backend: `sse_service.broadcast_to_session()` nach der DB-Operation aufrufen
 2. Alle Werte im Payload serialisieren (datetime, ObjectId)
