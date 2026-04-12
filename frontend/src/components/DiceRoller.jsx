@@ -472,22 +472,55 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
             <Logbook sessionData={sessionData} onTabSave={handleTabSaveRegistration} />
           )}
           {activeTab === 'character' && (
-            sessionData?.role === 'dm' && !dmViewPlayer ? (
-              <div className="text-center py-12">
-                <div className="bg-gradient-to-br from-amber-50 to-yellow-50 border border-amber-200 rounded-lg p-8 max-w-md mx-auto">
-                  <Users className="w-12 h-12 text-amber-600 mx-auto mb-4" />
-                  <h3 className="text-amber-900 text-lg font-semibold mb-2">Kein Spieler ausgewählt</h3>
-                  <p className="text-amber-700 text-sm">
-                    Klicken Sie auf einen Spieler-Badge oben, um dessen Charakterbogen anzuzeigen.
-                  </p>
-                </div>
-              </div>
+            sessionData?.role === 'dm' ? (
+              (() => {
+                const allProfiles = (sessionData?.backendSession?.profiles || []).filter(p => p.role === 'player');
+                return (
+                  <div>
+                    {/* Dropdown für Charakterauswahl */}
+                    <div className="mb-4 flex items-center gap-3">
+                      <label className="text-amber-300 text-sm font-semibold whitespace-nowrap">Charakterbogen von:</label>
+                      <select
+                        value={dmViewPlayer?.id || ''}
+                        onChange={(e) => {
+                          const profile = allProfiles.find(p => p.id === e.target.value);
+                          setDmViewPlayer(profile ? { id: profile.id, ingameName: profile.ingameName } : null);
+                        }}
+                        className="bg-amber-950/60 border border-amber-700/60 text-amber-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/50 min-w-[200px]"
+                        data-testid="dm-character-select"
+                      >
+                        <option value="">— Spieler wählen —</option>
+                        {allProfiles.map(p => (
+                          <option key={p.id} value={p.id}>{p.ingameName}{p.culture ? ` (${p.culture})` : ''}</option>
+                        ))}
+                      </select>
+                    </div>
+                    {dmViewPlayer ? (
+                      <CharacterSheet 
+                        sessionData={sessionData} 
+                        readOnly={true}
+                        viewAsPlayerId={dmViewPlayer.id}
+                        viewAsPlayerName={dmViewPlayer.ingameName}
+                        onTabSave={handleTabSaveRegistration}
+                      />
+                    ) : (
+                      <div className="text-center py-12">
+                        <div className="bg-gradient-to-br from-amber-50 to-yellow-50 border border-amber-200 rounded-lg p-8 max-w-md mx-auto">
+                          <Users className="w-12 h-12 text-amber-600 mx-auto mb-4" />
+                          <h3 className="text-amber-900 text-lg font-semibold mb-2">Kein Spieler ausgewählt</h3>
+                          <p className="text-amber-700 text-sm">
+                            Wähle einen Spieler aus dem Dropdown oben, um dessen Charakterbogen einzusehen.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()
             ) : (
               <CharacterSheet 
                 sessionData={sessionData} 
-                readOnly={sessionData?.role === 'dm'}
-                viewAsPlayerId={sessionData?.role === 'dm' ? dmViewPlayer?.id : undefined}
-                viewAsPlayerName={sessionData?.role === 'dm' ? dmViewPlayer?.ingameName : undefined}
+                readOnly={false}
                 onTabSave={handleTabSaveRegistration}
               />
             )
