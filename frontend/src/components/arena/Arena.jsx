@@ -4,6 +4,7 @@ import { Button } from '../ui/button';
 import { Dice6 } from 'lucide-react';
 import { toast } from '../../hooks/use-toast';
 import { ArenaService } from '../../services/arenaService';
+import { DiceService } from '../../services/diceService';
 
 // Sub-Komponenten
 import ArenaEnemyDetail from './ArenaEnemyDetail';
@@ -90,88 +91,46 @@ const Arena = ({ sessionData, onTabSave, eventId, onArchived }) => {
     }
   }, [showGegnerModal]);
 
-  // SSE Event Listeners
+  // SSE Event Listeners — gleiche Methode wie Reise.jsx (onmessage statt addEventListener)
   React.useEffect(() => {
     if (!sid) return;
-
-    const backendUrl = process.env.REACT_APP_BACKEND_URL || '';
-    const eventSource = new EventSource(`${backendUrl}/api/sse/session/${sid}`);
-
-    // Combat Positions Updates
-    eventSource.addEventListener('arena_positions_updated', (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        setCombatPositions(data.positions || {});
-      } catch (e) {
-        console.error('SSE arena_positions_updated error:', e);
+    const es = DiceService.connectToSSE(sid, (evt) => {
+      // Combat Positions Updates
+      if (evt.type === 'arena_positions_updated') {
+        setCombatPositions(evt.positions || {});
       }
-    });
-
-    // Arena Enemy Added
-    eventSource.addEventListener('arena_enemy_added', (event) => {
-      try {
-        const data = JSON.parse(event.data);
+      // Arena Enemy Added
+      if (evt.type === 'arena_enemy_added' && evt.enemy) {
         setArenaEnemies((prev) => {
-          if (prev.find(e => e.id === data.enemy.id)) return prev;
-          return [...prev, data.enemy];
+          if (prev.find(e => e.id === evt.enemy.id)) return prev;
+          return [...prev, evt.enemy];
         });
-      } catch (e) {
-        console.error('SSE arena_enemy_added error:', e);
       }
-    });
-
-    // Arena Enemy Removed
-    eventSource.addEventListener('arena_enemy_removed', (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        setArenaEnemies((prev) => prev.filter(e => e.id !== data.enemyId));
-      } catch (e) {
-        console.error('SSE arena_enemy_removed error:', e);
+      // Arena Enemy Removed
+      if (evt.type === 'arena_enemy_removed' && evt.enemyId) {
+        setArenaEnemies((prev) => prev.filter(e => e.id !== evt.enemyId));
       }
-    });
-
-    // Arena Enemy Updated
-    eventSource.addEventListener('arena_enemy_updated', (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        setArenaEnemies((prev) => prev.map(e => e.id === data.enemy.id ? data.enemy : e));
-      } catch (e) {
-        console.error('SSE arena_enemy_updated error:', e);
+      // Arena Enemy Updated
+      if (evt.type === 'arena_enemy_updated' && evt.enemy) {
+        setArenaEnemies((prev) => prev.map(e => e.id === evt.enemy.id ? evt.enemy : e));
       }
-    });
-
-    // Arena Combat Closed
-    eventSource.addEventListener('arena_combat_closed', (event) => {
-      try {
+      // Arena Combat Closed
+      if (evt.type === 'arena_combat_closed') {
         setCombatActive(false);
         setArenaEnemies([]);
         setCombatPositions({});
         setSelectedEnemy(null);
         setSelectedPlayer(null);
-      } catch (e) {
-        console.error('SSE arena_combat_closed error:', e);
       }
-    });
-
-    // Arena Combat Reset
-    eventSource.addEventListener('arena_combat_reset', (event) => {
-      try {
+      // Arena Combat Reset
+      if (evt.type === 'arena_combat_reset') {
         setCombatActive(false);
         setCombatPositions({});
         setSelectedEnemy(null);
         setSelectedPlayer(null);
-      } catch (e) {
-        console.error('SSE arena_combat_reset error:', e);
       }
-    });
-
-    eventSource.onerror = () => {
-      eventSource.close();
-    };
-
-    return () => {
-      eventSource.close();
-    };
+    }, () => {});
+    return () => { if (es) es.close(); };
   }, [sid]);
 
   // ============ DATA LOADING ============
