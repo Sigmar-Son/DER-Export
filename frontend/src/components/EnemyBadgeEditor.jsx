@@ -74,7 +74,7 @@ export default function EnemyBadgeEditor({ initial = {}, onSave, onCancel }) {
           />
         </div>
         <div className="flex-shrink-0 ml-2">
-          <DiamondStat label="Attr.stufe" value={form.attributsstufe} onChange={(v) => setField('attributsstufe', v)} />
+          <DiamondStat label="Attributsstufe" value={form.attributsstufe} onChange={(v) => setField('attributsstufe', v)} />
         </div>
       </div>
 

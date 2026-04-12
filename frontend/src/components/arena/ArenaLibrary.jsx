@@ -92,7 +92,7 @@ const ArenaLibrary = ({
       </div>
 
       {creating && (
-        <div className="mb-5" style={{ width: '480px' }}>
+        <div className="mb-5" style={{ width: '560px' }}>
           <EnemyBadgeEditor initial={editInitial || {}} onSave={onSaveNew} onCancel={onCancelNew} />
         </div>
       )}
