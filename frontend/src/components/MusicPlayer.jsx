@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Music, Play, Pause, Volume2, VolumeX, Link, X, Pencil } from 'lucide-react';
+import { Music, Play, Pause, Volume2, VolumeX, Link, X, Pencil, Bookmark, Trash2 } from 'lucide-react';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -38,6 +38,17 @@ const DMControls = ({ sessionId, apiReady }) => {
   const [isEditingName, setIsEditingName] = useState(false);
   const nameInputRef = useRef(null);
 
+  const [savedTracks, setSavedTracks] = useState([]);
+
+  // Load saved tracks on mount
+  useEffect(() => {
+    if (!sessionId) return;
+    fetch(`${API}/api/sessions/${sessionId}/music/tracks`)
+      .then(r => r.json())
+      .then(data => { if (Array.isArray(data)) setSavedTracks(data); })
+      .catch(() => {});
+  }, [sessionId]);
+
   // Broadcast helper — send music state to all players via backend
   const broadcastState = useCallback((overrides = {}) => {
     const state = {
@@ -53,7 +64,36 @@ const DMControls = ({ sessionId, apiReady }) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(state),
     }).catch(() => {});
-  }, [sessionId, videoId, isPlaying, currentTime, videoTitle, urlInput]);
+  }, [sessionId, videoId, isPlaying, currentTime, videoTitle, urlInput, radioName]);
+
+  const handleSaveTrack = useCallback(() => {
+    if (!videoId || !urlInput) return;
+    fetch(`${API}/api/sessions/${sessionId}/music/tracks`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ videoId, title: videoTitle || 'Unbenannt', url: urlInput }),
+    })
+      .then(r => r.json())
+      .then(track => { if (track?.id) setSavedTracks(prev => [...prev, track]); })
+      .catch(() => {});
+  }, [sessionId, videoId, videoTitle, urlInput]);
+
+  const handleDeleteTrack = useCallback((trackId) => {
+    fetch(`${API}/api/sessions/${sessionId}/music/tracks/${trackId}`, { method: 'DELETE' }).catch(() => {});
+    setSavedTracks(prev => prev.filter(t => t.id !== trackId));
+  }, [sessionId]);
+
+  const handleLoadTrack = useCallback((track) => {
+    setUrlInput(track.url);
+    const id = extractVideoId(track.url);
+    if (id) {
+      setVideoId(id);
+      setCurrentTime(0);
+      setIsPlaying(false);
+      setVideoTitle(track.title || '');
+      broadcastState({ videoId: id, isPlaying: false, currentTime: 0, videoTitle: track.title || '', url: track.url });
+    }
+  }, [broadcastState]);
 
   // Create YT player when videoId changes
   useEffect(() => {
@@ -249,6 +289,10 @@ const DMControls = ({ sessionId, apiReady }) => {
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <p className="text-amber-200 text-xs truncate flex-1" title={videoTitle || 'Lädt...'}>{videoTitle || (isLoading ? 'Lädt...' : 'Video')}</p>
+            <button onClick={handleSaveTrack} className="p-1.5 text-amber-400 hover:text-amber-200 hover:bg-amber-800/40 rounded transition-colors" title="Track speichern"
+              data-testid="music-save-track-btn">
+              <Bookmark className="w-4 h-4" />
+            </button>
             <button onClick={handleRemove} className="p-1.5 text-amber-400 hover:text-red-400 hover:bg-red-900/30 rounded transition-colors"><X className="w-4 h-4" /></button>
           </div>
 
@@ -286,6 +330,35 @@ const DMControls = ({ sessionId, apiReady }) => {
 
       {!videoId && !isLoading && (
         <div className="text-center py-3 text-amber-500/70 text-xs italic">Füge einen YouTube-Link ein um Musik abzuspielen</div>
+      )}
+
+      {/* Gespeicherte Tracks */}
+      {savedTracks.length > 0 && (
+        <div className="mt-3 pt-3 border-t border-amber-700/40">
+          <div className="text-amber-400/80 text-[10px] uppercase tracking-wider font-semibold mb-1.5">Gespeichert</div>
+          <div className="space-y-0.5 max-h-32 overflow-y-auto">
+            {savedTracks.map(track => (
+              <div key={track.id} className="group flex items-center gap-1.5 rounded px-1.5 py-1 hover:bg-amber-800/30 transition-colors">
+                <button
+                  onClick={() => handleLoadTrack(track)}
+                  className="flex-1 text-left text-xs text-amber-200 hover:text-amber-100 truncate transition-colors"
+                  title={track.title}
+                  data-testid={`saved-track-${track.id}`}
+                >
+                  {track.title || 'Unbenannt'}
+                </button>
+                <button
+                  onClick={() => handleDeleteTrack(track.id)}
+                  className="opacity-0 group-hover:opacity-100 p-0.5 text-amber-600 hover:text-red-400 transition-all flex-shrink-0"
+                  title="Entfernen"
+                  data-testid={`delete-track-${track.id}`}
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
     </div>
   );

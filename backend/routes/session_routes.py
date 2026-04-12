@@ -786,6 +786,40 @@ async def delete_arena_enemy(session_id: str, enemy_id: str, db: AsyncIOMotorDat
 
 
 # =============================
+# Music Saved Tracks
+# =============================
+
+@router.get("/{session_id}/music/tracks")
+async def list_saved_tracks(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Listet alle gespeicherten Tracks einer Session"""
+    docs = await db.music_tracks.find({"sessionId": session_id}).sort("createdAt", 1).to_list(length=None)
+    for d in docs:
+        d.pop('_id', None)
+    return docs
+
+@router.post("/{session_id}/music/tracks")
+async def save_track(session_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Speichert einen Track für Schnellzugriff"""
+    now = datetime.now(timezone.utc)
+    doc = {
+        "id": str(uuid.uuid4()),
+        "sessionId": session_id,
+        "videoId": payload.get("videoId", ""),
+        "title": payload.get("title", ""),
+        "url": payload.get("url", ""),
+        "createdAt": now,
+    }
+    await db.music_tracks.insert_one(doc)
+    doc.pop('_id', None)
+    return doc
+
+@router.delete("/{session_id}/music/tracks/{track_id}")
+async def delete_saved_track(session_id: str, track_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Löscht einen gespeicherten Track"""
+    await db.music_tracks.delete_one({"id": track_id, "sessionId": session_id})
+    return {"ok": True}
+
+# =============================
 # Session Events (Multi-Event System)
 # =============================
 
