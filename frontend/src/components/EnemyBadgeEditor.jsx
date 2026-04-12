@@ -47,22 +47,22 @@ export default function EnemyBadgeEditor({ initial = {}, onSave, onCancel }) {
   return (
     <div className="p-4 rounded-lg border-2 border-red-300 bg-white shadow-sm">
       {/* Top row */}
-      <div className="flex items-start justify-between mb-3">
-        <div className="flex-1 pr-3">
+      <div className="flex items-start justify-between mb-3 overflow-hidden">
+        <div className="flex-1 pr-3 min-w-0">
           <div className="flex items-baseline gap-1 mb-1">
             <input
               type="text"
               value={form.name}
               onChange={(e) => setField('name', e.target.value)}
               placeholder="Name"
-              className="flex-1 text-lg font-extrabold text-red-900 bg-transparent outline-none border-b border-red-300"
+              className="flex-1 min-w-0 text-lg font-extrabold text-red-900 bg-transparent outline-none border-b border-red-300"
             />
             <input
               type="text"
               value={form.klassifizierung || ''}
               onChange={(e) => setField('klassifizierung', e.target.value)}
               placeholder="[Klassifizierung]"
-              className="w-32 text-xs text-red-600 bg-transparent outline-none border-b border-red-200"
+              className="w-28 text-xs text-red-600 bg-transparent outline-none border-b border-red-200 flex-shrink-0"
             />
           </div>
           <input
@@ -73,9 +73,8 @@ export default function EnemyBadgeEditor({ initial = {}, onSave, onCancel }) {
             className="w-full text-xs text-red-700 bg-transparent outline-none border-b border-red-200"
           />
         </div>
-        <div className="flex-shrink-0">
-          <div className="text-red-700 font-bold text-xs text-right mb-1 uppercase">Attributsstufe</div>
-          <DiamondStat label="" value={form.attributsstufe} onChange={(v) => setField('attributsstufe', v)} />
+        <div className="flex-shrink-0 ml-2">
+          <DiamondStat label="Attr.stufe" value={form.attributsstufe} onChange={(v) => setField('attributsstufe', v)} />
         </div>
       </div>
 
