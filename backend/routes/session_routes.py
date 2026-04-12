@@ -911,6 +911,7 @@ async def update_music_state(session_id: str, payload: Dict[str, Any], db: Async
         "currentTime": payload.get("currentTime", 0),
         "videoTitle": payload.get("videoTitle", ""),
         "url": payload.get("url", ""),
+        "radioName": payload.get("radioName", "Zwerg Radio"),
     }
     
     await sse_service.broadcast_to_session(session_id, {

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Music, Play, Pause, Volume2, VolumeX, Link, X } from 'lucide-react';
+import { Music, Play, Pause, Volume2, VolumeX, Link, X, Pencil } from 'lucide-react';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -34,6 +34,9 @@ const DMControls = ({ sessionId, apiReady }) => {
   const [isPlayerReady, setIsPlayerReady] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [radioName, setRadioName] = useState('Zwerg Radio');
+  const [isEditingName, setIsEditingName] = useState(false);
+  const nameInputRef = useRef(null);
 
   // Broadcast helper — send music state to all players via backend
   const broadcastState = useCallback((overrides = {}) => {
@@ -43,6 +46,7 @@ const DMControls = ({ sessionId, apiReady }) => {
       currentTime: overrides.currentTime !== undefined ? overrides.currentTime : currentTime,
       videoTitle: overrides.videoTitle !== undefined ? overrides.videoTitle : videoTitle,
       url: overrides.url !== undefined ? overrides.url : urlInput,
+      radioName: overrides.radioName !== undefined ? overrides.radioName : radioName,
     };
     fetch(`${API}/api/sessions/${sessionId}/music`, {
       method: 'PUT',
@@ -157,7 +161,20 @@ const DMControls = ({ sessionId, apiReady }) => {
     } catch (_) {}
   }, [duration, isPlayerReady, broadcastState]);
 
-  // Also broadcast title once player is ready and we have it
+  // Focus name input when editing starts
+  useEffect(() => {
+    if (isEditingName && nameInputRef.current) {
+      nameInputRef.current.focus();
+      nameInputRef.current.select();
+    }
+  }, [isEditingName]);
+
+  const handleNameBlur = useCallback(() => {
+    setIsEditingName(false);
+    const trimmed = radioName.trim() || 'Zwerg Radio';
+    setRadioName(trimmed);
+    broadcastState({ radioName: trimmed });
+  }, [radioName, broadcastState]);
   useEffect(() => {
     if (videoTitle && videoId) {
       broadcastState({ videoTitle });
@@ -182,7 +199,26 @@ const DMControls = ({ sessionId, apiReady }) => {
     <div className="bg-gradient-to-br from-amber-900/90 to-red-900/80 rounded-xl border-2 border-amber-600/60 p-4 mb-4 shadow-xl">
       <div className="flex items-center gap-2 mb-3">
         <Music className="w-5 h-5 text-amber-300" />
-        <h3 className="text-amber-100 font-semibold text-sm">Hintergrundmusik</h3>
+        {isEditingName ? (
+          <input
+            ref={nameInputRef}
+            value={radioName}
+            onChange={(e) => setRadioName(e.target.value)}
+            onBlur={handleNameBlur}
+            onKeyDown={(e) => { if (e.key === 'Enter') handleNameBlur(); }}
+            className="bg-amber-950/60 border border-amber-600/60 rounded px-2 py-0.5 text-amber-100 text-sm font-semibold focus:outline-none focus:ring-1 focus:ring-amber-500/50 w-40"
+            data-testid="music-radio-name-input"
+          />
+        ) : (
+          <button
+            onClick={() => setIsEditingName(true)}
+            className="flex items-center gap-1.5 text-amber-100 font-semibold text-sm hover:text-amber-200 transition-colors group"
+            data-testid="music-radio-name-edit-btn"
+          >
+            <span>{radioName}</span>
+            <Pencil className="w-3 h-3 text-amber-500 opacity-0 group-hover:opacity-100 transition-opacity" />
+          </button>
+        )}
       </div>
 
       <div id="yt-dm-player" style={{ position: 'absolute', left: '-9999px', width: '1px', height: '1px' }} />
@@ -388,6 +424,7 @@ const PlayerRadio = ({ sessionId, apiReady }) => {
   const title = musicState?.videoTitle || '';
   const isActive = !!musicState?.videoId;
   const isPlayingNow = musicState?.isPlaying && isPlayerReady;
+  const displayRadioName = musicState?.radioName || 'Zwerg Radio';
 
   return (
     <div className="mb-4 relative" data-testid="player-radio">
@@ -413,8 +450,9 @@ const PlayerRadio = ({ sessionId, apiReady }) => {
         {/* Rune header strip */}
         <div className="mx-3 mt-2 mb-1 py-1 text-center rounded-sm"
           style={{ background: 'linear-gradient(90deg, transparent, rgba(139,105,20,0.3), transparent)', borderTop: '1px solid #8b691440', borderBottom: '1px solid #8b691440' }}>
-          <span className="text-xs tracking-[0.35em] font-bold" style={{ color: '#c4944a', textShadow: '0 0 6px rgba(196,148,74,0.4)', fontFamily: 'serif' }}>
-            ZWERG RADIO
+          <span className="text-xs tracking-[0.35em] font-bold" style={{ color: '#c4944a', textShadow: '0 0 6px rgba(196,148,74,0.4)', fontFamily: 'serif' }}
+            data-testid="player-radio-name">
+            {displayRadioName.toUpperCase()}
           </span>
         </div>
 
