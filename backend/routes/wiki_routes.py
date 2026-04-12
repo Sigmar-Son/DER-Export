@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, Depends, Request, UploadFile, File, Form
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pathlib import Path
 from typing import List, Dict, Any
 from motor.motor_asyncio import AsyncIOMotorDatabase
@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 import uuid
 import os
 import shutil
+import base64
 
 router = APIRouter(prefix="/wiki", tags=["wiki"])
 
@@ -35,32 +36,40 @@ async def create_rulebook(
     files: List[UploadFile] = File(...),
     db: AsyncIOMotorDatabase = Depends(get_database)
 ):
-    """Upload multiple images to create a rulebook"""
+    """Upload multiple images to create a rulebook. Stores base64 in MongoDB for persistence."""
     
     doc_id = str(uuid.uuid4())
     pages = []
     
     try:
         for idx, file in enumerate(files):
-            # Validate content type
             if not file.content_type.startswith("image/"):
-                continue # Skip non-images
-                
-            # Generate filename
+                continue
+
             file_ext = file.filename.split(".")[-1]
             page_id = str(uuid.uuid4())
             filename = f"{doc_id}_{page_id}.{file_ext}"
-            file_path = WIKI_IMAGES_DIR / filename
             
-            # Save file
+            # Read file bytes
+            file_bytes = await file.read()
+            
+            # Save to filesystem (cache)
+            file_path = WIKI_IMAGES_DIR / filename
             with open(file_path, "wb") as buffer:
-                shutil.copyfileobj(file.file, buffer)
-                
-            pages.append(WikiPage(
-                id=page_id,
-                file_path=str(filename), # Store only filename relative to image dir
-                order=idx
-            ))
+                buffer.write(file_bytes)
+            
+            # Encode as base64 for persistent MongoDB storage
+            image_b64 = base64.b64encode(file_bytes).decode("ascii")
+            
+            page_dict = {
+                "id": page_id,
+                "file_path": str(filename),
+                "order": idx,
+                "created_at": datetime.now(timezone.utc),
+                "image_data": image_b64,
+                "content_type": file.content_type,
+            }
+            pages.append(page_dict)
             
         if not pages:
             raise HTTPException(status_code=400, detail="Keine gültigen Bilder hochgeladen")
@@ -68,41 +77,106 @@ async def create_rulebook(
         document_data = {
             'id': doc_id,
             'title': title,
-            'pages': [p.dict() for p in pages],
+            'pages': pages,
             'file_type': 'image_gallery',
             'created_at': datetime.now(timezone.utc)
         }
         
         await db.wiki_documents.insert_one(document_data)
         
-        # Return response compatible model
-        document_data.pop('_id', None)
-        return WikiDocumentResponse(**document_data)
+        # Build response without image_data (too large for JSON response)
+        resp_pages = [{"id": p["id"], "file_path": p["file_path"], "order": p["order"], "created_at": p["created_at"]} for p in pages]
+        resp = {
+            'id': doc_id,
+            'title': title,
+            'pages': resp_pages,
+            'file_type': 'image_gallery',
+            'created_at': document_data['created_at']
+        }
+        return resp
         
     except Exception as e:
         print(f"Upload error: {e}")
         raise HTTPException(status_code=500, detail=f"Fehler beim Upload: {str(e)}")
 
-@router.get("/documents", response_model=List[WikiDocumentResponse])
+@router.get("/documents")
 async def get_documents(db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Get all rulebooks"""
+    """Get all rulebooks. Also backfills image_data into MongoDB for old filesystem-only images."""
     documents = await db.wiki_documents.find({}).sort("title", 1).to_list(length=None)
     response_docs = []
     for doc in documents:
         doc.pop('_id', None)
-        # Ensure compatibility with old PDF docs if any exist (though user asked to delete them)
         if 'pages' not in doc: 
             doc['pages'] = []
-        response_docs.append(WikiDocumentResponse(**doc))
+        
+        # Backfill: If pages lack image_data but file exists on disk, store base64 in DB
+        needs_update = False
+        for page in doc.get('pages', []):
+            if not page.get('image_data'):
+                fp = WIKI_IMAGES_DIR / page.get('file_path', '')
+                if fp.exists():
+                    try:
+                        img_b64 = base64.b64encode(fp.read_bytes()).decode("ascii")
+                        page['image_data'] = img_b64
+                        page['content_type'] = 'image/jpeg'
+                        needs_update = True
+                    except Exception:
+                        pass
+        
+        if needs_update and doc.get('id'):
+            await db.wiki_documents.update_one(
+                {"id": doc["id"]},
+                {"$set": {"pages": doc["pages"]}}
+            )
+        
+        # Build response without image_data
+        clean_pages = []
+        for p in doc.get('pages', []):
+            clean_pages.append({
+                "id": p.get("id", ""),
+                "file_path": p.get("file_path", ""),
+                "order": p.get("order", 0),
+                "created_at": p.get("created_at", datetime.now(timezone.utc)),
+            })
+        
+        response_docs.append({
+            "id": doc.get("id", ""),
+            "title": doc.get("title", ""),
+            "pages": clean_pages,
+            "file_type": doc.get("file_type", "image_gallery"),
+            "created_at": doc.get("created_at", datetime.now(timezone.utc)),
+        })
     return response_docs
 
 @router.get("/images/{filename}")
-async def get_wiki_image(filename: str):
-    """Serve a wiki image"""
+async def get_wiki_image(filename: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Serve a wiki image. Checks filesystem first, falls back to MongoDB base64 storage."""
+    # 1. Try filesystem (fast cache)
     file_path = WIKI_IMAGES_DIR / filename
-    if not file_path.exists():
-        raise HTTPException(status_code=404, detail="Bild nicht gefunden")
-    return FileResponse(file_path)
+    if file_path.exists():
+        return FileResponse(file_path)
+    
+    # 2. Fallback: Restore from MongoDB base64 data
+    doc = await db.wiki_documents.find_one(
+        {"pages.file_path": filename},
+        {"pages.$": 1}
+    )
+    if doc and doc.get("pages"):
+        page = doc["pages"][0]
+        image_data = page.get("image_data")
+        if image_data:
+            img_bytes = base64.b64decode(image_data)
+            content_type = page.get("content_type", "image/jpeg")
+            # Re-save to filesystem for next time
+            try:
+                WIKI_IMAGES_DIR.mkdir(parents=True, exist_ok=True)
+                with open(file_path, "wb") as f:
+                    f.write(img_bytes)
+            except Exception:
+                pass
+            return Response(content=img_bytes, media_type=content_type)
+    
+    raise HTTPException(status_code=404, detail="Bild nicht gefunden")
 
 @router.put("/documents/{doc_id}")
 async def rename_document(doc_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
