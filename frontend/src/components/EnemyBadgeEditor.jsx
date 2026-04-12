@@ -47,7 +47,7 @@ export default function EnemyBadgeEditor({ initial = {}, onSave, onCancel }) {
   return (
     <div className="p-4 rounded-lg border-2 border-red-300 bg-white shadow-sm">
       {/* Top row */}
-      <div className="flex items-start justify-between mb-3 overflow-hidden">
+      <div className="flex items-start justify-between mb-5">
         <div className="flex-1 pr-3 min-w-0">
           <div className="flex items-baseline gap-1 mb-1">
             <input
