@@ -94,10 +94,15 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 - [x] **STANDARDS.md Update**: Added User-Identifikation section (profile.id as primary identifier)
 
 ## Known Issues
-- P1: Character profiles may not load for players joining a session (S2PlayerProfiles.jsx) - UNVERIFIED
 - Minor: "Maximum update depth exceeded" React warning (pre-existing, non-functional)
 
 ## Recent Bug Fixes (Apr 2026)
+### Arena SSE Fix (P0 - FIXED)
+- **Original Bug**: Arena SSE-Events kamen NIE an — `eventSource.addEventListener('arena_positions_updated')` funktioniert nur mit NAMED SSE-Events (`event:` Prefix), aber das Backend sendet UNNAMED Events (nur `data:` Zeilen)
+- **Root Cause**: Falsches SSE-Listener-Pattern in Arena.jsx — `addEventListener` statt `onmessage`
+- **Fix**: Umstellung auf `DiceService.connectToSSE()` mit `onmessage`-Handler (gleiche Methode wie Reise.jsx)
+- **Verification**: 100% Backend (21/21), 100% Frontend — alle Tests bestanden
+
 ### Arena Unique ID Bug (P0 - FIXED)
 - **Original Bug**: Wenn derselbe Gegner mehrfach zur Arena hinzugefügt wurde, verhielten sie sich als eine Einheit (teilten HP/Status) weil sie dieselbe ID hatten
 - **Root Cause**: Frontend sendete die Bibliotheks-Gegner-ID mit zum Backend, sodass alle Instanzen dieselbe ID bekamen
