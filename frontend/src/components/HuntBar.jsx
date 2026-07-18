@@ -333,17 +333,35 @@ const HuntBar = ({ sessionData }) => {
   if (!loaded) return null;
 
   const huntActive = jagdwert >= schwellenwert && schwellenwert > 0;
+  const bannerSrc = huntActive ? '/tokens/banner-jagd.png' : '/tokens/banner-reise.png';
 
   return (
-    <div className="mx-1 my-1 rounded-lg px-2 py-1 relative"
+    <div className="mx-1 my-1 rounded-lg relative overflow-hidden"
       style={{
-        background: 'linear-gradient(180deg, rgba(90,58,16,0.25) 0%, rgba(42,21,9,0.35) 100%)',
-        border: '1px solid rgba(139,105,20,0.4)',
-        boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.2)',
+        border: '1px solid rgba(139,105,20,0.5)',
+        boxShadow: 'inset 0 1px 4px rgba(0,0,0,0.3), 0 2px 8px rgba(0,0,0,0.2)',
+        height: '148px',
       }}
       data-testid="hunt-bar">
 
-      <div className="flex items-center justify-between">
+      {/* Background banner — behind everything */}
+      <img
+        key={bannerSrc}
+        src={bannerSrc}
+        alt=""
+        className="absolute inset-0 w-full h-full object-cover transition-opacity duration-700"
+        style={{ opacity: 0.85 }}
+        draggable={false}
+      />
+      {/* Dark overlay for readability */}
+      <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.25) 100%)' }} />
+
+      {/* Gradient fade to tokens (left + right) */}
+      <div className="absolute left-0 top-0 bottom-0 z-10" style={{ width: '80px', background: 'linear-gradient(to right, rgba(30,18,8,0.9) 0%, rgba(30,18,8,0.5) 50%, transparent 100%)' }} />
+      <div className="absolute right-0 top-0 bottom-0 z-10" style={{ width: '80px', background: 'linear-gradient(to left, rgba(30,18,8,0.9) 0%, rgba(30,18,8,0.5) 50%, transparent 100%)' }} />
+
+      {/* Foreground: Tokens + Help button */}
+      <div className="relative z-20 flex items-center justify-between h-full px-0">
         {/* Jagd-Token (links) */}
         <div className="relative flex-shrink-0" style={{ width: '144px', height: '144px' }}>
           <img src="/tokens/jagd-token.png" alt="Jagd-Token" className="w-full h-full object-contain" draggable={false} data-testid="jagd-token-img" />
@@ -352,14 +370,8 @@ const HuntBar = ({ sessionData }) => {
           </div>
         </div>
 
-        {/* Center */}
-        <div className="flex-1 flex items-center justify-center" data-testid="hunt-bar-center">
-          {huntActive ? (
-            <div className="text-red-600 font-bold text-xs text-center animate-pulse" style={{ fontFamily: 'serif', textShadow: '0 0 8px rgba(220,38,38,0.5)' }}>
-              Die Jagd ist eröffnet!
-            </div>
-          ) : null}
-        </div>
+        {/* Spacer */}
+        <div className="flex-1" />
 
         {/* Schwellen-Token (rechts) */}
         <div className="relative flex-shrink-0" style={{ width: '144px', height: '144px' }}>
@@ -370,14 +382,14 @@ const HuntBar = ({ sessionData }) => {
         </div>
       </div>
 
-      {/* Help button — bottom right, just the icon */}
+      {/* Help button — bottom right, foreground */}
       <button
         onClick={() => setShowPopup(true)}
-        className="absolute bottom-1 right-2 transition-all hover:scale-110 hover:opacity-80"
+        className="absolute bottom-1.5 right-2 z-30 transition-all hover:scale-110 hover:opacity-80"
         title="Erklärung der Zahlenwerte"
         data-testid="hunt-help-btn"
       >
-        <HelpCircle className="w-5 h-5" style={{ color: '#8b6914', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.4))' }} />
+        <HelpCircle className="w-5 h-5" style={{ color: huntActive ? '#d44a4a' : '#c4944a', filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.7))' }} />
       </button>
 
       {/* Popup */}
