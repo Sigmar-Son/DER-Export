@@ -109,6 +109,20 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 - **Fix**: In `Arena.jsx` `addToArena()` wird jetzt die `id` aus dem Payload entfernt (`const { id, ...enemyWithoutId } = enemy`), sodass das Backend für jede Instanz eine neue UUID generiert
 - **Verification**: Alle Tests bestanden - Backend 100% (8/8), Frontend 100%
 
+### Apr 12, 2026
+- **FIXED**: SSE Connectivity — Zentraler SSEManager ersetzt 5 separate EventSource-Verbindungen pro Client durch 1 gemeinsame Verbindung pro Session
+  - Auto-Reconnect mit exponentiellem Backoff (1s, 2s, 4s, 8s, max 15s)
+  - Alle Komponenten (DiceRoller, ActiveUsers, Arena, Reise, PlayerRadio) nutzen `sseManager.subscribe()`
+  - Listener-Management mit Unsubscribe-Pattern
+- **FIXED**: Wiki-Bilder Persistenz — Bilder als Base64 in MongoDB gespeichert, Dateisystem nur als Cache
+  - Automatischer Backfill für bestehende Bilder beim Laden
+  - Fallback: Wenn Datei auf Disk fehlt → aus MongoDB laden und wiederherstellen
+- **IMPROVED**: Wiki-Upload — Client-seitige Bildkomprimierung (>2MB) und Chunked-Upload für mehrere Bilder
+  - Backend: `POST /api/wiki/documents/{id}/pages` zum Zusammenführen von Seiten
+- **IMPLEMENTED**: Radio Schnellzugriff — Gespeicherte Tracks mit `GET/POST/DELETE /api/sessions/{id}/music/tracks`
+- **IMPLEMENTED**: DM Charakterbogen-Dropdown — Alle Spieler-Profile auswählbar
+- **FIXED**: Bibliothek Editor — Attributsstufe-Diamant Layout (Overflow + Rahmenbreite)
+
 ### Apr 11, 2026 (Session 2)
 - **IMPLEMENTED**: Synchronized YouTube Music Player — full SSE sync between DM and players
   - Backend: `PUT /api/sessions/{id}/music` broadcasts `music_state` via SSE
