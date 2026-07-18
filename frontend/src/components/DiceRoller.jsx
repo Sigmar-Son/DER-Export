@@ -16,6 +16,7 @@ import Story from './Story';
 import Arena from './Arena';
 import EventHub from './EventHub';
 import MusicPlayer from './MusicPlayer';
+import HuntBar from './HuntBar';
 
 const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const [numD6, setNumD6] = useState(2);
@@ -287,6 +288,9 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
           backendSession={sessionData?.backendSession}
           onSelectPlayer={handleSelectPlayerForDM}
         />
+
+        {/* Hunt Bar — Jagdwert / Schwellenwert */}
+        <HuntBar sessionData={sessionData} />
 
         {/* Tab Navigation */}
         <div className="mb-0">

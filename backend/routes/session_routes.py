@@ -151,6 +151,44 @@ async def verify_session_password(session_id: str, password_data: dict, db: Asyn
         raise HTTPException(status_code=500, detail=f"Fehler bei der Passwort-Verifizierung: {str(e)}")
 
 # =============================
+# Hunt Values (Jagdwert / Schwellenwert) — Session-global
+# =============================
+
+@router.get("/{session_id}/hunt")
+async def get_hunt_values(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Liest die Jagd- und Schwellenwerte der Session"""
+    doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "jagdwert": 1, "schwellenwert": 1, "id": 1})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Session nicht gefunden")
+    return {"jagdwert": doc.get("jagdwert", 0), "schwellenwert": doc.get("schwellenwert", 0)}
+
+@router.put("/{session_id}/hunt")
+async def update_hunt_values(session_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    """DM aktualisiert die Jagd-/Schwellenwerte. Broadcast per SSE."""
+    update = {}
+    if "jagdwert" in payload:
+        update["jagdwert"] = int(payload["jagdwert"])
+    if "schwellenwert" in payload:
+        update["schwellenwert"] = int(payload["schwellenwert"])
+    
+    if not update:
+        raise HTTPException(status_code=400, detail="Keine Werte angegeben")
+    
+    result = await db.sessions.update_one({"id": session_id}, {"$set": update})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Session nicht gefunden")
+    
+    doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "jagdwert": 1, "schwellenwert": 1})
+    hunt_data = {"jagdwert": doc.get("jagdwert", 0), "schwellenwert": doc.get("schwellenwert", 0)}
+    
+    await sse_service.broadcast_to_session(session_id, {
+        "type": "hunt_updated",
+        "data": hunt_data
+    })
+    
+    return {"ok": True, **hunt_data}
+
+# =============================
 # Online User Management (Heartbeat-basiert)
 # =============================
 

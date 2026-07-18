@@ -114,6 +114,15 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 - **Fix**: In `Arena.jsx` `addToArena()` wird jetzt die `id` aus dem Payload entfernt (`const { id, ...enemyWithoutId } = enemy`), sodass das Backend für jede Instanz eine neue UUID generiert
 - **Verification**: Alle Tests bestanden - Backend 100% (8/8), Frontend 100%
 
+### Jul 18, 2026
+- **IMPLEMENTED**: Hunt Bar (Jagdwert / Schwellenwert) — Saurons Blick Mechanik
+  - Jagd-Token (links) + Schwellen-Token (rechts) mit originalen Token-Bildern
+  - Zahlenwerte im Pergament-Feld der Tokens, DM editierbar (onBlur), Spieler read-only
+  - SSE-synchronisiert via `hunt_updated` Event
+  - "Die Jagd ist eröffnet!" Alarm wenn Jagdwert >= Schwellenwert
+  - Backend: `GET/PUT /api/sessions/{id}/hunt`
+  - Platzierung: Zwischen Aktive Spieler und Tab-Reitern
+
 ### Apr 12, 2026
 - **FIXED**: SSE Connectivity — Zentraler SSEManager ersetzt 5 separate EventSource-Verbindungen pro Client durch 1 gemeinsame Verbindung pro Session
   - Auto-Reconnect mit exponentiellem Backoff (1s, 2s, 4s, 8s, max 15s)
