@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { HelpCircle, X, Plus, Trash2 } from 'lucide-react';
+import { HelpCircle, X } from 'lucide-react';
 import { sseManager } from '../services/diceService';
 
 const API = process.env.REACT_APP_BACKEND_URL;
@@ -85,7 +85,8 @@ const TokenValue = ({ value, onChange, readOnly, testId, lightText }) => {
 const HuntPopup = ({ isDM, modifiers, onSave, onClose }) => {
   const [activeTab, setActiveTab] = useState('jagd');
   const [rows, setRows] = useState({ jagd: [], schwelle: [] });
-  const dragRef = useRef(null);
+  const [newMod, setNewMod] = useState('');
+  const [newDesc, setNewDesc] = useState('');
   const [pos, setPos] = useState({ x: 200, y: 120 });
   const dragging = useRef(false);
   const dragOffset = useRef({ x: 0, y: 0 });
@@ -97,7 +98,6 @@ const HuntPopup = ({ isDM, modifiers, onSave, onClose }) => {
     });
   }, [modifiers]);
 
-  // Drag handlers
   const onMouseDown = (e) => {
     if (e.target.closest('input, button, textarea')) return;
     dragging.current = true;
@@ -105,160 +105,171 @@ const HuntPopup = ({ isDM, modifiers, onSave, onClose }) => {
     e.preventDefault();
   };
   useEffect(() => {
-    const onMove = (e) => {
-      if (!dragging.current) return;
-      setPos({ x: e.clientX - dragOffset.current.x, y: e.clientY - dragOffset.current.y });
-    };
+    const onMove = (e) => { if (dragging.current) setPos({ x: e.clientX - dragOffset.current.x, y: e.clientY - dragOffset.current.y }); };
     const onUp = () => { dragging.current = false; };
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
     return () => { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
   }, []);
 
+  // Reset input fields when switching tabs
+  useEffect(() => { setNewMod(''); setNewDesc(''); }, [activeTab]);
+
   const currentRows = rows[activeTab] || [];
 
-  const updateRow = (idx, field, value) => {
-    setRows(prev => {
-      const copy = { ...prev, [activeTab]: prev[activeTab].map((r, i) => i === idx ? { ...r, [field]: value } : r) };
-      return copy;
-    });
-  };
-
-  const addRow = () => {
-    setRows(prev => ({
-      ...prev,
-      [activeTab]: [...prev[activeTab], { mod: 0, desc: '' }],
-    }));
+  const addEntry = () => {
+    if (!newMod && !newDesc) return;
+    const entry = { mod: newMod || '0', desc: newDesc || '' };
+    const updated = { ...rows, [activeTab]: [entry, ...rows[activeTab]] };
+    setRows(updated);
+    onSave(updated);
+    setNewMod('');
+    setNewDesc('');
   };
 
   const removeRow = (idx) => {
-    setRows(prev => ({
-      ...prev,
-      [activeTab]: prev[activeTab].filter((_, i) => i !== idx),
-    }));
-  };
-
-  const handleSave = () => {
-    onSave(rows);
+    const updated = { ...rows, [activeTab]: rows[activeTab].filter((_, i) => i !== idx) };
+    setRows(updated);
+    onSave(updated);
   };
 
   const sum = currentRows.reduce((s, r) => s + (parseInt(r.mod, 10) || 0), 0);
+  const isJagd = activeTab === 'jagd';
+
+  // Color themes
+  const theme = isJagd ? {
+    bg: 'linear-gradient(145deg, #3d2a14 0%, #2a1a0a 100%)',
+    border: '#8b6914',
+    header: 'linear-gradient(90deg, #5a3a10, #8b6914, #5a3a10)',
+    toggleBg: 'bg-amber-800/60',
+    toggleText: 'text-amber-100',
+    label: 'Jagdwert',
+    labelAlt: 'Schwellenwert',
+    accent: '#c4944a',
+    inputBorder: 'border-amber-700/50',
+    inputBg: 'bg-amber-950/60',
+    textMuted: 'text-amber-500/70',
+    textBody: 'text-amber-200/90',
+    textSum: 'text-amber-300',
+    sumVal: 'text-amber-100',
+    footerBorder: 'rgba(139,105,20,0.3)',
+  } : {
+    bg: 'linear-gradient(145deg, #2a0a0a 0%, #1a0505 100%)',
+    border: '#8b1a1a',
+    header: 'linear-gradient(90deg, #4a0e0e, #8b1a1a, #4a0e0e)',
+    toggleBg: 'bg-red-900/60',
+    toggleText: 'text-red-100',
+    label: 'Schwellenwert',
+    labelAlt: 'Jagdwert',
+    accent: '#d44a4a',
+    inputBorder: 'border-red-800/50',
+    inputBg: 'bg-red-950/60',
+    textMuted: 'text-red-500/70',
+    textBody: 'text-red-200/90',
+    textSum: 'text-red-300',
+    sumVal: 'text-red-100',
+    footerBorder: 'rgba(139,20,20,0.3)',
+  };
 
   return (
     <div
-      ref={dragRef}
-      className="fixed z-50 rounded-xl shadow-2xl"
+      className="fixed z-50 rounded-xl shadow-2xl transition-colors duration-300"
       style={{
-        left: pos.x, top: pos.y,
-        width: '420px',
-        background: 'linear-gradient(145deg, #3d2a14 0%, #2a1a0a 100%)',
-        border: '2px solid #8b6914',
+        left: pos.x, top: pos.y, width: '420px',
+        background: theme.bg,
+        border: `2px solid ${theme.border}`,
         boxShadow: '0 8px 32px rgba(0,0,0,0.6)',
-        cursor: dragging.current ? 'grabbing' : 'default',
       }}
       data-testid="hunt-popup"
     >
-      {/* Header — draggable */}
+      {/* Header */}
       <div
-        className="flex items-center justify-between px-4 py-2 rounded-t-xl select-none"
-        style={{ background: 'linear-gradient(90deg, #5a3a10, #8b6914, #5a3a10)', cursor: 'grab' }}
+        className="flex items-center justify-between px-4 py-2 rounded-t-xl select-none transition-colors duration-300"
+        style={{ background: theme.header, cursor: 'grab' }}
         onMouseDown={onMouseDown}
       >
-        {/* Tabs */}
-        <div className="flex gap-1">
-          <button
-            onClick={() => setActiveTab('jagd')}
-            className={`px-3 py-1 text-xs font-bold rounded transition-colors ${
-              activeTab === 'jagd'
-                ? 'bg-amber-900/80 text-amber-100'
-                : 'text-amber-300/70 hover:text-amber-200'
-            }`}
-            data-testid="hunt-popup-tab-jagd"
-          >
-            Jagdwert
-          </button>
-          <button
-            onClick={() => setActiveTab('schwelle')}
-            className={`px-3 py-1 text-xs font-bold rounded transition-colors ${
-              activeTab === 'schwelle'
-                ? 'bg-amber-900/80 text-amber-100'
-                : 'text-amber-300/70 hover:text-amber-200'
-            }`}
-            data-testid="hunt-popup-tab-schwelle"
-          >
-            Schwellenwert
-          </button>
-        </div>
+        <button
+          onClick={() => setActiveTab(isJagd ? 'schwelle' : 'jagd')}
+          className={`px-3 py-1 text-sm font-bold rounded transition-colors ${theme.toggleBg} ${theme.toggleText}`}
+          data-testid="hunt-popup-toggle"
+        >
+          {theme.label}
+        </button>
         <button onClick={onClose} className="text-amber-400 hover:text-amber-200 transition-colors p-1" data-testid="hunt-popup-close">
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Table */}
-      <div className="px-4 py-3 max-h-[320px] overflow-y-auto">
-        {/* Table header */}
-        <div className="flex gap-2 mb-2 text-[10px] uppercase tracking-wider text-amber-500/70 font-semibold">
-          <div className="w-16 text-center">Mod.</div>
-          <div className="flex-1">Erklärung</div>
-          {isDM && <div className="w-7" />}
+      {/* DM Input row at top */}
+      {isDM && (
+        <div className="px-4 pt-3 pb-1">
+          <div className="flex gap-2 items-center">
+            <input
+              type="text"
+              value={newMod}
+              onChange={(e) => setNewMod(e.target.value.replace(/[^0-9+\-]/g, ''))}
+              onKeyDown={(e) => { if (e.key === 'Enter') addEntry(); }}
+              placeholder="±"
+              className={`w-14 text-center ${theme.inputBg} border ${theme.inputBorder} rounded px-1 py-1.5 text-sm ${theme.toggleText} placeholder-gray-500 focus:outline-none focus:ring-1`}
+              style={{ focusRingColor: theme.accent }}
+              data-testid="hunt-new-mod"
+            />
+            <input
+              type="text"
+              value={newDesc}
+              onChange={(e) => setNewDesc(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') addEntry(); }}
+              placeholder="Beschreibung eingeben..."
+              className={`flex-1 ${theme.inputBg} border ${theme.inputBorder} rounded px-2 py-1.5 text-sm ${theme.toggleText} placeholder-gray-500 focus:outline-none focus:ring-1`}
+              data-testid="hunt-new-desc"
+            />
+            <button
+              onClick={addEntry}
+              className="px-2.5 py-1.5 rounded text-xs font-bold transition-colors"
+              style={{ background: theme.accent, color: '#1a0a05' }}
+              data-testid="hunt-add-entry"
+            >
+              +
+            </button>
+          </div>
         </div>
+      )}
 
-        {/* Rows */}
+      {/* Table header */}
+      <div className={`flex gap-2 px-4 pt-2 pb-1 text-[10px] uppercase tracking-wider ${theme.textMuted} font-semibold`}>
+        <div className="w-14 text-center">Mod.</div>
+        <div className="flex-1">Erklärung</div>
+      </div>
+
+      {/* Entries — newest first */}
+      <div className="px-4 pb-2 max-h-[260px] overflow-y-auto">
         {currentRows.map((row, idx) => (
-          <div key={idx} className="flex gap-2 items-start mb-1.5">
-            {isDM ? (
-              <input
-                type="text"
-                value={row.mod}
-                onChange={(e) => updateRow(idx, 'mod', e.target.value.replace(/[^0-9+\-]/g, ''))}
-                onBlur={handleSave}
-                className="w-16 text-center bg-amber-950/60 border border-amber-700/50 rounded px-1 py-1 text-sm text-amber-100 focus:outline-none focus:ring-1 focus:ring-amber-500/50"
-                data-testid={`hunt-mod-input-${idx}`}
-              />
-            ) : (
-              <div className="w-16 text-center text-sm text-amber-200 font-semibold py-1">{row.mod}</div>
-            )}
-            {isDM ? (
-              <input
-                type="text"
-                value={row.desc}
-                onChange={(e) => updateRow(idx, 'desc', e.target.value)}
-                onBlur={handleSave}
-                placeholder="Beschreibung..."
-                className="flex-1 bg-amber-950/60 border border-amber-700/50 rounded px-2 py-1 text-sm text-amber-100 placeholder-amber-600/50 focus:outline-none focus:ring-1 focus:ring-amber-500/50"
-                data-testid={`hunt-desc-input-${idx}`}
-              />
-            ) : (
-              <div className="flex-1 text-sm text-amber-200/90 py-1">{row.desc || '—'}</div>
-            )}
+          <div key={idx} className="flex gap-2 items-center py-1 group" style={{ borderBottom: `1px solid ${theme.footerBorder}` }}>
+            <div className={`w-14 text-center text-sm font-semibold ${theme.toggleText}`}>{row.mod}</div>
+            <div className={`flex-1 text-sm ${theme.textBody}`}>{row.desc || '—'}</div>
             {isDM && (
-              <button onClick={() => { removeRow(idx); setTimeout(handleSave, 50); }}
-                className="w-7 h-7 flex items-center justify-center text-amber-600 hover:text-red-400 transition-colors flex-shrink-0"
-                data-testid={`hunt-row-delete-${idx}`}>
-                <Trash2 className="w-3.5 h-3.5" />
+              <button
+                onClick={() => removeRow(idx)}
+                className="opacity-0 group-hover:opacity-100 p-0.5 transition-opacity"
+                style={{ color: theme.accent }}
+                data-testid={`hunt-row-delete-${idx}`}
+              >
+                <X className="w-3 h-3" />
               </button>
             )}
           </div>
         ))}
-
         {currentRows.length === 0 && (
-          <div className="text-center text-amber-600/50 text-xs italic py-4">Keine Einträge</div>
+          <div className={`text-center ${theme.textMuted} text-xs italic py-4`}>Keine Einträge</div>
         )}
       </div>
 
-      {/* Footer — Sum + Add */}
-      <div className="px-4 py-2 flex items-center justify-between rounded-b-xl"
-        style={{ borderTop: '1px solid rgba(139,105,20,0.3)', background: 'rgba(0,0,0,0.15)' }}>
-        <div className="text-sm font-bold text-amber-300" style={{ fontFamily: 'serif' }}>
-          Summe: <span className="text-amber-100">{sum}</span>
+      {/* Footer — Sum */}
+      <div className="px-4 py-2 rounded-b-xl transition-colors duration-300"
+        style={{ borderTop: `1px solid ${theme.footerBorder}`, background: 'rgba(0,0,0,0.15)' }}>
+        <div className={`text-sm font-bold ${theme.textSum}`} style={{ fontFamily: 'serif' }}>
+          Summe: <span className={theme.sumVal}>{sum}</span>
         </div>
-        {isDM && (
-          <button onClick={addRow}
-            className="flex items-center gap-1 text-xs text-amber-400 hover:text-amber-200 transition-colors px-2 py-1 rounded hover:bg-amber-900/30"
-            data-testid="hunt-add-row">
-            <Plus className="w-3.5 h-3.5" /> Zeile
-          </button>
-        )}
       </div>
     </div>
   );
@@ -359,19 +370,14 @@ const HuntBar = ({ sessionData }) => {
         </div>
       </div>
 
-      {/* Help button — bottom right */}
+      {/* Help button — bottom right, just the icon */}
       <button
         onClick={() => setShowPopup(true)}
-        className="absolute bottom-1.5 right-2.5 w-6 h-6 flex items-center justify-center rounded-full transition-all hover:scale-110"
-        style={{
-          background: 'radial-gradient(circle at 35% 35%, #8b6914, #5a3a10 80%)',
-          border: '1px solid #c4944a40',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
-        }}
+        className="absolute bottom-1 right-2 transition-all hover:scale-110 hover:opacity-80"
         title="Erklärung der Zahlenwerte"
         data-testid="hunt-help-btn"
       >
-        <HelpCircle className="w-3.5 h-3.5 text-amber-200" />
+        <HelpCircle className="w-5 h-5" style={{ color: '#8b6914', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.4))' }} />
       </button>
 
       {/* Popup */}
