@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Music, Play, Pause, Volume2, VolumeX, Link, X, Pencil, Bookmark, Trash2 } from 'lucide-react';
+import { sseManager } from '../services/diceService';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -377,20 +378,15 @@ const PlayerRadio = ({ sessionId, apiReady }) => {
   const [hasInteracted, setHasInteracted] = useState(false);
   const pendingStateRef = useRef(null);
 
-  // SSE listener for music_state from DM
+  // SSE listener for music_state from DM — shared connection via sseManager
   useEffect(() => {
     if (!sessionId) return;
-    const url = `${API}/api/sse/session/${sessionId}`;
-    const es = new EventSource(url);
-    es.onmessage = (event) => {
-      try {
-        const parsed = JSON.parse(event.data);
-        if (parsed.type === 'music_state' && parsed.data) {
-          setMusicState(parsed.data);
-        }
-      } catch (_) {}
-    };
-    return () => es.close();
+    const unsubscribe = sseManager.subscribe(sessionId, (parsed) => {
+      if (parsed.type === 'music_state' && parsed.data) {
+        setMusicState(parsed.data);
+      }
+    });
+    return () => unsubscribe();
   }, [sessionId]);
 
   // Create / sync YT player when musicState changes

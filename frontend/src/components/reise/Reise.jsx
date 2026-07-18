@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Footprints, Scroll, BookOpen } from 'lucide-react';
-import { DiceService } from '../../services/diceService';
+import { sseManager } from '../../services/diceService';
 import { toast } from '../../hooks/use-toast';
 
 // Sub-Komponenten
@@ -56,7 +56,7 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
   // SSE-Sync
   useEffect(() => {
     if (!sid) return;
-    const es = DiceService.connectToSSE(sid, (evt) => {
+    const unsubscribe = sseManager.subscribe(sid, (evt) => {
       if (evt.type === 'event_updated' && evt.data?.id === eventId) {
         const d = evt.data;
         if (d.status !== undefined) setStatus(d.status);
@@ -72,8 +72,8 @@ const Reise = ({ sessionData, eventId, eventData, onArchived }) => {
         if (d.reactions !== undefined) setReactions(d.reactions);
         if (d.currentRoll !== undefined) setCurrentRoll(d.currentRoll);
       }
-    }, () => {});
-    return () => { if (es) es.close(); };
+    });
+    return () => unsubscribe();
   }, [sid, eventId]);
 
   useEffect(() => {

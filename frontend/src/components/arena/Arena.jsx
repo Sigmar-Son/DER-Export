@@ -4,7 +4,7 @@ import { Button } from '../ui/button';
 import { Dice6 } from 'lucide-react';
 import { toast } from '../../hooks/use-toast';
 import { ArenaService } from '../../services/arenaService';
-import { DiceService } from '../../services/diceService';
+import { sseManager } from '../../services/diceService';
 
 // Sub-Komponenten
 import ArenaEnemyDetail from './ArenaEnemyDetail';
@@ -91,10 +91,10 @@ const Arena = ({ sessionData, onTabSave, eventId, onArchived }) => {
     }
   }, [showGegnerModal]);
 
-  // SSE Event Listeners — gleiche Methode wie Reise.jsx (onmessage statt addEventListener)
+  // SSE Event Listeners — gemeinsame Verbindung via sseManager
   React.useEffect(() => {
     if (!sid) return;
-    const es = DiceService.connectToSSE(sid, (evt) => {
+    const unsubscribe = sseManager.subscribe(sid, (evt) => {
       // Combat Positions Updates
       if (evt.type === 'arena_positions_updated') {
         setCombatPositions(evt.positions || {});
@@ -129,8 +129,8 @@ const Arena = ({ sessionData, onTabSave, eventId, onArchived }) => {
         setSelectedEnemy(null);
         setSelectedPlayer(null);
       }
-    }, () => {});
-    return () => { if (es) es.close(); };
+    });
+    return () => unsubscribe();
   }, [sid]);
 
   // ============ DATA LOADING ============

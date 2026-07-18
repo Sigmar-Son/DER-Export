@@ -6,7 +6,7 @@ import { Label } from './ui/label';
 import { Separator } from './ui/separator';
 import { Dice6, Users, Zap, Shield, AlertTriangle, Target, ScrollText, BookOpen, Feather, Swords, MapPin, ChevronRight, Clock } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
-import { DiceService } from '../services/diceService';
+import { DiceService, sseManager } from '../services/diceService';
 import { SessionService } from '../services/sessionService';
 import ActiveUsers from './ActiveUsers';
 import Logbook from './Logbook';
@@ -69,9 +69,9 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
     };
     initData();
 
-    let eventSource = null;
+    let unsubscribe = null;
     if (sessionData?.sessionId) {
-      eventSource = DiceService.connectToSSE(
+      unsubscribe = sseManager.subscribe(
         sessionData.sessionId,
         async (eventData) => {
           if (eventData.type === 'dice_roll') {
@@ -89,12 +89,10 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
           } else if (['event_created', 'event_updated', 'event_archived'].includes(eventData.type)) {
             loadActiveEvents();
           }
-        },
-        () => {}
+        }
       );
-      window.diceRollerCleanup = () => { if (eventSource) eventSource.close(); };
     }
-    return () => { if (eventSource) eventSource.close(); };
+    return () => { if (unsubscribe) unsubscribe(); };
   }, [sessionData?.sessionId]);
 
   // Prüfe Arena-Notification für Spieler

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Crown, Users } from 'lucide-react';
-import { DiceService } from '../services/diceService';
+import { sseManager } from '../services/diceService';
 
 const ActiveUsers = ({ sessionData, backendSession, onSelectPlayer }) => {
   const [activeUsers, setActiveUsers] = useState([]);
@@ -51,19 +51,16 @@ const ActiveUsers = ({ sessionData, backendSession, onSelectPlayer }) => {
   useEffect(() => {
     if (!sessionData?.sessionId) return;
 
-    const eventSource = DiceService.connectToSSE(
+    const unsubscribe = sseManager.subscribe(
       sessionData.sessionId,
       (event) => {
         if (event.type === 'online_users_updated' && event.data?.onlineUsers) {
           setOnlineUserIds(event.data.onlineUsers);
         }
-      },
-      () => {}
+      }
     );
 
-    return () => {
-      if (eventSource) eventSource.close();
-    };
+    return () => unsubscribe();
   }, [sessionData?.sessionId]);
 
   if (!activeUsers.length) return null;

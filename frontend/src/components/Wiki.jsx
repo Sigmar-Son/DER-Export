@@ -204,6 +204,37 @@ const Wiki = ({ sessionData }) => {
 
   // --- Rulebook (Image Gallery) Management ---
 
+  // Compress image if larger than maxSize bytes using canvas
+  const compressImage = (file, maxSize = 2 * 1024 * 1024) => {
+    return new Promise((resolve) => {
+      if (file.size <= maxSize) { resolve(file); return; }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          // Scale down if very large
+          let w = img.width, h = img.height;
+          const maxDim = 3000;
+          if (w > maxDim || h > maxDim) {
+            const ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          canvas.toBlob((blob) => {
+            resolve(new File([blob], file.name, { type: 'image/jpeg' }));
+          }, 'image/jpeg', 0.85);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
   const handleUploadRulebook = async () => {
     if (!uploadTitle.trim() || !fileInputRef.current?.files?.length) {
         toast({ title: "Fehler", description: "Titel und Bilder erforderlich", variant: "destructive" });
@@ -211,34 +242,64 @@ const Wiki = ({ sessionData }) => {
     }
 
     setIsUploading(true);
-    const formData = new FormData();
-    formData.append('title', uploadTitle);
     
-    // Append all selected files
-    Array.from(fileInputRef.current.files).forEach(file => {
-        formData.append('files', file);
-    });
-
     try {
-        const res = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/wiki/rulebooks`, {
+        // Compress all files first
+        const rawFiles = Array.from(fileInputRef.current.files);
+        const files = await Promise.all(rawFiles.map(f => compressImage(f)));
+        
+        // Upload one file at a time to avoid proxy size limits
+        let createdDoc = null;
+        
+        if (files.length === 1 || files.reduce((sum, f) => sum + f.size, 0) < 1.5 * 1024 * 1024) {
+          // Small enough for single request
+          const formData = new FormData();
+          formData.append('title', uploadTitle);
+          files.forEach(file => formData.append('files', file));
+          const res = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/wiki/rulebooks`, {
             method: 'POST',
             body: formData
-        });
-
-        if (res.ok) {
-            const newDoc = await res.json();
-            setDocuments([...documents, newDoc]);
-            setUploadTitle('');
-            if (fileInputRef.current) fileInputRef.current.value = '';
-            setIsUploadModalOpen(false);
-            toast({ title: "Erfolg", description: "Regelwerk hochgeladen" });
+          });
+          if (!res.ok) throw new Error((await res.json()).detail || 'Upload fehlgeschlagen');
+          createdDoc = await res.json();
         } else {
-            const err = await res.json();
-            toast({ title: "Fehler", description: err.detail || "Upload fehlgeschlagen", variant: "destructive" });
+          // Upload files individually, then combine
+          for (let i = 0; i < files.length; i++) {
+            const formData = new FormData();
+            formData.append('title', i === 0 ? uploadTitle : `__append__${createdDoc?.id}`);
+            formData.append('files', files[i]);
+            const res = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/wiki/rulebooks`, {
+              method: 'POST',
+              body: formData
+            });
+            if (!res.ok) throw new Error((await res.json()).detail || `Upload Seite ${i+1} fehlgeschlagen`);
+            const doc = await res.json();
+            if (i === 0) {
+              createdDoc = doc;
+            } else {
+              // Append pages to first doc
+              await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/wiki/documents/${createdDoc.id}/pages`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sourceDocId: doc.id })
+              });
+            }
+          }
+        }
+        
+        if (createdDoc) {
+          // Reload documents to get final state
+          const docRes = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/wiki/documents`);
+          const docs = await docRes.json();
+          setDocuments(docs);
+          setUploadTitle('');
+          if (fileInputRef.current) fileInputRef.current.value = '';
+          setIsUploadModalOpen(false);
+          toast({ title: "Erfolg", description: `Regelwerk hochgeladen (${files.length} Seiten)` });
         }
     } catch (e) {
         console.error(e);
-        toast({ title: "Fehler", description: "Netzwerkfehler", variant: "destructive" });
+        toast({ title: "Fehler", description: e.message || "Netzwerkfehler", variant: "destructive" });
     } finally {
         setIsUploading(false);
     }

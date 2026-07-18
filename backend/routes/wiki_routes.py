@@ -192,7 +192,35 @@ async def rename_document(doc_id: str, payload: Dict[str, Any], db: AsyncIOMotor
     updated = await db.wiki_documents.find_one({"id": doc_id})
     updated.pop('_id', None)
     if 'pages' not in updated: updated['pages'] = []
-    return WikiDocumentResponse(**updated)
+    clean_pages = [{"id": p.get("id",""), "file_path": p.get("file_path",""), "order": p.get("order",0), "created_at": p.get("created_at")} for p in updated.get("pages",[])]
+    return {"id": updated["id"], "title": updated["title"], "pages": clean_pages, "file_type": updated.get("file_type","image_gallery"), "created_at": updated.get("created_at")}
+
+@router.post("/documents/{doc_id}/pages")
+async def merge_pages(doc_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Merge pages from a source document into the target document, then delete source."""
+    source_id = payload.get("sourceDocId")
+    if not source_id:
+        raise HTTPException(status_code=400, detail="sourceDocId required")
+    
+    source = await db.wiki_documents.find_one({"id": source_id})
+    target = await db.wiki_documents.find_one({"id": doc_id})
+    if not source or not target:
+        raise HTTPException(status_code=404, detail="Document not found")
+    
+    existing_pages = target.get("pages", [])
+    new_pages = source.get("pages", [])
+    # Adjust order for appended pages
+    max_order = max((p.get("order", 0) for p in existing_pages), default=-1)
+    for i, p in enumerate(new_pages):
+        p["order"] = max_order + 1 + i
+    
+    merged = existing_pages + new_pages
+    await db.wiki_documents.update_one({"id": doc_id}, {"$set": {"pages": merged}})
+    
+    # Delete the source document (it was a temp upload)
+    await db.wiki_documents.delete_one({"id": source_id})
+    
+    return {"ok": True, "totalPages": len(merged)}
 
 @router.delete("/documents/{doc_id}")
 async def delete_document(doc_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
