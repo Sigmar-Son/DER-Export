@@ -104,7 +104,7 @@ const DMControls = ({ sessionId, apiReady }) => {
     setIsPlayerReady(false);
 
     if (playerRef.current) {
-      try { playerRef.current.destroy(); } catch (_) {}
+      try { playerRef.current.destroy(); } catch (_) { /* YT API */ }
       playerRef.current = null;
     }
 
@@ -122,7 +122,7 @@ const DMControls = ({ sessionId, apiReady }) => {
               try {
                 const d = e.target.getVideoData();
                 if (d?.title) setVideoTitle(d.title);
-              } catch (_) {}
+              } catch (_) { /* YT API */ }
             },
             onStateChange: (e) => {
               if (e.data === window.YT.PlayerState.ENDED) { setIsPlaying(false); setCurrentTime(0); }
@@ -143,14 +143,14 @@ const DMControls = ({ sessionId, apiReady }) => {
 
   // Cleanup
   useEffect(() => () => {
-    if (playerRef.current) { try { playerRef.current.destroy(); } catch (_) {} }
+    if (playerRef.current) { try { playerRef.current.destroy(); } catch (_) { /* YT API */ } }
   }, []);
 
   // Time update loop
   useEffect(() => {
     if (!isPlayerReady || !playerRef.current) return;
     const iv = setInterval(() => {
-      try { setCurrentTime(playerRef.current?.getCurrentTime?.() || 0); } catch (_) {}
+      try { setCurrentTime(playerRef.current?.getCurrentTime?.() || 0); } catch (_) { /* YT API */ }
     }, 250);
     return () => clearInterval(iv);
   }, [isPlayerReady]);
@@ -158,7 +158,7 @@ const DMControls = ({ sessionId, apiReady }) => {
   // Volume sync
   useEffect(() => {
     if (!playerRef.current || !isPlayerReady) return;
-    try { playerRef.current.setVolume(isMuted ? 0 : volume); } catch (_) {}
+    try { playerRef.current.setVolume(isMuted ? 0 : volume); } catch (_) { /* YT API */ }
   }, [volume, isMuted, isPlayerReady]);
 
   const handleLoadUrl = useCallback(() => {
@@ -187,7 +187,7 @@ const DMControls = ({ sessionId, apiReady }) => {
         const t = playerRef.current.getCurrentTime?.() || 0;
         broadcastState({ isPlaying: true, currentTime: t });
       }
-    } catch (_) {}
+    } catch (e) { console.warn('YT playback control failed:', e.message); }
   }, [isPlaying, isPlayerReady, broadcastState]);
 
   const handleSeek = useCallback((e) => {
@@ -199,7 +199,7 @@ const DMControls = ({ sessionId, apiReady }) => {
       playerRef.current.seekTo(t, true);
       setCurrentTime(t);
       broadcastState({ currentTime: t });
-    } catch (_) {}
+    } catch (e) { console.warn('YT seek failed:', e.message); }
   }, [duration, isPlayerReady, broadcastState]);
 
   // Focus name input when editing starts
@@ -224,7 +224,7 @@ const DMControls = ({ sessionId, apiReady }) => {
 
   const handleRemove = useCallback(() => {
     if (playerRef.current) {
-      try { playerRef.current.stopVideo(); playerRef.current.destroy(); } catch (_) {}
+      try { playerRef.current.stopVideo(); playerRef.current.destroy(); } catch (_) { /* YT API */ }
       playerRef.current = null;
     }
     setVideoId(null); setVideoTitle(''); setIsPlaying(false);
@@ -394,7 +394,7 @@ const PlayerRadio = ({ sessionId, apiReady }) => {
     if (!apiReady || !musicState?.videoId) {
       // DM removed track
       if (playerRef.current && !musicState?.videoId) {
-        try { playerRef.current.destroy(); } catch (_) {}
+        try { playerRef.current.destroy(); } catch (_) { /* YT API */ }
         playerRef.current = null;
         setIsPlayerReady(false);
       }
@@ -411,12 +411,12 @@ const PlayerRadio = ({ sessionId, apiReady }) => {
           syncPlayback(musicState);
           return;
         }
-      } catch (_) {}
+      } catch (_) { /* YT API */ }
     }
 
     // Need new player or different video
     if (playerRef.current) {
-      try { playerRef.current.destroy(); } catch (_) {}
+      try { playerRef.current.destroy(); } catch (_) { /* YT API */ }
       playerRef.current = null;
     }
     setIsPlayerReady(false);
@@ -440,7 +440,7 @@ const PlayerRadio = ({ sessionId, apiReady }) => {
             onError: () => {},
           }
         });
-      } catch (_) {}
+      } catch (_) { /* YT API */ }
     }, 150);
     return () => clearTimeout(timer);
   }, [musicState?.videoId, apiReady, hasInteracted]);
@@ -467,13 +467,13 @@ const PlayerRadio = ({ sessionId, apiReady }) => {
           playerRef.current.seekTo(state.currentTime, true);
         }
       }
-    } catch (_) {}
+    } catch (e) { console.warn('YT sync failed:', e.message); }
   }, []);
 
   // Volume
   useEffect(() => {
     if (!playerRef.current || !isPlayerReady) return;
-    try { playerRef.current.setVolume(isMuted ? 0 : volume); } catch (_) {}
+    try { playerRef.current.setVolume(isMuted ? 0 : volume); } catch (_) { /* YT API */ }
   }, [volume, isMuted, isPlayerReady]);
 
   // Handle first interaction — needed for autoplay policy
@@ -487,7 +487,7 @@ const PlayerRadio = ({ sessionId, apiReady }) => {
 
   // Cleanup
   useEffect(() => () => {
-    if (playerRef.current) { try { playerRef.current.destroy(); } catch (_) {} }
+    if (playerRef.current) { try { playerRef.current.destroy(); } catch (_) { /* YT API */ } }
   }, []);
 
   const title = musicState?.videoTitle || '';

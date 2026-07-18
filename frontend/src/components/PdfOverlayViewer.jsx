@@ -26,7 +26,7 @@ export default function PdfOverlayViewer({ fileUrl, mapping = [], values = {}, o
     async function renderPdf() {
       if (!fileUrl || !containerRef.current) return;
       const container = containerRef.current;
-      container.innerHTML = '';
+      while (container.firstChild) container.removeChild(container.firstChild);
       overlaysRef.current.clear();
       setIsRendering(true);
       try {

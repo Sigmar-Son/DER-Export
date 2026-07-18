@@ -28,7 +28,7 @@ export async function editPdfFormFields(pdfArrayBuffer, formEdits = {}, options 
         f.setFontSize(fieldFontSize);
         f.updateAppearances(helvetica);
       }
-    } catch {}
+    } catch (e) { console.warn('Font size update failed:', e.message); }
   });
 
   const pdfBytes = await pdfDoc.save();

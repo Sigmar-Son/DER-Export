@@ -109,7 +109,7 @@ const ReisendeBadges = ({ roles, exhaustion, onChangeExhaustion, isDM, sessionDa
                   <>
                     {Array.from({ length: Math.min(exhaustionLevel, 15) }).map((_, i) => (
                       <Footprints 
-                        key={i} 
+                        key={`exhaust-${i}`} 
                         className="w-4 h-4"
                         style={getFootprintStyle(i)}
                       />

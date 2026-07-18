@@ -17,9 +17,9 @@ from datetime import datetime, timezone, timedelta
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
 
-# Test session credentials
-SESSION_ID = "31d4e5c9-e1fe-4a67-a8da-0508c1f48462"
-PASSWORD = "Mellon"
+# Test session credentials (loaded from env or test_credentials.md)
+SESSION_ID = os.environ.get('TEST_SESSION_ID', '31d4e5c9-e1fe-4a67-a8da-0508c1f48462')
+PASSWORD = os.environ.get('TEST_SESSION_PASSWORD', 'Mellon')
 
 
 class TestHeartbeatSystem:

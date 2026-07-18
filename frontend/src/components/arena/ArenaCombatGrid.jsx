@@ -72,7 +72,7 @@ const ArenaCombatGrid = ({
                 
                 return (
                   <div 
-                    key={idx}
+                    key={`hero-${hero}-${idx}`}
                     draggable={isNPC && isDM}
                     onDragStart={(e) => {
                       if (isNPC) {

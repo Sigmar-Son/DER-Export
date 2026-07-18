@@ -11,9 +11,9 @@ import json
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
 
-# Test session from credentials
-TEST_SESSION_ID = "31d4e5c9-e1fe-4a67-a8da-0508c1f48462"
-TEST_SESSION_PASSWORD = "Mellon"
+# Test session from credentials (loaded from env or test_credentials.md)
+TEST_SESSION_ID = os.environ.get('TEST_SESSION_ID', '31d4e5c9-e1fe-4a67-a8da-0508c1f48462')
+TEST_SESSION_PASSWORD = os.environ.get('TEST_SESSION_PASSWORD', 'Mellon')
 
 
 class TestMusicEndpoint:

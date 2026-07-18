@@ -45,7 +45,7 @@ class SSEManager {
 
     // Clean up old connection
     if (conn.es) {
-      try { conn.es.close(); } catch (_) {}
+      try { conn.es.close(); } catch (_) { /* safe close */ }
     }
     clearTimeout(conn.reconnectTimer);
 
@@ -67,7 +67,7 @@ class SSEManager {
 
     es.onerror = () => {
       // Connection lost — schedule reconnect with backoff
-      try { es.close(); } catch (_) {}
+      try { es.close(); } catch (_) { /* safe close */ }
       conn.es = null;
 
       if (conn.listeners.size === 0) {
@@ -94,7 +94,7 @@ class SSEManager {
     if (!conn) return;
     clearTimeout(conn.reconnectTimer);
     if (conn.es) {
-      try { conn.es.close(); } catch (_) {}
+      try { conn.es.close(); } catch (_) { /* safe close */ }
     }
     delete this.connections[sessionId];
   }
