@@ -97,6 +97,11 @@ A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters a
 - Minor: "Maximum update depth exceeded" React warning (pre-existing, non-functional)
 
 ## Recent Bug Fixes (Apr 2026)
+### Online Status / Heartbeat System (P1 - FIXED)
+- **Original Bug**: User wurden als online angezeigt obwohl sie offline waren (kein Heartbeat, stale Einträge). Neue User manchmal nicht sichtbar. Profil-Löschung nur in localStorage statt Backend.
+- **Fix**: Heartbeat-System (POST /heartbeat alle 20s), Stale-User-Cleanup (>45s), Backend Profile-Delete (DELETE /profiles/{id}), Bot-Profile (isBot=true immer sichtbar)
+- **Verification**: 100% Backend (16/16), 100% Frontend
+
 ### Arena SSE Fix (P0 - FIXED)
 - **Original Bug**: Arena SSE-Events kamen NIE an — `eventSource.addEventListener('arena_positions_updated')` funktioniert nur mit NAMED SSE-Events (`event:` Prefix), aber das Backend sendet UNNAMED Events (nur `data:` Zeilen)
 - **Root Cause**: Falsches SSE-Listener-Pattern in Arena.jsx — `addEventListener` statt `onmessage`
