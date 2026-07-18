@@ -31,6 +31,8 @@ class DiceRollResult(BaseModel):
     total: int
     isCritical: bool
     isSecretRoll: bool = False
+    isFreeRoll: bool = False
+    freeD12Count: int = 0
     rolledBy: Optional[str] = None
     timestamp: datetime = Field(default_factory=datetime.utcnow)
     config: DiceRollConfig

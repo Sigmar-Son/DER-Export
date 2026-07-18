@@ -264,12 +264,26 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
     }
   };
 
-  const rollFreeDice = () => {
-    if (freeD6 === 0 && freeD12 === 0) return;
-    const d6Rolls = Array.from({ length: freeD6 }, () => Math.floor(Math.random() * 6) + 1);
-    const d12Rolls = Array.from({ length: freeD12 }, () => Math.floor(Math.random() * 12) + 1);
-    const total = d6Rolls.reduce((s, v) => s + v, 0) + d12Rolls.reduce((s, v) => s + v, 0);
-    setFreeResult({ d6Rolls, d12Rolls, total, rolledBy: sessionData?.role === 'dm' ? 'Dungeonmaster' : (sessionData?.playerName || 'Unbekannt') });
+  const rollFreeDice = async () => {
+    if (isRolling || !sessionData?.sessionId || (freeD6 === 0 && freeD12 === 0)) return;
+    setIsRolling(true);
+    try {
+      const rolledBy = sessionData?.role === 'dm' ? 'Dungeonmaster' : (sessionData?.playerName || 'Unbekannt');
+      const res = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/dice/roll-free/${sessionData.sessionId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ numD6: freeD6, numD12: freeD12, rolledBy }),
+      });
+      const result = await res.json();
+      setFreeResult(result);
+      setCurrentResult(result);
+      await loadHistory();
+      toast({ title: 'Gewürfelt!', description: `Freier Wurf: ${result.total}` });
+    } catch (error) {
+      toast({ title: 'Fehler', description: 'Würfeln fehlgeschlagen', variant: 'destructive' });
+    } finally {
+      setIsRolling(false);
+    }
   };
 
   return (
@@ -556,11 +570,11 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
         
         {/* Dice Configuration */}
         <Card className="mb-4 bg-gradient-to-b from-amber-100/95 to-amber-50/90 border-2 border-amber-400 shadow-xl">
-          <CardHeader className="relative">
-            {/* Mode toggle — top left */}
+          <CardHeader className="relative pb-2">
+            {/* Mode toggle — top right */}
             <button
               onClick={() => { setDiceMode(m => m === 'standard' ? 'frei' : 'standard'); setFreeResult(null); }}
-              className="absolute top-3 left-3 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded transition-colors"
+              className="absolute top-3 right-3 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded transition-colors"
               style={{
                 background: diceMode === 'frei' ? '#b45309' : '#92400e40',
                 color: diceMode === 'frei' ? '#fff' : '#92400e',
@@ -570,7 +584,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
             >
               {diceMode === 'standard' ? 'Frei' : 'Standard'}
             </button>
-            <CardTitle className="text-amber-900 text-lg text-center">
+            <CardTitle className="text-amber-900 text-lg">
               {diceMode === 'standard' ? 'Würfelkonfiguration' : 'Freies Würfeln'}
             </CardTitle>
           </CardHeader>
@@ -621,15 +635,17 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               </>
             ) : (
               <>
-                <div>
-                  <Label htmlFor="freeD6" className="text-amber-800">Anzahl W6</Label>
-                  <Input id="freeD6" type="number" min="0" max="99" value={freeD6} onChange={(e) => setFreeD6(Math.max(0, parseInt(e.target.value) || 0))} className="bg-white border-amber-300 focus:border-amber-500 text-black" data-testid="free-d6-input" />
+                <div className="flex gap-3">
+                  <div className="flex-1">
+                    <Label htmlFor="freeD6" className="text-amber-800 text-sm">W6</Label>
+                    <Input id="freeD6" type="number" min="0" max="99" value={freeD6} onChange={(e) => setFreeD6(Math.max(0, parseInt(e.target.value) || 0))} className="bg-white border-amber-300 focus:border-amber-500 text-black" data-testid="free-d6-input" />
+                  </div>
+                  <div className="flex-1">
+                    <Label htmlFor="freeD12" className="text-amber-800 text-sm">W12</Label>
+                    <Input id="freeD12" type="number" min="0" max="99" value={freeD12} onChange={(e) => setFreeD12(Math.max(0, parseInt(e.target.value) || 0))} className="bg-white border-amber-300 focus:border-amber-500 text-black" data-testid="free-d12-input" />
+                  </div>
                 </div>
-                <div>
-                  <Label htmlFor="freeD12" className="text-amber-800">Anzahl W12</Label>
-                  <Input id="freeD12" type="number" min="0" max="99" value={freeD12} onChange={(e) => setFreeD12(Math.max(0, parseInt(e.target.value) || 0))} className="bg-white border-amber-300 focus:border-amber-500 text-black" data-testid="free-d12-input" />
-                </div>
-                <Button onClick={rollFreeDice} disabled={freeD6 === 0 && freeD12 === 0} className="w-full bg-red-700 hover:bg-red-800 text-white font-bold py-3 text-lg" data-testid="free-roll-btn">Würfeln</Button>
+                <Button onClick={rollFreeDice} disabled={isRolling || (freeD6 === 0 && freeD12 === 0)} className="w-full bg-red-700 hover:bg-red-800 text-white font-bold py-3 text-lg" data-testid="free-roll-btn">{isRolling ? 'Würfelt...' : 'Würfeln'}</Button>
               </>
             )}
           </CardContent>
@@ -645,17 +661,17 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                   <div className="text-sm font-bold text-amber-800">{freeResult.rolledBy}</div>
                 </div>
                 <div className="text-2xl font-bold text-amber-900 mb-4 text-center">{freeResult.total}</div>
-                {freeResult.d12Rolls.length > 0 && (
+                {freeResult.w12Rolls && freeResult.w12Rolls.length > 0 && (
                   <div className="mb-3">
                     <h4 className="text-sm font-bold text-amber-800 mb-2">W12</h4>
                     <div className="flex gap-2 flex-wrap">
-                      {freeResult.d12Rolls.map((roll, i) => (
+                      {freeResult.w12Rolls.map((roll, i) => (
                         <div key={`fd12-${i}`} className="w-8 h-8 flex items-center justify-center text-sm font-bold rounded border-2 bg-amber-100 border-amber-700 text-amber-900">{roll}</div>
                       ))}
                     </div>
                   </div>
                 )}
-                {freeResult.d6Rolls.length > 0 && (
+                {freeResult.d6Rolls && freeResult.d6Rolls.length > 0 && (
                   <div className="mb-3">
                     <h4 className="text-sm font-bold text-amber-800 mb-2">W6</h4>
                     <div className="flex gap-2 flex-wrap">
@@ -671,7 +687,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
         )}
 
         {/* Current Result (Standard mode) */}
-        {diceMode === 'standard' && currentResult && (
+        {diceMode === 'standard' && currentResult && !currentResult.isFreeRoll && (
           <Card className="mb-4 bg-gradient-to-b from-amber-100/95 to-amber-50/90 border-2 border-amber-400 shadow-xl">
             <CardContent>
               <div className="text-left mb-4">
@@ -806,11 +822,34 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                     ) : (
                       <>
                         <div className="flex justify-between items-center mb-2">
-                          <span className="text-amber-800 font-semibold">{result.rolledBy}</span>
+                          <span className="text-amber-800 font-semibold">{result.rolledBy}{result.isFreeRoll ? ' (Frei)' : ''}</span>
                           <span className="text-2xl font-bold text-amber-900">{result.total}</span>
                         </div>
                     
-                    {/* Würfel-Darstellung in Historie */}
+                    {result.isFreeRoll ? (
+                      <div className="mb-2 space-y-2">
+                        {result.w12Rolls && result.w12Rolls.length > 0 && (
+                          <div>
+                            <div className="text-xs font-medium text-amber-800 mb-1">W12</div>
+                            <div className="flex gap-1 flex-wrap">
+                              {result.w12Rolls.map((roll, index) => (
+                                <div key={`h-fw12-${idx}-${index}`} className="w-6 h-6 flex items-center justify-center text-xs font-bold rounded border bg-amber-100 border-amber-600 text-amber-900">{roll}</div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        {result.d6Rolls && result.d6Rolls.length > 0 && (
+                          <div>
+                            <div className="text-xs font-medium text-amber-800 mb-1">W6</div>
+                            <div className="flex gap-1 flex-wrap">
+                              {result.d6Rolls.map((roll, index) => (
+                                <div key={`h-fd6-${idx}-${index}`} className="w-6 h-6 flex items-center justify-center text-xs font-bold rounded border bg-blue-100 border-blue-600 text-blue-900">{roll}</div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
                     <div className="mb-2 space-y-2">
                       <div>
                         <div className="text-xs font-medium text-amber-800 mb-1">Heldenwürfel</div>
@@ -869,8 +908,11 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                         </div>
                       </div>
                     </div>
+                    )}
                     
-                        <div className="text-xs text-amber-600">Qualität: {result.qualityLevel}{result.isCritical && <span className="ml-2 text-red-600 font-bold">Kritisch!</span>}</div>
+                        {!result.isFreeRoll && (
+                          <div className="text-xs text-amber-600">Qualität: {result.qualityLevel}{result.isCritical && <span className="ml-2 text-red-600 font-bold">Kritisch!</span>}</div>
+                        )}
                       </>
                     )}
                   </div>

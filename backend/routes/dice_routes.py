@@ -1,10 +1,13 @@
 from fastapi import APIRouter, HTTPException, Depends
-from typing import List
+from typing import List, Dict, Any
 from motor.motor_asyncio import AsyncIOMotorDatabase
-from models.dice_roll import DiceRollRequest, DiceRollResult
+from models.dice_roll import DiceRollRequest, DiceRollResult, DiceRollConfig
 from services.dice_service import DiceService
 from services.sse_service import sse_service
 import os
+import random
+import uuid
+from datetime import datetime, timezone
 from motor.motor_asyncio import AsyncIOMotorClient
 import logging
 
@@ -18,6 +21,54 @@ async def get_database() -> AsyncIOMotorDatabase:
     return db
 
 router = APIRouter(prefix="/dice", tags=["dice"])
+
+@router.post("/roll-free/{session_id}")
+async def roll_free_dice(session_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Freies Würfeln — beliebige Anzahl W6 und W12, wird in Historie gespeichert."""
+    num_d6 = int(payload.get("numD6", 0))
+    num_d12 = int(payload.get("numD12", 0))
+    rolled_by = payload.get("rolledBy", "Unbekannt")
+    
+    if num_d6 == 0 and num_d12 == 0:
+        raise HTTPException(status_code=400, detail="Mindestens ein Würfel erforderlich")
+    
+    d6_rolls = [random.randint(1, 6) for _ in range(num_d6)]
+    d12_rolls = [random.randint(1, 12) for _ in range(num_d12)]
+    total = sum(d6_rolls) + sum(d12_rolls)
+    
+    result = DiceRollResult(
+        id=str(uuid.uuid4()),
+        w12Rolls=d12_rolls,
+        w12Final=sum(d12_rolls),
+        d6Rolls=d6_rolls,
+        d6Final=d6_rolls,
+        qualityLevel=0,
+        total=total,
+        isCritical=False,
+        isSecretRoll=False,
+        rolledBy=rolled_by,
+        timestamp=datetime.now(timezone.utc),
+        config=DiceRollConfig(numD6=num_d6, isPreferred=False, isDisadvantaged=False, isDesperate=False, isExhausted=False),
+    )
+    
+    result_dict = result.dict()
+    result_dict["session_id"] = session_id
+    result_dict["isFreeRoll"] = True
+    result_dict["freeD12Count"] = num_d12
+    await db.dice_rolls.insert_one(result_dict)
+    
+    # SSE broadcast
+    sse_data = result.dict()
+    sse_data["timestamp"] = sse_data["timestamp"].isoformat()
+    sse_data["isFreeRoll"] = True
+    sse_data["freeD12Count"] = num_d12
+    await sse_service.broadcast_to_session(session_id, {"type": "dice_roll", "data": sse_data})
+    
+    resp = result.dict()
+    resp["isFreeRoll"] = True
+    resp["freeD12Count"] = num_d12
+    resp["timestamp"] = resp["timestamp"].isoformat()
+    return resp
 
 @router.post("/roll/{session_id}", response_model=DiceRollResult)
 async def roll_dice(session_id: str, request: DiceRollRequest, db: AsyncIOMotorDatabase = Depends(get_database)):
