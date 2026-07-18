@@ -125,69 +125,78 @@ const HuntBar = ({ sessionData }) => {
   const huntActive = jagdwert >= schwellenwert && schwellenwert > 0;
 
   return (
-    <div className="flex items-center justify-between py-1 px-0" data-testid="hunt-bar">
-      {/* Jagd-Token (links, am Rand fixiert) — heller Hintergrund, dunkle Schrift */}
-      <div className="relative flex-shrink-0 overflow-hidden rounded-full" style={{ width: '144px', height: '144px' }}>
-        <img
-          src="/tokens/jagd-token.png"
-          alt="Jagd-Token"
-          className="absolute inset-[-4%] w-[108%] h-[108%] object-cover"
-          draggable={false}
-          data-testid="jagd-token-img"
-        />
-        <div className="absolute flex items-center justify-center"
-          style={{
-            bottom: '16px',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            width: '32px',
-            height: '26px',
-          }}>
-          <TokenValue
-            value={jagdwert}
-            onChange={isDM ? (v) => updateValue('jagdwert', v) : null}
-            readOnly={!isDM}
-            testId="jagdwert-display"
-            lightText={false}
-          />
-        </div>
-      </div>
+    <div className="mx-1 my-1 rounded-lg px-2 py-1"
+      style={{
+        background: 'linear-gradient(180deg, rgba(90,58,16,0.25) 0%, rgba(42,21,9,0.35) 100%)',
+        border: '1px solid rgba(139,105,20,0.4)',
+        boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.2)',
+      }}
+      data-testid="hunt-bar">
 
-      {/* Center space — for future banner */}
-      <div className="flex-1 flex items-center justify-center"
-        data-testid="hunt-bar-center">
-        {huntActive ? (
-          <div className="text-red-600 font-bold text-xs text-center animate-pulse"
-            style={{ fontFamily: 'serif', textShadow: '0 0 8px rgba(220,38,38,0.5)' }}>
-            Die Jagd ist eröffnet!
+      <div className="flex items-center justify-between">
+        {/* Jagd-Token (links) — Pergament-Kreis bei 78.3% von oben, 50% horizontal */}
+        <div className="relative flex-shrink-0" style={{ width: '144px', height: '144px' }}>
+          <img
+            src="/tokens/jagd-token.png"
+            alt="Jagd-Token"
+            className="w-full h-full object-contain"
+            draggable={false}
+            data-testid="jagd-token-img"
+          />
+          <div className="absolute flex items-center justify-center"
+            style={{
+              top: '78.3%',
+              left: '50%',
+              transform: 'translate(-50%, -50%)',
+              width: '26px',
+              height: '26px',
+            }}>
+            <TokenValue
+              value={jagdwert}
+              onChange={isDM ? (v) => updateValue('jagdwert', v) : null}
+              readOnly={!isDM}
+              testId="jagdwert-display"
+              lightText={false}
+            />
           </div>
-        ) : null}
-      </div>
+        </div>
 
-      {/* Schwellen-Token (rechts, am Rand fixiert) — dunkler Hintergrund, helle Schrift */}
-      <div className="relative flex-shrink-0 overflow-hidden rounded-full" style={{ width: '144px', height: '144px' }}>
-        <img
-          src="/tokens/schwellen-token.png"
-          alt="Schwellen-Token"
-          className="absolute inset-[-4%] w-[108%] h-[108%] object-cover"
-          draggable={false}
-          data-testid="schwellen-token-img"
-        />
-        <div className="absolute flex items-center justify-center"
-          style={{
-            bottom: '16px',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            width: '32px',
-            height: '26px',
-          }}>
-          <TokenValue
-            value={schwellenwert}
-            onChange={isDM ? (v) => updateValue('schwellenwert', v) : null}
-            readOnly={!isDM}
-            testId="schwellenwert-display"
-            lightText={true}
+        {/* Center space — for future banner */}
+        <div className="flex-1 flex items-center justify-center"
+          data-testid="hunt-bar-center">
+          {huntActive ? (
+            <div className="text-red-600 font-bold text-xs text-center animate-pulse"
+              style={{ fontFamily: 'serif', textShadow: '0 0 8px rgba(220,38,38,0.5)' }}>
+              Die Jagd ist eröffnet!
+            </div>
+          ) : null}
+        </div>
+
+        {/* Schwellen-Token (rechts) — Pergament-Kreis bei 80.5% von oben, 50% horizontal */}
+        <div className="relative flex-shrink-0" style={{ width: '144px', height: '144px' }}>
+          <img
+            src="/tokens/schwellen-token.png"
+            alt="Schwellen-Token"
+            className="w-full h-full object-contain"
+            draggable={false}
+            data-testid="schwellen-token-img"
           />
+          <div className="absolute flex items-center justify-center"
+            style={{
+              top: '80.5%',
+              left: '50%',
+              transform: 'translate(-50%, -50%)',
+              width: '22px',
+              height: '22px',
+            }}>
+            <TokenValue
+              value={schwellenwert}
+              onChange={isDM ? (v) => updateValue('schwellenwert', v) : null}
+              readOnly={!isDM}
+              testId="schwellenwert-display"
+              lightText={true}
+            />
+          </div>
         </div>
       </div>
     </div>
