@@ -125,23 +125,23 @@ const HuntBar = ({ sessionData }) => {
   const huntActive = jagdwert >= schwellenwert && schwellenwert > 0;
 
   return (
-    <div className="flex items-center justify-center gap-6 py-2 px-4" data-testid="hunt-bar">
-      {/* Jagd-Token (links) — heller Hintergrund, dunkle Schrift */}
-      <div className="relative flex-shrink-0" style={{ width: '90px', height: '90px' }}>
+    <div className="flex items-center justify-between py-1 px-0" data-testid="hunt-bar">
+      {/* Jagd-Token (links, am Rand fixiert) — heller Hintergrund, dunkle Schrift */}
+      <div className="relative flex-shrink-0 overflow-hidden rounded-full" style={{ width: '144px', height: '144px' }}>
         <img
           src="/tokens/jagd-token.png"
           alt="Jagd-Token"
-          className="w-full h-full object-contain"
+          className="absolute inset-[-4%] w-[108%] h-[108%] object-cover"
           draggable={false}
           data-testid="jagd-token-img"
         />
         <div className="absolute flex items-center justify-center"
           style={{
-            bottom: '10px',
+            bottom: '16px',
             left: '50%',
             transform: 'translateX(-50%)',
-            width: '28px',
-            height: '24px',
+            width: '32px',
+            height: '26px',
           }}>
           <TokenValue
             value={jagdwert}
@@ -154,34 +154,32 @@ const HuntBar = ({ sessionData }) => {
       </div>
 
       {/* Center space — for future banner */}
-      <div className="flex-1 flex items-center justify-center min-w-[60px] max-w-[200px]"
+      <div className="flex-1 flex items-center justify-center"
         data-testid="hunt-bar-center">
         {huntActive ? (
           <div className="text-red-600 font-bold text-xs text-center animate-pulse"
             style={{ fontFamily: 'serif', textShadow: '0 0 8px rgba(220,38,38,0.5)' }}>
             Die Jagd ist eröffnet!
           </div>
-        ) : (
-          <div className="w-full h-px bg-amber-700/30" />
-        )}
+        ) : null}
       </div>
 
-      {/* Schwellen-Token (rechts) — dunkler Hintergrund, helle Schrift */}
-      <div className="relative flex-shrink-0" style={{ width: '90px', height: '90px' }}>
+      {/* Schwellen-Token (rechts, am Rand fixiert) — dunkler Hintergrund, helle Schrift */}
+      <div className="relative flex-shrink-0 overflow-hidden rounded-full" style={{ width: '144px', height: '144px' }}>
         <img
           src="/tokens/schwellen-token.png"
           alt="Schwellen-Token"
-          className="w-full h-full object-contain"
+          className="absolute inset-[-4%] w-[108%] h-[108%] object-cover"
           draggable={false}
           data-testid="schwellen-token-img"
         />
         <div className="absolute flex items-center justify-center"
           style={{
-            bottom: '10px',
+            bottom: '16px',
             left: '50%',
             transform: 'translateX(-50%)',
-            width: '28px',
-            height: '24px',
+            width: '32px',
+            height: '26px',
           }}>
           <TokenValue
             value={schwellenwert}
