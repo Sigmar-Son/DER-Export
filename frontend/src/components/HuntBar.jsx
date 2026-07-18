@@ -350,7 +350,7 @@ const HuntBar = ({ sessionData }) => {
         src={bannerSrc}
         alt=""
         className="absolute inset-0 w-full h-full object-cover transition-opacity duration-700"
-        style={{ opacity: 0.85 }}
+        style={{ opacity: 0.85, objectPosition: huntActive ? 'center 35%' : 'center center' }}
         draggable={false}
       />
       {/* Dark overlay for readability */}
