@@ -25,6 +25,10 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const [isDesperate, setIsDesperate] = useState(false);
   const [isExhausted, setIsExhausted] = useState(false);
   const [isSecretRoll, setIsSecretRoll] = useState(false); // Verdecktes Würfeln für DM
+  const [diceMode, setDiceMode] = useState('standard'); // 'standard' | 'frei'
+  const [freeD6, setFreeD6] = useState(1);
+  const [freeD12, setFreeD12] = useState(0);
+  const [freeResult, setFreeResult] = useState(null);
   const [currentResult, setCurrentResult] = useState(null);
   const [history, setHistory] = useState([]);
   const [isRolling, setIsRolling] = useState(false);
@@ -240,16 +244,12 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
         isDisadvantaged,
         isDesperate,
         isExhausted,
-        isSecretRoll: sessionData?.role === 'dm' ? isSecretRoll : false, // Nur für DM verfügbar
+        isSecretRoll: sessionData?.role === 'dm' ? isSecretRoll : false,
         rolledBy: sessionData?.role === 'dm' ? 'Dungeonmaster' : (sessionData?.playerName || 'Unbekannt')
       };
       
       const result = await DiceService.rollDice(config, sessionData.sessionId);
-      
-      // Sofort currentResult aktualisieren
       setCurrentResult(result);
-      
-      // History auch sofort laden
       await loadHistory();
       
       toast({
@@ -258,14 +258,18 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
       });
     } catch (error) {
       console.error('Dice roll failed:', error);
-      toast({
-        title: 'Fehler beim Würfeln',
-        description: error.message || 'Unbekannter Fehler',
-        variant: 'destructive'
-      });
+      toast({ title: 'Fehler beim Würfeln', description: error.message || 'Unbekannter Fehler', variant: 'destructive' });
     } finally {
       setIsRolling(false);
     }
+  };
+
+  const rollFreeDice = () => {
+    if (freeD6 === 0 && freeD12 === 0) return;
+    const d6Rolls = Array.from({ length: freeD6 }, () => Math.floor(Math.random() * 6) + 1);
+    const d12Rolls = Array.from({ length: freeD12 }, () => Math.floor(Math.random() * 12) + 1);
+    const total = d6Rolls.reduce((s, v) => s + v, 0) + d12Rolls.reduce((s, v) => s + v, 0);
+    setFreeResult({ d6Rolls, d12Rolls, total, rolledBy: sessionData?.role === 'dm' ? 'Dungeonmaster' : (sessionData?.playerName || 'Unbekannt') });
   };
 
   return (
@@ -552,57 +556,122 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
         
         {/* Dice Configuration */}
         <Card className="mb-4 bg-gradient-to-b from-amber-100/95 to-amber-50/90 border-2 border-amber-400 shadow-xl">
-          <CardHeader>
-            <CardTitle className="text-amber-900 text-lg">Würfelkonfiguration</CardTitle>
+          <CardHeader className="relative">
+            {/* Mode toggle — top left */}
+            <button
+              onClick={() => { setDiceMode(m => m === 'standard' ? 'frei' : 'standard'); setFreeResult(null); }}
+              className="absolute top-3 left-3 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded transition-colors"
+              style={{
+                background: diceMode === 'frei' ? '#b45309' : '#92400e40',
+                color: diceMode === 'frei' ? '#fff' : '#92400e',
+                border: '1px solid #b4530980',
+              }}
+              data-testid="dice-mode-toggle"
+            >
+              {diceMode === 'standard' ? 'Frei' : 'Standard'}
+            </button>
+            <CardTitle className="text-amber-900 text-lg text-center">
+              {diceMode === 'standard' ? 'Würfelkonfiguration' : 'Freies Würfeln'}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div>
-              <Label htmlFor="numD6" className="text-amber-800">Anzahl Fertigkeitswürfel (W6)</Label>
-              <Input id="numD6" type="number" min="0" max="6" value={numD6} onChange={(e) => setNumD6(parseInt(e.target.value) || 0)} className="bg-white border-amber-300 focus:border-amber-500 text-black" />
-            </div>
-            <Separator className="bg-amber-300" />
-            <div className="space-y-3">
-              <h3 className="text-amber-800 font-semibold">Würfelbedingungen</h3>
-              <div className="flex items-center space-x-2">
-                <input type="checkbox" id="preferred" checked={isPreferred} onChange={(e) => { setIsPreferred(e.target.checked); if (e.target.checked) setIsDisadvantaged(false); }} className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500" />
-                <Label htmlFor="preferred" className="text-amber-800 flex items-center gap-2">
-                  <Zap className="w-4 h-4 text-green-600" /> Bevorzugt
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <input type="checkbox" id="disadvantaged" checked={isDisadvantaged} onChange={(e) => { setIsDisadvantaged(e.target.checked); if (e.target.checked) setIsPreferred(false); }} className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500" />
-                <Label htmlFor="disadvantaged" className="text-amber-800 flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-orange-600" /> Benachteiligt
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <input type="checkbox" id="desperate" checked={isDesperate} onChange={(e) => setIsDesperate(e.target.checked)} className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500" />
-                <Label htmlFor="desperate" className="text-amber-800 flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-red-600" /> Verzweifelt
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <input type="checkbox" id="exhausted" checked={isExhausted} onChange={(e) => setIsExhausted(e.target.checked)} className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500" />
-                <Label htmlFor="exhausted" className="text-amber-800 flex items-center gap-2">
-                  <Target className="w-4 h-4 text-gray-600" /> Erschöpft
-                </Label>
-              </div>
-              {/* Verdecktes Würfeln - nur für DM */}
-              {sessionData?.role === 'dm' && (
-                <div className="flex items-center space-x-2">
-                  <input type="checkbox" id="secretRoll" checked={isSecretRoll} onChange={(e) => setIsSecretRoll(e.target.checked)} className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500" />
-                  <Label htmlFor="secretRoll" className="text-amber-800 flex items-center gap-2">
-                    <ScrollText className="w-4 h-4 text-purple-600" /> Verdeckt würfeln
-                  </Label>
+            {diceMode === 'standard' ? (
+              <>
+                <div>
+                  <Label htmlFor="numD6" className="text-amber-800">Anzahl Fertigkeitswürfel (W6)</Label>
+                  <Input id="numD6" type="number" min="0" max="6" value={numD6} onChange={(e) => setNumD6(parseInt(e.target.value) || 0)} className="bg-white border-amber-300 focus:border-amber-500 text-black" />
                 </div>
-              )}
-            </div>
-            <Button onClick={rollDice} disabled={isRolling} className="w-full bg-red-700 hover:bg-red-800 text-white font-bold py-3 text-lg">{isRolling ? 'Würfelt...' : 'Würfeln'}</Button>
+                <Separator className="bg-amber-300" />
+                <div className="space-y-3">
+                  <h3 className="text-amber-800 font-semibold">Würfelbedingungen</h3>
+                  <div className="flex items-center space-x-2">
+                    <input type="checkbox" id="preferred" checked={isPreferred} onChange={(e) => { setIsPreferred(e.target.checked); if (e.target.checked) setIsDisadvantaged(false); }} className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500" />
+                    <Label htmlFor="preferred" className="text-amber-800 flex items-center gap-2">
+                      <Zap className="w-4 h-4 text-green-600" /> Bevorzugt
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <input type="checkbox" id="disadvantaged" checked={isDisadvantaged} onChange={(e) => { setIsDisadvantaged(e.target.checked); if (e.target.checked) setIsPreferred(false); }} className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500" />
+                    <Label htmlFor="disadvantaged" className="text-amber-800 flex items-center gap-2">
+                      <Shield className="w-4 h-4 text-orange-600" /> Benachteiligt
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <input type="checkbox" id="desperate" checked={isDesperate} onChange={(e) => setIsDesperate(e.target.checked)} className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500" />
+                    <Label htmlFor="desperate" className="text-amber-800 flex items-center gap-2">
+                      <AlertTriangle className="w-4 h-4 text-red-600" /> Verzweifelt
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <input type="checkbox" id="exhausted" checked={isExhausted} onChange={(e) => setIsExhausted(e.target.checked)} className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500" />
+                    <Label htmlFor="exhausted" className="text-amber-800 flex items-center gap-2">
+                      <Target className="w-4 h-4 text-gray-600" /> Erschöpft
+                    </Label>
+                  </div>
+                  {sessionData?.role === 'dm' && (
+                    <div className="flex items-center space-x-2">
+                      <input type="checkbox" id="secretRoll" checked={isSecretRoll} onChange={(e) => setIsSecretRoll(e.target.checked)} className="w-4 h-4 text-amber-600 bg-amber-50 border-amber-300 rounded focus:ring-amber-500" />
+                      <Label htmlFor="secretRoll" className="text-amber-800 flex items-center gap-2">
+                        <ScrollText className="w-4 h-4 text-purple-600" /> Verdeckt würfeln
+                      </Label>
+                    </div>
+                  )}
+                </div>
+                <Button onClick={rollDice} disabled={isRolling} className="w-full bg-red-700 hover:bg-red-800 text-white font-bold py-3 text-lg">{isRolling ? 'Würfelt...' : 'Würfeln'}</Button>
+              </>
+            ) : (
+              <>
+                <div>
+                  <Label htmlFor="freeD6" className="text-amber-800">Anzahl W6</Label>
+                  <Input id="freeD6" type="number" min="0" max="99" value={freeD6} onChange={(e) => setFreeD6(Math.max(0, parseInt(e.target.value) || 0))} className="bg-white border-amber-300 focus:border-amber-500 text-black" data-testid="free-d6-input" />
+                </div>
+                <div>
+                  <Label htmlFor="freeD12" className="text-amber-800">Anzahl W12</Label>
+                  <Input id="freeD12" type="number" min="0" max="99" value={freeD12} onChange={(e) => setFreeD12(Math.max(0, parseInt(e.target.value) || 0))} className="bg-white border-amber-300 focus:border-amber-500 text-black" data-testid="free-d12-input" />
+                </div>
+                <Button onClick={rollFreeDice} disabled={freeD6 === 0 && freeD12 === 0} className="w-full bg-red-700 hover:bg-red-800 text-white font-bold py-3 text-lg" data-testid="free-roll-btn">Würfeln</Button>
+              </>
+            )}
           </CardContent>
         </Card>
 
-        {/* Current Result */}
-        {currentResult && (
+        {/* Free Roll Result */}
+        {diceMode === 'frei' && freeResult && (
+          <Card className="mb-4 bg-gradient-to-b from-amber-100/95 to-amber-50/90 border-2 border-amber-400 shadow-xl">
+            <CardContent>
+              <div className="text-left mb-4">
+                <div className="flex justify-between items-start mb-3">
+                  <h3 className="text-lg font-semibold text-amber-900">Freies Ergebnis</h3>
+                  <div className="text-sm font-bold text-amber-800">{freeResult.rolledBy}</div>
+                </div>
+                <div className="text-2xl font-bold text-amber-900 mb-4 text-center">{freeResult.total}</div>
+                {freeResult.d12Rolls.length > 0 && (
+                  <div className="mb-3">
+                    <h4 className="text-sm font-bold text-amber-800 mb-2">W12</h4>
+                    <div className="flex gap-2 flex-wrap">
+                      {freeResult.d12Rolls.map((roll, i) => (
+                        <div key={`fd12-${i}`} className="w-8 h-8 flex items-center justify-center text-sm font-bold rounded border-2 bg-amber-100 border-amber-700 text-amber-900">{roll}</div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {freeResult.d6Rolls.length > 0 && (
+                  <div className="mb-3">
+                    <h4 className="text-sm font-bold text-amber-800 mb-2">W6</h4>
+                    <div className="flex gap-2 flex-wrap">
+                      {freeResult.d6Rolls.map((roll, i) => (
+                        <div key={`fd6-${i}`} className="w-8 h-8 flex items-center justify-center text-sm font-bold rounded border-2 bg-blue-100 border-blue-700 text-blue-900">{roll}</div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Current Result (Standard mode) */}
+        {diceMode === 'standard' && currentResult && (
           <Card className="mb-4 bg-gradient-to-b from-amber-100/95 to-amber-50/90 border-2 border-amber-400 shadow-xl">
             <CardContent>
               <div className="text-left mb-4">
