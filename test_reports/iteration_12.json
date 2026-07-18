@@ -1,0 +1,99 @@
+{
+  "summary": "Heartbeat system, profile deletion, and bot profile support testing complete. Fixed missing onlineUsers field in SessionDetail response model. All 16 backend tests pass. Frontend loads correctly for both DM and Player views. Profile deletion via backend API verified working.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_heartbeat_and_profiles.py",
+    "/app/test_reports/pytest/pytest_heartbeat_profiles.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Fixed: SessionDetail model was missing onlineUsers field - added it and updated get_session route to fetch from MongoDB",
+    "Heartbeat endpoint POST /api/sessions/{id}/heartbeat correctly sets user online with timestamp and removes stale users (>45s)",
+    "Online endpoint POST /api/sessions/{id}/online correctly sets heartbeat timestamp alongside online status",
+    "Offline endpoint POST /api/sessions/{id}/offline correctly removes heartbeat alongside online status",
+    "Profile deletion DELETE /api/sessions/{id}/profiles/{profile_id} correctly removes profile from session, onlineUsers, and heartbeats",
+    "ActiveUsers.jsx correctly handles bot profiles (isBot=true) - always shown regardless of online status, with BOT label",
+    "SessionDiceRoller.jsx correctly sends heartbeat every 20 seconds via setInterval",
+    "S2PlayerProfiles.jsx correctly calls backend DELETE API instead of localStorage"
+  ],
+  "updated_files": [
+    "/app/backend/models/session.py",
+    "/app/backend/routes/session_routes.py",
+    "/app/backend/tests/test_heartbeat_and_profiles.py"
+  ],
+  "success_rate": {
+    "backend": "100% (16/16 tests pass)",
+    "frontend": "100% (All UI tests pass)"
+  },
+  "test_credentials": {
+    "session_id": "31d4e5c9-e1fe-4a67-a8da-0508c1f48462",
+    "session_name": "Bilbos Bluthunde",
+    "password": "Mellon",
+    "dm_name": "Julius",
+    "player_profiles": ["Umbra", "Rorimac 'Rorig' Brandybock", "Cirion", "Sargon"]
+  },
+  "seed_data_creation": "Created and deleted TEST_DeleteMe_UI profile during UI testing to verify backend delete API",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Heartbeat system verified working. SessionDetail now includes onlineUsers field. Profile deletion via backend API verified. Bot profile support in ActiveUsers.jsx verified (isBot=true profiles always shown with BOT label). Previous iteration fixes (SSE Manager, Arena SSE, Music Player) still working.",
+  "verified_features": {
+    "heartbeat_endpoint": {
+      "status": "PASS",
+      "details": "POST /api/sessions/{id}/heartbeat sets user online with timestamp, removes stale users (>45s without heartbeat)"
+    },
+    "online_endpoint": {
+      "status": "PASS",
+      "details": "POST /api/sessions/{id}/online sets heartbeat timestamp alongside online status"
+    },
+    "offline_endpoint": {
+      "status": "PASS",
+      "details": "POST /api/sessions/{id}/offline removes heartbeat alongside online status"
+    },
+    "profile_deletion_backend": {
+      "status": "PASS",
+      "details": "DELETE /api/sessions/{id}/profiles/{profile_id} removes profile from session, onlineUsers, and heartbeats"
+    },
+    "profile_deletion_frontend": {
+      "status": "PASS",
+      "details": "S2PlayerProfiles.jsx delete button calls backend DELETE API, shows toast notification on success"
+    },
+    "session_detail_online_users": {
+      "status": "PASS",
+      "details": "GET /api/sessions/{id} now returns onlineUsers field (fixed during testing)"
+    },
+    "heartbeat_interval_frontend": {
+      "status": "PASS",
+      "details": "SessionDiceRoller.jsx sends heartbeat every 20 seconds via setInterval"
+    },
+    "bot_profile_support": {
+      "status": "PASS",
+      "details": "ActiveUsers.jsx shows bot profiles (isBot=true) always, with BOT label badge"
+    },
+    "dm_view_loads": {
+      "status": "PASS",
+      "details": "DM view loads with all tabs: Logbuch, Charakterbogen, Event, Regeln, Die Story"
+    },
+    "player_view_loads": {
+      "status": "PASS",
+      "details": "Player view loads with tabs: Logbuch, Charakterbogen, Event, Regeln"
+    },
+    "active_users_display": {
+      "status": "PASS",
+      "details": "Active Users section shows online users with correct styling and count"
+    }
+  },
+  "bug_fix_applied": {
+    "issue": "SessionDetail response model was missing onlineUsers field",
+    "fix": "Added onlineUsers: List[str] field to SessionDetail model and updated get_session route to fetch onlineUsers from MongoDB",
+    "files_modified": ["/app/backend/models/session.py", "/app/backend/routes/session_routes.py"],
+    "verification": "All 16 backend tests pass, frontend correctly displays online users"
+  }
+}

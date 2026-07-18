@@ -79,14 +79,16 @@ class SessionDetail(BaseModel):
     password: str
     profiles: List[UserProfile]
     createdAt: datetime
+    onlineUsers: List[str] = Field(default_factory=list)  # List of profile IDs currently online
     
     @classmethod  
-    def from_session(cls, session: Session):
+    def from_session(cls, session: Session, online_users: List[str] = None):
         return cls(
             id=session.id,
             partyName=session.partyName,
             dmName=session.dmName,
             password=session.password,
             profiles=session.profiles,
-            createdAt=session.createdAt
+            createdAt=session.createdAt,
+            onlineUsers=online_users or []
         )

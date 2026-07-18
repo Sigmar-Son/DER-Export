@@ -54,19 +54,23 @@ const S2PlayerProfiles = ({ onNavigate }) => {
     window.location.href = `/session/${sessionId}?playerName=${encodeURIComponent(playerName)}&role=player&culture=${encodeURIComponent(culture)}&realName=${encodeURIComponent(realName)}&partyName=${encodeURIComponent(partyName)}`;
   };
 
-  const handleDeleteProfile = (profile, e) => {
-    e.stopPropagation(); // Verhindert die Auswahl beim Löschen
+  const handleDeleteProfile = async (profile, e) => {
+    e.stopPropagation();
     
     if (window.confirm(`Möchten Sie das Profil "${profile.ingameName || profile.name}" wirklich löschen?`)) {
-      // Profil aus LocalStorage entfernen
-      const updatedProfiles = existingProfiles.filter(p => p.id !== profile.id);
-      localStorage.setItem(`profiles_${sessionId}`, JSON.stringify(updatedProfiles));
-      setExistingProfiles(updatedProfiles);
-      
-      toast({
-        title: "Profil gelöscht",
-        description: `Profil "${profile.ingameName || profile.name}" wurde gelöscht`,
-      });
+      try {
+        await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/sessions/${sessionId}/profiles/${profile.id}`, {
+          method: 'DELETE',
+        });
+        setExistingProfiles(prev => prev.filter(p => p.id !== profile.id));
+        toast({
+          title: "Profil gelöscht",
+          description: `Profil "${profile.ingameName || profile.name}" wurde gelöscht`,
+        });
+      } catch (err) {
+        console.error("Fehler beim Löschen:", err);
+        toast({ title: "Fehler", description: "Profil konnte nicht gelöscht werden", variant: "destructive" });
+      }
     }
   };
 

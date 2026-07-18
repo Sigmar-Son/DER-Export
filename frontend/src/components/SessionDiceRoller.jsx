@@ -9,6 +9,7 @@ const SessionDiceRoller = () => {
   const [sessionData, setSessionData] = useState(null);
   const [backendSession, setBackendSession] = useState(null);
   const onlineStatusSetRef = useRef(false);
+  const heartbeatRef = useRef(null);
 
   // Load backend session for accurate party name
   useEffect(() => {
@@ -28,7 +29,7 @@ const SessionDiceRoller = () => {
     }
   };
 
-  // Set user online when joining and offline when leaving
+  // Set user online when joining + periodic heartbeat
   useEffect(() => {
     if (sessionData?.playerId && sessionData?.sessionId && !onlineStatusSetRef.current) {
       onlineStatusSetRef.current = true;
@@ -38,11 +39,20 @@ const SessionDiceRoller = () => {
         .then(() => console.log("✅ User set online:", sessionData.playerId))
         .catch(err => console.error("❌ Failed to set user online:", err));
 
+      // Periodic heartbeat every 20 seconds
+      heartbeatRef.current = setInterval(() => {
+        fetch(`${process.env.REACT_APP_BACKEND_URL}/api/sessions/${sessionData.sessionId}/heartbeat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ profileId: sessionData.playerId }),
+        }).catch(() => {});
+      }, 20000);
+
       // Cleanup: Set user offline when component unmounts
       return () => {
+        clearInterval(heartbeatRef.current);
         SessionService.setUserOffline(sessionData.sessionId, sessionData.playerId)
-          .then(() => console.log("👋 User set offline:", sessionData.playerId))
-          .catch(err => console.error("❌ Failed to set user offline:", err));
+          .catch(() => {});
       };
     }
   }, [sessionData?.playerId, sessionData?.sessionId]);

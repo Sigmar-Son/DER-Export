@@ -19,9 +19,10 @@ const ActiveUsers = ({ sessionData, backendSession, onSelectPlayer }) => {
       const users = [];
       const profiles = backendSession.profiles || [];
       
-      // Only show profiles that are online
       profiles.forEach(profile => {
-        if (!onlineUserIds.includes(profile.id)) return;
+        // Bots are always shown as online
+        const isBot = profile.isBot === true;
+        if (!isBot && !onlineUserIds.includes(profile.id)) return;
         
         if (profile.role === 'dm') {
           users.push({
@@ -29,7 +30,8 @@ const ActiveUsers = ({ sessionData, backendSession, onSelectPlayer }) => {
             role: 'dm',
             displayName: 'Dungeonmaster',
             subName: profile.ingameName,
-            isActive: sessionData.role === 'dm'
+            isActive: sessionData.role === 'dm',
+            isBot,
           });
         } else {
           users.push({
@@ -38,7 +40,8 @@ const ActiveUsers = ({ sessionData, backendSession, onSelectPlayer }) => {
             displayName: profile.ingameName,
             culture: profile.culture,
             realName: profile.realName,
-            isActive: sessionData.role === 'player' && sessionData.playerName === profile.ingameName
+            isActive: sessionData.role === 'player' && sessionData.playerName === profile.ingameName,
+            isBot,
           });
         }
       });
@@ -98,6 +101,9 @@ const ActiveUsers = ({ sessionData, backendSession, onSelectPlayer }) => {
                 )}
                 {user.isActive && (
                   <div className="absolute -top-1 -left-1 w-3 h-3 bg-emerald-400 rounded-full animate-pulse shadow-sm"></div>
+                )}
+                {user.isBot && (
+                  <div className="absolute -bottom-1 -right-1 bg-slate-500 text-white text-[8px] font-bold px-1 rounded shadow-sm">BOT</div>
                 )}
                 <div className="text-center">
                   <div className="font-bold text-sm text-black">{user.displayName}</div>

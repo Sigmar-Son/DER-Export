@@ -48,7 +48,10 @@ async def get_session(session_id: str, db: AsyncIOMotorDatabase = Depends(get_da
         session = await SessionService.get_session(session_id, db)
         if not session:
             raise HTTPException(status_code=404, detail="Session nicht gefunden")
-        return SessionDetail.from_session(session)
+        # Get onlineUsers from MongoDB directly (not in Session model)
+        session_doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "onlineUsers": 1})
+        online_users = session_doc.get("onlineUsers", []) if session_doc else []
+        return SessionDetail.from_session(session, online_users)
     except HTTPException:
         raise
     except Exception as e:
@@ -148,8 +151,66 @@ async def verify_session_password(session_id: str, password_data: dict, db: Asyn
         raise HTTPException(status_code=500, detail=f"Fehler bei der Passwort-Verifizierung: {str(e)}")
 
 # =============================
-# Online User Management
+# Online User Management (Heartbeat-basiert)
 # =============================
+
+@router.post("/{session_id}/heartbeat")
+async def user_heartbeat(session_id: str, data: dict, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Heartbeat — hält den User online. Entfernt stale User (>45s ohne Heartbeat)."""
+    profile_id = data.get("profileId")
+    if not profile_id:
+        raise HTTPException(status_code=400, detail="profileId is required")
+    
+    now = datetime.now(timezone.utc).isoformat()
+    
+    # Setze den User online mit Timestamp
+    await db.sessions.update_one(
+        {"id": session_id},
+        {
+            "$addToSet": {"onlineUsers": profile_id},
+            "$set": {f"heartbeats.{profile_id}": now}
+        }
+    )
+    
+    # Stale-User-Cleanup: Entferne User die seit >45s keinen Heartbeat gesendet haben
+    session_doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "onlineUsers": 1, "heartbeats": 1, "profiles": 1})
+    if session_doc:
+        heartbeats = session_doc.get("heartbeats", {})
+        online_users = session_doc.get("onlineUsers", [])
+        profiles = session_doc.get("profiles", [])
+        stale_ids = []
+        
+        for uid in online_users:
+            # Skip bots — they're always online
+            profile = next((p for p in profiles if p.get("id") == uid), None)
+            if profile and profile.get("isBot"):
+                continue
+            
+            last_hb = heartbeats.get(uid)
+            if not last_hb:
+                stale_ids.append(uid)
+                continue
+            try:
+                last_dt = datetime.fromisoformat(last_hb.replace('Z', '+00:00'))
+                if (datetime.now(timezone.utc) - last_dt).total_seconds() > 45:
+                    stale_ids.append(uid)
+            except Exception:
+                stale_ids.append(uid)
+        
+        if stale_ids:
+            await db.sessions.update_one(
+                {"id": session_id},
+                {"$pull": {"onlineUsers": {"$in": stale_ids}}}
+            )
+            # Re-read online users after cleanup
+            session_doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "onlineUsers": 1})
+        
+        await sse_service.broadcast_to_session(session_id, {
+            "type": "online_users_updated",
+            "data": {"onlineUsers": session_doc.get("onlineUsers", [])}
+        })
+    
+    return {"ok": True}
 
 @router.post("/{session_id}/online")
 async def set_user_online(session_id: str, data: dict, db: AsyncIOMotorDatabase = Depends(get_database)):
@@ -159,16 +220,18 @@ async def set_user_online(session_id: str, data: dict, db: AsyncIOMotorDatabase 
         if not profile_id:
             raise HTTPException(status_code=400, detail="profileId is required")
         
-        # Add profile_id to onlineUsers set
+        now = datetime.now(timezone.utc).isoformat()
         result = await db.sessions.update_one(
             {"id": session_id},
-            {"$addToSet": {"onlineUsers": profile_id}}
+            {
+                "$addToSet": {"onlineUsers": profile_id},
+                "$set": {f"heartbeats.{profile_id}": now}
+            }
         )
         
         if result.matched_count == 0:
             raise HTTPException(status_code=404, detail="Session nicht gefunden")
         
-        # Get updated session and broadcast
         session_doc = await db.sessions.find_one({"id": session_id}, {"_id": 0})
         if session_doc:
             await sse_service.broadcast_to_session(session_id, {
@@ -191,16 +254,17 @@ async def set_user_offline(session_id: str, data: dict, db: AsyncIOMotorDatabase
         if not profile_id:
             raise HTTPException(status_code=400, detail="profileId is required")
         
-        # Remove profile_id from onlineUsers set
         result = await db.sessions.update_one(
             {"id": session_id},
-            {"$pull": {"onlineUsers": profile_id}}
+            {
+                "$pull": {"onlineUsers": profile_id},
+                "$unset": {f"heartbeats.{profile_id}": ""}
+            }
         )
         
         if result.matched_count == 0:
             raise HTTPException(status_code=404, detail="Session nicht gefunden")
         
-        # Get updated session and broadcast
         session_doc = await db.sessions.find_one({"id": session_id}, {"_id": 0})
         if session_doc:
             await sse_service.broadcast_to_session(session_id, {
@@ -214,6 +278,25 @@ async def set_user_offline(session_id: str, data: dict, db: AsyncIOMotorDatabase
     except Exception as e:
         logger.error(f"Error setting user offline: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
+
+@router.delete("/{session_id}/profiles/{profile_id}")
+async def delete_profile(session_id: str, profile_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Löscht ein Spieler-Profil aus der Session"""
+    result = await db.sessions.update_one(
+        {"id": session_id},
+        {
+            "$pull": {"profiles": {"id": profile_id}, "onlineUsers": profile_id},
+            "$unset": {f"heartbeats.{profile_id}": ""}
+        }
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Session nicht gefunden")
+    
+    await sse_service.broadcast_to_session(session_id, {
+        "type": "profile_deleted",
+        "data": {"profileId": profile_id}
+    })
+    return {"ok": True}
 
 @router.delete("/{session_id}")
 async def delete_session(session_id: str, password_data: dict, db: AsyncIOMotorDatabase = Depends(get_database)):
