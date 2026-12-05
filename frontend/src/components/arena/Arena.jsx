@@ -11,7 +11,6 @@ import ArenaEnemyDetail from './ArenaEnemyDetail';
 import ArenaPhaseIndicator from './ArenaPhaseIndicator';
 import ArenaCombatGrid from './ArenaCombatGrid';
 import ArenaPlayerEffect from './ArenaPlayerEffect';
-import ArenaLibrary from './ArenaLibrary';
 import { GegnerSelectModal, ArchiveModal, OriginalBadgeModal } from './ArenaModals';
 
 /**
@@ -25,23 +24,13 @@ import { GegnerSelectModal, ArchiveModal, OriginalBadgeModal } from './ArenaModa
 const Arena = ({ sessionData, onTabSave, eventId, onArchived }) => {
   // ============ STATE ============
   
-  // View State
-  const [view, setView] = React.useState('arena'); // 'arena' oder 'library'
-  const [libraryTab, setLibraryTab] = React.useState('enemy'); // 'enemy' oder 'npc'
-  
   // Combat State
   const [combatActive, setCombatActive] = React.useState(false);
   const [arenaEnemies, setArenaEnemies] = React.useState([]);
   const [combatPositions, setCombatPositions] = React.useState({});
   
-  // Library State
+  // Bibliotheks-Vorlagen (NPCs/Feinde aus der Bibliothek) für das Auswahl-Modal
   const [enemies, setEnemies] = React.useState([]);
-  const [filter, setFilter] = React.useState('');
-  const [creating, setCreating] = React.useState(false);
-  const [editInitial, setEditInitial] = React.useState(null);
-  const [editingId, setEditingId] = React.useState(null);
-  const [deleteMode, setDeleteMode] = React.useState(false);
-  const [selectedForDeletion, setSelectedForDeletion] = React.useState(new Set());
   
   // Selection State
   const [selectedEnemy, setSelectedEnemy] = React.useState(null);
@@ -400,72 +389,6 @@ const Arena = ({ sessionData, onTabSave, eventId, onArchived }) => {
     toast({ title: 'Position verlassen', description: 'Du hast die Arena verlassen' });
   };
 
-  // ============ LIBRARY ACTIONS ============
-  
-  const handleSaveNew = async (enemy) => {
-    if (!sid) {
-      toast({ title: 'Fehler', description: 'Keine Session-ID verfügbar', variant: 'destructive' });
-      return;
-    }
-    try {
-      const enemyWithType = { ...enemy, creatureType: libraryTab };
-      if (editInitial && editInitial.id) {
-        const updated = await ArenaService.updateEnemy(sid, editInitial.id, enemyWithType);
-        setEnemies((prev) => prev.map((e) => (e.id === editInitial.id ? updated : e)));
-        setEditInitial(null);
-      } else {
-        const created = await ArenaService.createEnemy(sid, enemyWithType);
-        setEnemies((prev) => [created, ...prev]);
-      }
-      setCreating(false);
-      toast({ title: libraryTab === 'npc' ? 'NPC gespeichert' : 'Gegner gespeichert', description: `${enemy.name || 'Unbenannt'}` });
-    } catch (e) {
-      toast({ title: 'Fehler', description: e.message || 'Speichern fehlgeschlagen', variant: 'destructive' });
-    }
-  };
-
-  const handleSaveInline = async (enemy) => {
-    if (!sid) {
-      toast({ title: 'Fehler', description: 'Keine Session-ID verfügbar', variant: 'destructive' });
-      return;
-    }
-    try {
-      const enemyWithType = { ...enemy, creatureType: enemy.creatureType || libraryTab };
-      const updated = await ArenaService.updateEnemy(sid, enemy.id, enemyWithType);
-      setEnemies((prev) => prev.map((e) => (e.id === enemy.id ? updated : e)));
-      setEditingId(null);
-      toast({ title: 'Aktualisiert', description: enemy.name || 'Unbenannt' });
-    } catch (e) {
-      toast({ title: 'Fehler', description: e.message || 'Aktualisierung fehlgeschlagen', variant: 'destructive' });
-    }
-  };
-
-  const toggleDeleteMode = async () => {
-    if (deleteMode && selectedForDeletion.size > 0) {
-      const idsToDelete = Array.from(selectedForDeletion);
-      try {
-        await Promise.all(idsToDelete.map(id => ArenaService.deleteEnemy(sid, id)));
-        await loadEnemies();
-        toast({ title: 'Gelöscht', description: `${idsToDelete.length} Badge(s) entfernt` });
-        setSelectedForDeletion(new Set());
-        setDeleteMode(false);
-      } catch (e) {
-        toast({ title: 'Fehler', description: e.message || 'Löschen fehlgeschlagen', variant: 'destructive' });
-      }
-    } else {
-      setDeleteMode(!deleteMode);
-    }
-  };
-
-  const toggleSelection = (id) => {
-    setSelectedForDeletion(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(id)) newSet.delete(id);
-      else newSet.add(id);
-      return newSet;
-    });
-  };
-
   // Modal Actions
   const addGegnerFromModal = async (enemy) => {
     const isNPC = (enemy.creatureType || 'enemy') === 'npc';
@@ -504,30 +427,14 @@ const Arena = ({ sessionData, onTabSave, eventId, onArchived }) => {
   
   return (
     <div className="w-full h-full overflow-auto">
-      <Card className={`bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-200 shadow-lg ${view === 'library' ? 'ml-auto' : ''}`} style={view === 'library' ? { width: '580px' } : {}}>
+      <Card className="bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-200 shadow-lg">
         <CardHeader>
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <CardTitle className="text-amber-900 text-lg flex items-center gap-2">
-              <Dice6 className="w-5 h-5" />
-              {view === 'library' ? 'Event - Bibliothek' : 'Event'}
-            </CardTitle>
-            <div className="flex items-center gap-3">
-              {/* DM Navigation */}
-              {isDM && view === 'arena' && (
-                <Button onClick={() => { setView('library'); loadEnemies(); }} className="bg-amber-700 hover:bg-amber-800 text-white text-sm">
-                  Zur Bibliothek
-                </Button>
-              )}
-              {isDM && view === 'library' && (
-                <Button onClick={() => setView('arena')} className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm">
-                  Zur Arena
-                </Button>
-              )}
-            </div>
-          </div>
+          <CardTitle className="text-amber-900 text-lg flex items-center gap-2">
+            <Dice6 className="w-5 h-5" />
+            Event
+          </CardTitle>
         </CardHeader>
         <CardContent>
-          {view === 'arena' ? (
             <div className="space-y-4">
               {/* Arena Artwork */}
               <div className="relative w-full rounded-xl overflow-hidden mb-4 select-none shadow-lg border border-amber-900/30 group" style={{ maxHeight: 240 }}>
@@ -645,28 +552,6 @@ const Arena = ({ sessionData, onTabSave, eventId, onArchived }) => {
                 </>
               )}
             </div>
-          ) : (
-            /* Bibliothek-Ansicht */
-            <ArenaLibrary
-              enemies={enemies}
-              filter={filter}
-              onFilterChange={setFilter}
-              libraryTab={libraryTab}
-              onToggleLibraryTab={() => { setLibraryTab(prev => prev === 'enemy' ? 'npc' : 'enemy'); setCreating(false); setFilter(''); }}
-              creating={creating}
-              onCreateNew={() => { setEditInitial(null); setCreating(true); }}
-              editInitial={editInitial}
-              onSaveNew={handleSaveNew}
-              onCancelNew={() => { setCreating(false); setEditInitial(null); }}
-              editingId={editingId}
-              onEdit={setEditingId}
-              onSaveInline={handleSaveInline}
-              onCancelEdit={() => setEditingId(null)}
-              deleteMode={deleteMode}
-              selectedForDeletion={selectedForDeletion}
-              onToggleSelection={toggleSelection}
-            />
-          )}
         </CardContent>
       </Card>
       
