@@ -589,7 +589,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
             <Story sessionData={sessionData} onTabSave={handleTabSaveRegistration} />
           )}
           {activeTab === 'library' && sessionData?.role === 'dm' && (
-            <Library sessionData={sessionData} />
+            <Library />
           )}
         </div>
       </div>

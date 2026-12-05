@@ -271,47 +271,6 @@ async def update_traits(session_id: str, profile_id: str, payload: Dict[str, Any
 
 
 # =============================
-# Bibliothek (DM-Katalog)
-# =============================
-def _library_fields(payload: Dict[str, Any]) -> Dict[str, str]:
-    category = payload.get("category")
-    name = str(payload.get("name") or "").strip()[:120]
-    if category not in TRAIT_CATEGORIES:
-        raise HTTPException(status_code=422, detail="Ungültige Kategorie")
-    if not name:
-        raise HTTPException(status_code=422, detail="Name erforderlich")
-    return {"category": category, "name": name, "description": str(payload.get("description") or "").strip()[:2000]}
-
-@router.get("/{session_id}/library")
-async def list_library(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
-    entries = await db.library_entries.find({"sessionId": session_id}, {"_id": 0}).sort("name", 1).to_list(2000)
-    return {"entries": entries}
-
-@router.post("/{session_id}/library")
-async def create_library_entry(session_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
-    fields = _library_fields(payload)
-    if not await db.sessions.find_one({"id": session_id}, {"_id": 1}):
-        raise HTTPException(status_code=404, detail="Session nicht gefunden")
-    entry = {"id": str(uuid.uuid4()), "sessionId": session_id, **fields, "createdAt": datetime.now(timezone.utc).isoformat()}
-    await db.library_entries.insert_one(dict(entry))
-    return entry
-
-@router.put("/{session_id}/library/{entry_id}")
-async def update_library_entry(session_id: str, entry_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
-    fields = _library_fields(payload)
-    res = await db.library_entries.update_one({"sessionId": session_id, "id": entry_id}, {"$set": fields})
-    if res.matched_count == 0:
-        raise HTTPException(status_code=404, detail="Eintrag nicht gefunden")
-    return await db.library_entries.find_one({"id": entry_id}, {"_id": 0})
-
-@router.delete("/{session_id}/library/{entry_id}")
-async def delete_library_entry(session_id: str, entry_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
-    res = await db.library_entries.delete_one({"sessionId": session_id, "id": entry_id})
-    if res.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="Eintrag nicht gefunden")
-    return {"ok": True}
-
-# =============================
 # Patron Portrait (Gönner)
 # =============================
 
