@@ -446,20 +446,76 @@ async def _store_library_file(db, session_id: str, file: UploadFile, source: str
         raise HTTPException(status_code=404, detail="Session nicht gefunden")
     file_id = str(uuid.uuid4())
     result = await asyncio.to_thread(put_object, f"{STORAGE_APP}/sessions/{session_id}/{file_id}.{ext}", data, file.content_type)
+    seq = await _next_file_seq(db, session_id, source)
     record = {
         "id": file_id, "sessionId": session_id, "storagePath": result["path"],
+        "seq": seq, "displayName": f"{FILE_SOURCE_LABELS.get(source, 'Datei')} {seq}",
         "originalFilename": file.filename or f"{file_id}.{ext}", "contentType": file.content_type,
         "size": result.get("size", len(data)), "source": source, "isDeleted": False,
         "createdAt": datetime.now(timezone.utc).isoformat(),
     }
     await db.library_files.insert_one(dict(record))
     record.pop("storagePath")
+    record["url"] = f"/api/sessions/{session_id}/library/files/{file_id}/content"
     return record
+
+FILE_SOURCE_LABELS = {"patron": "Gönner-Porträt", "upload": "Bibliothek-Upload", "rules": "Regelwiki-Bild"}
+GLOBAL_COUNTER = "__global__"
+
+async def _next_file_seq(db, scope: str, source: str) -> int:
+    doc = await db.file_counters.find_one_and_update(
+        {"scope": scope, "source": source}, {"$inc": {"seq": 1}}, upsert=True, return_document=True)
+    return doc["seq"]
+
+async def _backfill_file_names(db, session_id: str):
+    async for rec in db.library_files.find({"sessionId": session_id, "seq": {"$exists": False}}, {"_id": 0, "id": 1, "source": 1}).sort("createdAt", 1):
+        seq = await _next_file_seq(db, session_id, rec["source"])
+        await db.library_files.update_one({"id": rec["id"]}, {"$set": {"seq": seq, "displayName": f"{FILE_SOURCE_LABELS.get(rec['source'], 'Datei')} {seq}"}})
+
+async def _rule_files(db) -> List[Dict[str, Any]]:
+    pipeline = [
+        {"$sort": {"created_at": 1}},
+        {"$project": {"_id": 0, "id": 1, "title": 1, "created_at": 1, "pages": {"$map": {"input": {"$ifNull": ["$pages", []]}, "as": "p", "in": {
+            "id": "$$p.id", "file_path": "$$p.file_path", "order": "$$p.order", "displayName": "$$p.displayName", "fileSeq": "$$p.fileSeq",
+            "content_type": "$$p.content_type", "b64len": {"$strLenBytes": {"$ifNull": ["$$p.image_data", ""]}}}}}}},
+    ]
+    files = []
+    async for doc in db.wiki_documents.aggregate(pipeline):
+        for page in sorted(doc["pages"], key=lambda p: p.get("order") or 0):
+            if not page.get("fileSeq"):
+                page["fileSeq"] = await _next_file_seq(db, GLOBAL_COUNTER, "rules")
+                page["displayName"] = f"{FILE_SOURCE_LABELS['rules']} {page['fileSeq']}"
+                await db.wiki_documents.update_one({"id": doc["id"], "pages.id": page["id"]},
+                                                   {"$set": {"pages.$.fileSeq": page["fileSeq"], "pages.$.displayName": page["displayName"]}})
+            files.append({
+                "id": page["id"], "displayName": page["displayName"], "source": "rules", "seq": page["fileSeq"],
+                "contentType": page.get("content_type") or "image/jpeg", "size": page["b64len"] * 3 // 4,
+                "url": f"/api/wiki/images/{page['file_path']}", "context": doc.get("title", ""),
+                "createdAt": doc["created_at"].isoformat() if hasattr(doc.get("created_at"), "isoformat") else doc.get("created_at"),
+            })
+    return files
 
 @router.get("/{session_id}/library/files")
 async def list_library_files(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
-    files = await db.library_files.find({"sessionId": session_id, "isDeleted": False}, {"_id": 0, "storagePath": 0}).sort("createdAt", -1).to_list(2000)
+    await _backfill_file_names(db, session_id)
+    files = await db.library_files.find({"sessionId": session_id, "isDeleted": False}, {"_id": 0, "storagePath": 0}).to_list(2000)
+    for f in files:
+        f["url"] = f"/api/sessions/{session_id}/library/files/{f['id']}/content"
+    files += await _rule_files(db)
+    files.sort(key=lambda f: (list(FILE_SOURCE_LABELS).index(f["source"]) if f["source"] in FILE_SOURCE_LABELS else 9, f.get("seq") or 0))
     return {"files": files}
+
+@router.put("/{session_id}/library/files/{file_id}")
+async def rename_library_file(session_id: str, file_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    name = str(payload.get("displayName") or "").strip()[:150]
+    if not name:
+        raise HTTPException(status_code=422, detail="Name erforderlich")
+    res = await db.library_files.update_one({"sessionId": session_id, "id": file_id, "isDeleted": False}, {"$set": {"displayName": name}})
+    if res.matched_count == 0:
+        res = await db.wiki_documents.update_one({"pages.id": file_id}, {"$set": {"pages.$.displayName": name}})
+        if res.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Datei nicht gefunden")
+    return {"ok": True, "displayName": name}
 
 @router.post("/{session_id}/library/files")
 async def upload_library_file(session_id: str, file: UploadFile = File(...), db: AsyncIOMotorDatabase = Depends(get_database)):
@@ -477,7 +533,11 @@ async def get_library_file(session_id: str, file_id: str, db: AsyncIOMotorDataba
 async def delete_library_file(session_id: str, file_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
     res = await db.library_files.update_one({"sessionId": session_id, "id": file_id, "isDeleted": False}, {"$set": {"isDeleted": True}})
     if res.matched_count == 0:
-        raise HTTPException(status_code=404, detail="Datei nicht gefunden")
+        res = await db.wiki_documents.update_one({"pages.id": file_id}, {"$pull": {"pages": {"id": file_id}}})
+        if res.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Datei nicht gefunden")
+        await db.wiki_documents.delete_many({"pages": {"$size": 0}})
+        return {"ok": True}
     session = await db.sessions.find_one({"id": session_id}, {"_id": 0, "patronImageFileId": 1})
     if session and session.get("patronImageFileId") == file_id:
         await db.sessions.update_one({"id": session_id}, {"$unset": {"patronImageFileId": "", "patronPortrait": ""}})
