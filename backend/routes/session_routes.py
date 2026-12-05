@@ -232,7 +232,23 @@ TRAIT_CATEGORIES = ["merkmale", "vorteile", "belohnungen", "wunden", "makel"]
 async def get_traits(session_id: str, profile_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
     doc = await db.character_traits.find_one({"sessionId": session_id, "profileId": profile_id}, {"_id": 0})
     traits = (doc or {}).get("traits", {})
-    return {"traits": {c: traits.get(c, []) for c in TRAIT_CATEGORIES}}
+    return {"traits": {c: traits.get(c, []) for c in TRAIT_CATEGORIES}, "heroName": (doc or {}).get("heroName", "")}
+
+@router.put("/{session_id}/traits/{profile_id}/name")
+async def update_hero_name(session_id: str, profile_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    name = str(payload.get("heroName", "")).strip()[:80]
+    if not await db.sessions.find_one({"id": session_id}, {"_id": 1}):
+        raise HTTPException(status_code=404, detail="Session nicht gefunden")
+    await db.character_traits.update_one(
+        {"sessionId": session_id, "profileId": profile_id},
+        {"$set": {"heroName": name, "updatedAt": datetime.now(timezone.utc).isoformat()}},
+        upsert=True,
+    )
+    await sse_service.broadcast_to_session(session_id, {
+        "type": "hero_name_updated",
+        "data": {"profileId": profile_id, "heroName": name}
+    })
+    return {"ok": True, "heroName": name}
 
 @router.put("/{session_id}/traits/{profile_id}")
 async def update_traits(session_id: str, profile_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):

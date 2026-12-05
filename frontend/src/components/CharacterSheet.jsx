@@ -36,6 +36,8 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
   const [mapping, setMapping] = useState([]);
   const [overlayValues, setOverlayValues] = useState({});
   const [mappingLoaded, setMappingLoaded] = useState(false);
+  const [traitsOpen, setTraitsOpen] = useState(() => localStorage.getItem('traitsOpen') !== '0');
+  const toggleTraits = () => setTraitsOpen(o => { localStorage.setItem('traitsOpen', o ? '0' : '1'); return !o; });
 
   // Auto-save function für Tab-Wechsel
   const autoSave = async () => {
@@ -260,7 +262,7 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col lg:flex-row gap-4 items-stretch">
+      <div className="flex flex-col lg:flex-row gap-3 items-stretch">
       <Card className="flex-1 min-w-0 bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-200 shadow-lg">
         <CardHeader>
           <CardTitle className="text-amber-900 text-lg flex items-center gap-2">
@@ -291,7 +293,12 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
           )}
         </CardContent>
       </Card>
-      <CharacterTraits sessionId={sessionId} profileId={effectivePlayerId} canEdit={isDM || !readOnly} />
+      <button onClick={toggleTraits} data-testid="traits-toggle-btn" aria-label={traitsOpen ? 'Ergänzung einklappen' : 'Ergänzung ausklappen'}
+        title={traitsOpen ? 'Einklappen' : 'Ausklappen'}
+        className="self-center shrink-0 flex items-center justify-center w-6 h-16 rounded-full border border-amber-500 bg-gradient-to-b from-red-900 to-red-950 text-amber-300 hover:text-amber-100 hover:border-amber-300 shadow transition-colors">
+        {traitsOpen ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+      </button>
+      {traitsOpen && <CharacterTraits sessionId={sessionId} profileId={effectivePlayerId} canEdit={isDM || !readOnly} />}
       </div>
 
       {/* Notes + Inventory side by side */}

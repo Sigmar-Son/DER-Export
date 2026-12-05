@@ -1,16 +1,16 @@
-import React, { useEffect, useState } from 'react';
-import { Sparkles, ShieldCheck, Crown, Droplet, Skull, Edit3, Save, X, Plus } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Edit3, Save, X, Plus } from 'lucide-react';
 import { sseManager } from '../services/diceService';
 import { toast } from '../hooks/use-toast';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
 const CATEGORIES = [
-  { key: 'merkmale', label: 'Einzigartige Merkmale', Icon: Sparkles },
-  { key: 'vorteile', label: 'Vorteile', Icon: ShieldCheck },
-  { key: 'belohnungen', label: 'Belohnungen', Icon: Crown },
-  { key: 'wunden', label: 'Wunden', Icon: Droplet },
-  { key: 'makel', label: 'Makel', Icon: Skull },
+  { key: 'merkmale', label: 'Einzigartige Merkmale' },
+  { key: 'vorteile', label: 'Vorteile' },
+  { key: 'belohnungen', label: 'Belohnungen' },
+  { key: 'wunden', label: 'Wunden' },
+  { key: 'makel', label: 'Makel' },
 ];
 
 const EMPTY = { merkmale: [], vorteile: [], belohnungen: [], wunden: [], makel: [] };
@@ -36,12 +36,12 @@ const Divider = () => (
 
 const TraitSection = ({ cat, entries, editing, onAdd, onRemove }) => {
   const [input, setInput] = useState('');
-  const { key, label, Icon } = cat;
+  const { key, label } = cat;
   const submit = () => { if (input.trim()) { onAdd(key, input.trim()); setInput(''); } };
   return (
     <section data-testid={`traits-section-${key}`} className="px-3 py-2">
       <h4 className="flex items-center gap-2 text-amber-300 text-xs font-bold uppercase tracking-[0.15em] mb-1.5" style={{ fontFamily: 'Cinzel, serif' }}>
-        <Icon className="w-3.5 h-3.5 text-amber-400" /> {label}
+        {label}
       </h4>
       <ul className="space-y-1">
         {entries.length === 0 && !editing && <li className="text-red-200/40 italic text-xs pl-5">Keine Einträge</li>}
@@ -76,22 +76,35 @@ export const CharacterTraits = ({ sessionId, profileId, canEdit }) => {
   const [traits, setTraits] = useState(EMPTY);
   const [draft, setDraft] = useState(EMPTY);
   const [editing, setEditing] = useState(false);
+  const [heroName, setHeroName] = useState('');
+  const savedName = useRef('');
 
   useEffect(() => {
     setEditing(false);
     if (!sessionId || !profileId) return;
     fetch(`${API}/api/sessions/${sessionId}/traits/${profileId}`)
       .then(r => r.json())
-      .then(d => setTraits({ ...EMPTY, ...d.traits }))
+      .then(d => { setTraits({ ...EMPTY, ...d.traits }); setHeroName(d.heroName || ''); savedName.current = d.heroName || ''; })
       .catch(() => setTraits(EMPTY));
   }, [sessionId, profileId]);
 
   useEffect(() => {
     if (!sessionId) return;
     return sseManager.subscribe(sessionId, (evt) => {
-      if (evt.type === 'traits_updated' && evt.data?.profileId === profileId) setTraits({ ...EMPTY, ...evt.data.traits });
+      if (evt.data?.profileId !== profileId) return;
+      if (evt.type === 'traits_updated') setTraits({ ...EMPTY, ...evt.data.traits });
+      if (evt.type === 'hero_name_updated') { setHeroName(evt.data.heroName); savedName.current = evt.data.heroName; }
     });
   }, [sessionId, profileId]);
+
+  const saveName = () => {
+    if (!canEdit || heroName.trim() === savedName.current) return;
+    savedName.current = heroName.trim();
+    fetch(`${API}/api/sessions/${sessionId}/traits/${profileId}/name`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ heroName }),
+    }).then(r => { if (!r.ok) throw new Error(); })
+      .catch(() => toast({ title: 'Fehler', description: 'Name konnte nicht gespeichert werden', variant: 'destructive' }));
+  };
 
   const startEdit = () => { setDraft(traits); setEditing(true); };
   const add = (k, v) => setDraft(d => ({ ...d, [k]: [...d[k], v] }));
@@ -118,9 +131,13 @@ export const CharacterTraits = ({ sessionId, profileId, canEdit }) => {
         <CornerOrnament className="top-1 right-1 rotate-90" />
         <CornerOrnament className="bottom-1 right-1 rotate-180" />
         <CornerOrnament className="bottom-1 left-1 -rotate-90" />
-        <h3 className="text-center text-amber-300 text-base font-bold tracking-[0.2em] uppercase mb-1" style={{ fontFamily: 'Cinzel, serif' }}>
-          Wesenszüge
-        </h3>
+        <div className="px-4 mb-1">
+          <input value={heroName} onChange={(e) => setHeroName(e.target.value)} onBlur={saveName}
+            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+            readOnly={!canEdit} maxLength={80} placeholder="Name des Helden" data-testid="traits-hero-name-input"
+            className="w-full bg-transparent border-0 border-b border-amber-500/70 text-center text-amber-200 text-lg font-bold tracking-wider placeholder-amber-200/30 focus:outline-none focus:border-amber-300 py-1"
+            style={{ fontFamily: 'Cinzel, serif' }} />
+        </div>
         <Divider />
         <div className="flex-1">
           {CATEGORIES.map((c, i) => (
