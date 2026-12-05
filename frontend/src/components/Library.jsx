@@ -4,6 +4,7 @@ import { LibraryWiki } from './LibraryWiki';
 import { LibraryCharacters } from './LibraryCharacters';
 import { LibraryFiles } from './LibraryFiles';
 import { LibraryHeroSheet } from './LibraryHeroSheet';
+import { LibraryItems } from './LibraryItems';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 
 const cinzel = { fontFamily: 'Cinzel, serif' };
@@ -25,11 +26,11 @@ const CategoryTile = ({ cat, onOpen }) => (
   </button>
 );
 
-const CategoryWindow = ({ cat, onClose, sessionId }) => (
+const CategoryWindow = ({ cat, onClose, sessionId, players }) => (
   <Dialog open={!!cat} onOpenChange={(o) => !o && onClose()}>
     <DialogContent data-testid={cat ? `library-window-${cat.key}` : undefined}
       onEscapeKeyDown={(e) => { if (e.target?.dataset?.suggesting === 'true') e.preventDefault(); }}
-      className="max-w-4xl min-h-[60vh] grid-rows-[auto_1fr] content-start bg-gradient-to-b from-[#2a0707] via-red-950 to-[#2a0707] border-2 border-amber-500 text-amber-100">
+      className={`${cat?.key === 'gegenstaende' ? 'max-w-6xl' : 'max-w-4xl'} min-h-[60vh] grid-rows-[auto_1fr] content-start bg-gradient-to-b from-[#2a0707] via-red-950 to-[#2a0707] border-2 border-amber-500 text-amber-100`}>
       {cat && (
         <>
           <DialogHeader className="pb-4 border-b border-amber-600/40">
@@ -42,7 +43,8 @@ const CategoryWindow = ({ cat, onClose, sessionId }) => (
           {cat.key === 'charaktere' && <LibraryCharacters sessionId={sessionId} />}
           {cat.key === 'dateien' && <LibraryFiles sessionId={sessionId} />}
           {cat.key === 'heldenbogen' && <LibraryHeroSheet sessionId={sessionId} />}
-          {!['wikipedia', 'charaktere', 'dateien', 'heldenbogen'].includes(cat.key) && <p className="text-amber-200/40 italic text-sm text-center py-16">Noch keine Inhalte.</p>}
+          {cat.key === 'gegenstaende' && <LibraryItems sessionId={sessionId} players={players} />}
+          {!['wikipedia', 'charaktere', 'dateien', 'heldenbogen', 'gegenstaende'].includes(cat.key) && <p className="text-amber-200/40 italic text-sm text-center py-16">Noch keine Inhalte.</p>}
         </>
       )}
     </DialogContent>
@@ -66,7 +68,8 @@ export default function Library({ sessionData }) {
           {CATEGORIES.map(c => <CategoryTile key={c.key} cat={c} onOpen={() => setOpenKey(c.key)} />)}
         </div>
       </div>
-      <CategoryWindow cat={openCat} onClose={() => setOpenKey(null)} sessionId={sessionData?.sessionId} />
+      <CategoryWindow cat={openCat} onClose={() => setOpenKey(null)} sessionId={sessionData?.sessionId}
+        players={(sessionData?.backendSession?.profiles || []).filter(p => p.role === 'player').map(p => p.ingameName)} />
     </div>
   );
 }

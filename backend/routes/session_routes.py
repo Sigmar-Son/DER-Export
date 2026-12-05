@@ -360,6 +360,67 @@ async def delete_library_wiki(session_id: str, entry_id: str, db: AsyncIOMotorDa
     return {"ok": True}
 
 # =============================
+# Bibliothek: Besondere Gegenstände
+# =============================
+ITEM_WIKI_SUFFIX = " (Besonderer Gegenstand)"
+
+def _item_fields(payload: Dict[str, Any]) -> Dict[str, Any]:
+    name = str(payload.get("name") or "").strip()[:120]
+    if not name:
+        raise HTTPException(status_code=422, detail="Name erforderlich")
+    props = payload.get("eigenschaften") or []
+    if not isinstance(props, list):
+        raise HTTPException(status_code=422, detail="eigenschaften muss eine Liste sein")
+    return {
+        "name": name,
+        "fundort": str(payload.get("fundort") or "").strip()[:200],
+        "bezugsperson": str(payload.get("bezugsperson") or "").strip()[:200],
+        "eigenschaften": [str(p).strip()[:200] for p in props if str(p).strip()][:50],
+        "traeger": str(payload.get("traeger") or "").strip()[:200],
+    }
+
+@router.get("/{session_id}/library/items")
+async def list_library_items(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    items = await db.library_items.find({"sessionId": session_id}, {"_id": 0}).to_list(2000)
+    items.sort(key=lambda i: i["name"].lower())
+    return {"items": items}
+
+@router.post("/{session_id}/library/items")
+async def create_library_item(session_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    fields = _item_fields(payload)
+    if not await db.sessions.find_one({"id": session_id}, {"_id": 1}):
+        raise HTTPException(status_code=404, detail="Session nicht gefunden")
+    now = datetime.now(timezone.utc).isoformat()
+    wiki = {"id": str(uuid.uuid4()), "sessionId": session_id, "kind": "wiki", "name": fields["name"] + ITEM_WIKI_SUFFIX,
+            "content": "", "publicContent": "", "ability": "", "culture": "allgemein", "createdAt": now, "updatedAt": now}
+    await db.library_wiki.insert_one(dict(wiki))
+    item = {"id": str(uuid.uuid4()), "sessionId": session_id, **fields, "wikiEntryId": wiki["id"], "createdAt": now}
+    await db.library_items.insert_one(dict(item))
+    return item
+
+@router.put("/{session_id}/library/items/{item_id}")
+async def update_library_item(session_id: str, item_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    fields = _item_fields(payload)
+    existing = await db.library_items.find_one({"sessionId": session_id, "id": item_id}, {"_id": 0})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Gegenstand nicht gefunden")
+    await db.library_items.update_one({"id": item_id}, {"$set": fields})
+    if existing["name"] != fields["name"] and existing.get("wikiEntryId"):
+        wiki = await db.library_wiki.find_one({"id": existing["wikiEntryId"]}, {"_id": 0, "name": 1})
+        if wiki:
+            new_name = fields["name"] + ITEM_WIKI_SUFFIX
+            await db.library_wiki.update_one({"id": existing["wikiEntryId"]}, {"$set": {"name": new_name}})
+            await _rename_wiki_links(db, session_id, wiki["name"], new_name)
+    return await db.library_items.find_one({"id": item_id}, {"_id": 0})
+
+@router.delete("/{session_id}/library/items/{item_id}")
+async def delete_library_item(session_id: str, item_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    res = await db.library_items.delete_one({"sessionId": session_id, "id": item_id})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Gegenstand nicht gefunden")
+    return {"ok": True}
+
+# =============================
 # Bibliothek: Dateien (Object Storage)
 # =============================
 ALLOWED_IMAGE_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif"}
