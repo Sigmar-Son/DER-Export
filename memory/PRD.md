@@ -121,6 +121,15 @@ A tabletop RPG session management tool for a **Lord of the Rings RPG** ("Herr de
 - **Fix**: In `Arena.jsx` `addToArena()` wird jetzt die `id` aus dem Payload entfernt (`const { id, ...enemyWithoutId } = enemy`), sodass das Backend für jede Instanz eine neue UUID generiert
 - **Verification**: Alle Tests bestanden - Backend 100% (8/8), Frontend 100%
 
+### Dec 5, 2026
+- **FIXED**: SSE Echtzeit-Infrastruktur komplett neugeschrieben
+  - Backend: Queue(maxsize=50) verhindert Memory-Leaks, request.is_disconnected() erkennt tote Clients, 15s Ping, Drop-Oldest bei Overflow, Initial-Event für sofortigen Proxy-Flush
+  - Frontend: SSEManager mit 10s Health-Check (erkennt stuck CONNECTING), Listener-Snapshot-Iteration, _reconnected Event für State-Refetch nach Reconnect
+  - X-Accel-Buffering: no Header für Reverse-Proxies
+  - Deprecated connectToSSE entfernt
+- **FIXED**: Kritischer Render-Loop in DiceRoller.jsx (handleTabSaveRegistration nicht memoized → Endlos-Render → "App reagiert nicht")
+  - Fix: useCallback(..., []) wrapping
+
 ### Jul 18, 2026
 - **IMPLEMENTED**: Hunt Bar (Jagdwert / Schwellenwert) — Saurons Blick Mechanik
   - Jagd-Token (links) + Schwellen-Token (rechts) mit originalen Token-Bildern

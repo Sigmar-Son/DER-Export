@@ -1,0 +1,41 @@
+{
+  "summary": "Tested the SSE rewrite end to end, both backend and frontend. Backend: 8 of 8 pytest tests pass (tests/test_sse_rewrite.py). They cover connect, ping within about 15s, cleanup on disconnect (count went back to 0 in 0.2s), two clients in one session both receiving the same broadcast, 20 events in a row arriving in order, the music/dice/hunt broadcasts, and a unit test of queue overflow (60 events into maxsize 50: oldest 10 dropped, connection kept). Frontend: one shared EventSource per page (the singleton works). The UI updated live from SSE for dice_roll (DM and player), hunt_updated (DM and player), music_state (PlayerRadio name and title), event_created (new event tab appeared), event_updated (Reise name and start point), arena_enemy_added / arena_enemy_removed (Arena) and online users (ActiveUsers). Found and fixed a critical render loop ('Maximum update depth exceeded', 31+ console errors on every DM and player page load). It likely contributed to the reported 'app not responding'.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/sse/session/{id}", "issue": "Intermittent proxy buffering. In about 1 of 6 connections through Cloudflare/ingress, the response headers only arrived at about 15s (with the first ping) and the first data at 30s. Normally headers take 0.2s and the first data comes at 15s. The backend sends nothing until the first event or ping, so the EventSource can sit in CONNECTING for 15s or more. Recommendation: yield an initial event right away on connect (e.g. 'data: {\"type\":\"connected\"}\\n\\n' or a ':ok\\n\\n' comment, optionally padded to about 2KB) so proxies flush headers at once."},
+      {"endpoint": "GET /api/sse/session/{id}", "issue": "The X-Accel-Buffering: no header is set by the backend (seen on localhost:8001) but is stripped by Cloudflare/ingress, so it never reaches the client. Harmless, but it does not help with the edge buffering."},
+      {"endpoint": "sse_service._event_stream", "issue": "request.is_disconnected() is only checked between queue waits, so detection can lag up to 15s when idle. Cleanup was immediate in practice because Starlette cancels the generator. Acceptable."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "DiceRoller.jsx handleTabSaveRegistration", "issue": "FIXED BY TESTER. Infinite render loop: handleTabSaveRegistration was a new function on every render. Child components (Logbook, CharacterSheet, EventHub, Story) have it in their useEffect dependencies and call it, which runs setCurrentTabSaveFunc, which re-renders the parent, and so on. Result: 'Maximum update depth exceeded' error flood on every session page load (DM and player). Fix: wrapped it in useCallback(..., []). Verified 0 console errors after load and after switching through all tabs.", "selector": "[data-testid='event-tab-btn']", "priority": "CRITICAL"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "S1PlayerAuth (/join/:id)", "issues": ["No data-testid on the password input or the 'Zum Profileditor' button. The button only appears after pressing Enter, which is not obvious to users (the submit button is hidden)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_sse_rewrite.py", "/app/backend/tests/sse_ttfb_probe.py", "/app/test_reports/pytest/pytest_sse_rewrite.xml"],
+  "action_items": [
+    "Send an initial SSE event or comment right after connect in sse_service.add_connection, so proxies flush headers at once and the EventSource opens without waiting 15s.",
+    "Consider having components refetch state (hunt, events, arena, dice history) when the SSE connection reopens after a reconnect. Events broadcast while a client is disconnected are lost, since the server keeps no replay buffer.",
+    "In SSEManager the health check reuses retryCount, which also drives the backoff. Consider a separate counter for stuck-CONNECTING detection.",
+    "Add data-testid to the S1PlayerAuth password input and the Profileditor button."
+  ],
+  "critical_code_review_comments": [
+    "sse_service: drop-oldest overflow, cleanup in finally and the dead-queue removal are correct. The 'user_joined' notification on disconnect is fire-and-forget via ensure_future, which is OK.",
+    "sse_routes: the headers are fine, but X-Accel-Buffering is not respected by the Cloudflare edge. An initial flush event is the real fix for the buffering.",
+    "diceService SSEManager: the snapshot iteration and the stale-connection cleanup are correct. When unsubscribe empties the listener set, _disconnect clears the timers. No deprecated connectToSSE or stray EventSource usage remains in src.",
+    "Root cause of the 'app not responding' symptom is likely the DiceRoller render loop (now fixed), not SSE alone."
+  ],
+  "updated_files": ["/app/frontend/src/components/DiceRoller.jsx", "/app/backend/tests/test_sse_rewrite.py", "/app/backend/tests/sse_ttfb_probe.py"],
+  "success_rate": {"backend": "100% (8/8)", "frontend": "100% of SSE UI flows after the render-loop fix"},
+  "test_credentials": "/app/memory/test_credentials.md is missing. Used the briefing values: session 31d4e5c9-e1fe-4a67-a8da-0508c1f48462, password Mellon.",
+  "seed_data_creation": "Most UI SSE writes went to the existing test session 49207105-eb01-4680-9682-83b57a906ebb ('Test Party Name'). Hunt and music values there were restored to 0/0 and the default radio. Two TEST_SSE events were created and then archived, and their arena_archives entries were deleted. The session_events docs remain with status 'archiviert' because there is no delete endpoint. Dice rolls TEST_SSE_UI and TEST_SSE_PLAYERVIEW remain in that session's history (there is no dice delete endpoint). Backend tests use throwaway TEST_sse_* session ids (dice_rolls for TEST_roller remain). Writes to the real session 31d4..: the backend test PUTs hunt with the same values and its huntModifiers, so the session is unchanged. The real-session player flow was only loaded as far as profile selection.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: REACT_APP_BACKEND_URL=... pytest tests/test_sse_rewrite.py -p no:xdist. Player view URL pattern: /session/{sid}?role=player&playerName=Tu&partyName=... ; DM: ?dmName=..&role=dm. Not verified: reconnect after a real network drop (Playwright set_offline does not drop an existing stream) and the frontend health-check path for stuck CONNECTING.",
+  "rca of the issue": "Render loop: DiceRoller passes a non-memoized onTabSave to its children, and their useEffect([onTabSave]) calls it, which sets parent state and re-renders. Repro: open any /session page and watch the console for 'Maximum update depth exceeded'. Mitigation applied: useCallback. SSE delay: Cloudflare/ingress sometimes holds the response until the first body bytes, and the backend's first bytes come only with the 15s ping."
+}

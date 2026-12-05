@@ -53,11 +53,6 @@ async def create_rulebook(
             # Read file bytes
             file_bytes = await file.read()
             
-            # Save to filesystem (cache)
-            file_path = WIKI_IMAGES_DIR / filename
-            with open(file_path, "wb") as buffer:
-                buffer.write(file_bytes)
-            
             # Encode as base64 for persistent MongoDB storage
             image_b64 = base64.b64encode(file_bytes).decode("ascii")
             
@@ -167,13 +162,6 @@ async def get_wiki_image(filename: str, db: AsyncIOMotorDatabase = Depends(get_d
         if image_data:
             img_bytes = base64.b64decode(image_data)
             content_type = page.get("content_type", "image/jpeg")
-            # Re-save to filesystem for next time
-            try:
-                WIKI_IMAGES_DIR.mkdir(parents=True, exist_ok=True)
-                with open(file_path, "wb") as f:
-                    f.write(img_bytes)
-            except Exception:
-                pass
             return Response(content=img_bytes, media_type=content_type)
     
     raise HTTPException(status_code=404, detail="Bild nicht gefunden")

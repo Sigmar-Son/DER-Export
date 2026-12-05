@@ -302,6 +302,16 @@ const HuntBar = ({ sessionData }) => {
   useEffect(() => {
     if (!sessionId) return;
     const unsub = sseManager.subscribe(sessionId, (evt) => {
+      if (evt.type === '_reconnected') {
+        fetch(`${API}/api/sessions/${sessionId}/hunt`)
+          .then(r => r.json())
+          .then(data => {
+            setJagdwert(data.jagdwert ?? 0);
+            setSchwellenwert(data.schwellenwert ?? 0);
+            setHuntModifiers(data.huntModifiers ?? { jagd: [], schwelle: [] });
+          }).catch(() => {});
+        return;
+      }
       if (evt.type === 'hunt_updated' && evt.data) {
         if (evt.data.jagdwert !== undefined) setJagdwert(evt.data.jagdwert);
         if (evt.data.schwellenwert !== undefined) setSchwellenwert(evt.data.schwellenwert);

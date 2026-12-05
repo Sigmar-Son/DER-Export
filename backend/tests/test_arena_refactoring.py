@@ -26,12 +26,12 @@ class TestArenaRefactoring:
         for enemy_id in self.created_enemy_ids:
             try:
                 self.session.delete(f"{BASE_URL}/api/sessions/{SESSION_ID}/arena/active-enemies/{enemy_id}")
-            except:
+            except Exception:
                 pass
         if self.library_enemy_id:
             try:
                 self.session.delete(f"{BASE_URL}/api/sessions/{SESSION_ID}/arena/enemies/{self.library_enemy_id}")
-            except:
+            except Exception:
                 pass
     
     # === API Health Tests ===

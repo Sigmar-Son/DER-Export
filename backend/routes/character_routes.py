@@ -1,9 +1,10 @@
 from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pathlib import Path
 import shutil
 import os
 import uuid
+import base64
 from typing import Dict, List
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 from models.session import Session
@@ -23,19 +24,37 @@ async def get_database() -> AsyncIOMotorDatabase:
     db = client[os.environ['DB_NAME']]
     return db
 
+async def _store_base_pdf(file_bytes: bytes, db: AsyncIOMotorDatabase):
+    """Store base PDF in MongoDB for persistence across deploys"""
+    b64 = base64.b64encode(file_bytes).decode("ascii")
+    await db.app_assets.update_one(
+        {"key": "base_character_sheet"},
+        {"$set": {"key": "base_character_sheet", "data": b64, "content_type": "application/pdf"}},
+        upsert=True
+    )
+
+async def _get_base_pdf(db: AsyncIOMotorDatabase) -> bytes:
+    """Get base PDF from filesystem cache or MongoDB"""
+    if BASE_SHEET_PATH.exists():
+        return BASE_SHEET_PATH.read_bytes()
+    doc = await db.app_assets.find_one({"key": "base_character_sheet"})
+    if doc and doc.get("data"):
+        return base64.b64decode(doc["data"])
+    return None
+
 @router.post("/base", response_model=Dict[str, str])
-async def upload_base_character_sheet(file: UploadFile = File(...)):
+async def upload_base_character_sheet(file: UploadFile = File(...), db: AsyncIOMotorDatabase = Depends(get_database)):
     if file.content_type != 'application/pdf':
         raise HTTPException(status_code=400, detail="Nur PDF-Dateien sind erlaubt.")
     try:
-        with BASE_SHEET_PATH.open('wb') as buffer:
-            shutil.copyfileobj(file.file, buffer)
-        return {"message": "Basis-Charakterbogen hochgeladen", "path": str(BASE_SHEET_PATH)}
+        file_bytes = await file.read()
+        await _store_base_pdf(file_bytes, db)
+        return {"message": "Basis-Charakterbogen hochgeladen"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Fehler beim Hochladen: {str(e)}")
 
 @router.post("/base/by-url", response_model=Dict[str, str])
-async def set_base_by_url(payload: Dict[str, str]):
+async def set_base_by_url(payload: Dict[str, str], db: AsyncIOMotorDatabase = Depends(get_database)):
     import httpx
     url = payload.get('url')
     if not url:
@@ -44,8 +63,8 @@ async def set_base_by_url(payload: Dict[str, str]):
         async with httpx.AsyncClient(timeout=30) as client:
             r = await client.get(url)
             r.raise_for_status()
-            BASE_SHEET_PATH.write_bytes(r.content)
-        return {"message": "Basis-Charakterbogen gesetzt", "path": str(BASE_SHEET_PATH)}
+            await _store_base_pdf(r.content, db)
+        return {"message": "Basis-Charakterbogen gesetzt"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Fehler beim Setzen der Basis: {str(e)}")
 
@@ -175,7 +194,6 @@ async def get_notes(session_id: str, player_id: str, db: AsyncIOMotorDatabase = 
 @router.post("/notes/{session_id}/{player_id}", response_model=Dict)
 async def create_note(session_id: str, player_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
     """Create a new note/parchment page for a player"""
-    import uuid
     now = datetime.now(timezone.utc).isoformat()
     note = {
         'id': str(uuid.uuid4()),

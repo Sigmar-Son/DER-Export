@@ -24,6 +24,9 @@ class SSEService:
         
         logger.info(f"SSE connect: {connection_id[:8]} session={session_id[:8]} (total={len(self.connections[session_id])})")
         
+        # Yield an initial event immediately so proxies flush headers
+        yield f"data: {{\"type\":\"connected\",\"connectionId\":\"{connection_id}\"}}\n\n"
+        
         try:
             async for event in self._event_stream(queue, connection_id, request):
                 yield event

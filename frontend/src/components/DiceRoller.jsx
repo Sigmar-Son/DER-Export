@@ -79,6 +79,15 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
       unsubscribe = sseManager.subscribe(
         sessionData.sessionId,
         async (eventData) => {
+          if (eventData.type === '_reconnected') {
+            // Refetch all state after reconnect
+            try { await loadHistory(); await loadCurrentResult(); loadActiveEvents(); } catch (_) { /* safe */ }
+            try {
+              const updatedSession = await SessionService.getSession(sessionData.sessionId);
+              setSessionData(prev => ({ ...prev, backendSession: updatedSession, _userJoinedTimestamp: Date.now() }));
+            } catch (_) { /* safe */ }
+            return;
+          }
           if (eventData.type === 'dice_roll') {
             try {
               await loadHistory();
@@ -155,9 +164,9 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   };
 
   // Callback für Child-Komponenten, um Auto-Save-Funktion zu registrieren
-  const handleTabSaveRegistration = (saveFunc) => {
+  const handleTabSaveRegistration = useCallback((saveFunc) => {
     setCurrentTabSaveFunc(() => saveFunc);
-  };
+  }, []);
 
   const loadActiveEvents = useCallback(async () => {
     const sid = sessionData?.sessionId || sessionData?.id;

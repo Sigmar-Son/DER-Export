@@ -27,13 +27,13 @@ class TestArenaUniqueIds:
         for enemy_id in self.created_enemy_ids:
             try:
                 self.session.delete(f"{BASE_URL}/api/sessions/{SESSION_ID}/arena/active-enemies/{enemy_id}")
-            except:
+            except Exception:
                 pass
         # Cleanup: Remove library enemy
         if self.library_enemy_id:
             try:
                 self.session.delete(f"{BASE_URL}/api/sessions/{SESSION_ID}/arena/enemies/{self.library_enemy_id}")
-            except:
+            except Exception:
                 pass
     
     def test_api_health(self):
@@ -267,7 +267,7 @@ class TestBackendUuidGeneration:
         for enemy_id in self.created_ids:
             try:
                 self.session.delete(f"{BASE_URL}/api/sessions/{SESSION_ID}/arena/active-enemies/{enemy_id}")
-            except:
+            except Exception:
                 pass
     
     def test_backend_generates_uuid_when_no_id_provided(self):

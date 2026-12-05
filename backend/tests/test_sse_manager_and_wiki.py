@@ -344,7 +344,7 @@ def cleanup_test_data():
             for enemy in enemies:
                 if enemy.get('name', '').startswith('TEST_'):
                     requests.delete(f"{BASE_URL}/api/sessions/{SESSION_ID}/arena/enemies/{enemy['id']}")
-    except:
+    except Exception:
         pass
     
     # Cleanup wiki documents
@@ -355,7 +355,7 @@ def cleanup_test_data():
             for doc in docs:
                 if doc.get('title', '').startswith('TEST_'):
                     requests.delete(f"{BASE_URL}/api/wiki/documents/{doc['id']}")
-    except:
+    except Exception:
         pass
 
 

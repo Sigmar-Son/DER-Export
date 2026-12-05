@@ -56,8 +56,14 @@ class SSEManager {
       try {
         const data = JSON.parse(event.data);
         if (data.type === 'ping') return;
+        // On reconnect confirmation, notify listeners to refetch state
+        if (data.type === 'connected' && conn.retryCount > 0) {
+          const fns = [...conn.listeners];
+          fns.forEach(fn => {
+            try { fn({ type: '_reconnected' }); } catch (_) { /* safe */ }
+          });
+        }
         conn.retryCount = 0;
-        // Snapshot listeners to avoid issues if set changes during iteration
         const fns = [...conn.listeners];
         fns.forEach(fn => {
           try { fn(data); } catch (e) { console.error('SSE listener error:', e); }
