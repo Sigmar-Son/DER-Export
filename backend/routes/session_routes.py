@@ -277,7 +277,8 @@ def _wiki_fields(payload: Dict[str, Any]) -> Dict[str, str]:
     name = str(payload.get("name") or "").strip()[:150]
     if not name:
         raise HTTPException(status_code=422, detail="Name erforderlich")
-    return {"name": name, "content": str(payload.get("content") or "")[:50000]}
+    return {"name": name, "content": str(payload.get("content") or "")[:50000],
+            "publicContent": str(payload.get("publicContent") or "")[:50000]}
 
 @router.get("/{session_id}/library/wiki")
 async def list_library_wiki(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):

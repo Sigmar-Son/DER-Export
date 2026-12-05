@@ -1,28 +1,122 @@
-import React, { useEffect, useState } from 'react';
-import { Plus, ArrowLeft, Pencil, Trash2, Save, X, Search } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Plus, ArrowLeft, Pencil, Trash2, Save, X, Search, Eye, EyeOff } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 const cinzel = { fontFamily: 'Cinzel, serif' };
 const sortByName = (list) => [...list].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+const findByName = (entries, name) => entries.find(e => e.name.toLowerCase() === name.trim().toLowerCase());
+
+const LINK_RE = /_\[([^[\]/]+)\/\[([^\]]+)\]\]?/g;
+const OPEN_LINK_RE = /_\[[^[\]/]*\/\[([^\]]*)$/;
+
+const VARIANTS = {
+  dm: { field: 'content', label: 'Spielleiter-Version', Icon: EyeOff, box: 'bg-amber-50 border-red-700', badge: 'bg-red-900 text-red-100 border-red-500' },
+  public: { field: 'publicContent', label: 'Öffentliche Version', Icon: Eye, box: 'bg-amber-50 border-amber-400', badge: 'bg-amber-500 text-red-950 border-amber-300' },
+};
 
 const btnGold = 'flex items-center gap-1 px-4 py-1.5 rounded bg-amber-600 hover:bg-amber-500 disabled:opacity-40 text-red-950 text-sm font-semibold transition-colors';
 const btnOutline = 'flex items-center gap-1 px-3 py-1.5 rounded border border-amber-600/60 text-amber-300 hover:bg-red-900/60 text-sm transition-colors';
 
-const WikiForm = ({ initial, onSave, onCancel }) => {
+const VariantToggle = ({ variant, onToggle }) => {
+  const v = VARIANTS[variant];
+  return (
+    <button onClick={onToggle} data-testid="library-wiki-variant-toggle" title="Zwischen Spielleiter- und öffentlicher Version wechseln"
+      className={`flex items-center gap-1.5 px-3 py-1.5 rounded border text-sm font-semibold transition-colors ${v.badge}`}>
+      <v.Icon className="w-4 h-4" /> {v.label}
+    </button>
+  );
+};
+
+const WikiLinkText = ({ text, entries, onOpen }) => {
+  const parts = [];
+  let last = 0;
+  for (const m of text.matchAll(LINK_RE)) {
+    if (m.index > last) parts.push(text.slice(last, m.index));
+    const target = findByName(entries, m[2]);
+    parts.push(target ? (
+      <button key={m.index} onClick={() => onOpen(target.id)} data-testid={`library-wiki-link-${target.id}`}
+        className="text-red-800 font-semibold underline decoration-amber-500 decoration-2 underline-offset-2 hover:text-red-600 transition-colors">
+        {m[1]}
+      </button>
+    ) : (
+      <span key={m.index} title={`Eintrag „${m[2]}“ nicht gefunden`} data-testid="library-wiki-broken-link"
+        className="text-stone-500 underline decoration-dashed decoration-red-400 cursor-not-allowed">{m[1]}</span>
+    ));
+    last = m.index + m[0].length;
+  }
+  parts.push(text.slice(last));
+  return <>{parts}</>;
+};
+
+const LinkTextarea = ({ value, onChange, entries, className }) => {
+  const ref = useRef(null);
+  const [query, setQuery] = useState(null);
+  const [active, setActive] = useState(0);
+  const matches = query === null ? [] : entries.filter(e => e.name.toLowerCase().includes(query.toLowerCase())).slice(0, 8);
+
+  const detect = (el) => {
+    const m = el.value.slice(0, el.selectionStart).match(OPEN_LINK_RE);
+    setQuery(m ? m[1] : null);
+    setActive(0);
+  };
+  const choose = (entry) => {
+    const el = ref.current;
+    const before = el.value.slice(0, el.selectionStart).replace(/[^[]*$/, '');
+    const rest = el.value.slice(el.selectionStart).replace(/^[^\]\s]*\]?/, '');
+    const next = `${before}${entry.name}]${rest}`;
+    onChange(next);
+    setQuery(null);
+    requestAnimationFrame(() => { el.focus(); el.selectionStart = el.selectionEnd = before.length + entry.name.length + 1; });
+  };
+  const onKeyDown = (e) => {
+    if (!matches.length) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive(a => (a + 1) % matches.length); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(a => (a - 1 + matches.length) % matches.length); }
+    else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); choose(matches[active]); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setQuery(null); }
+  };
+
+  return (
+    <div className="relative">
+      <textarea ref={ref} value={value} className={className} data-testid="library-wiki-form-content"
+        placeholder="Text des Eintrags... Verlinkung: _[Anzeigetext/[Artikel]"
+        onChange={(e) => { onChange(e.target.value); detect(e.target); }}
+        onKeyDown={onKeyDown} onClick={(e) => detect(e.target)} onBlur={() => setTimeout(() => setQuery(null), 150)} />
+      {matches.length > 0 && (
+        <ul data-testid="library-wiki-link-suggestions"
+          className="absolute left-4 right-4 bottom-4 z-10 max-h-56 overflow-y-auto rounded border border-amber-500 bg-red-950 shadow-xl">
+          {matches.map((e, i) => (
+            <li key={e.id}>
+              <button onMouseDown={(ev) => { ev.preventDefault(); choose(e); }} data-testid={`library-wiki-suggestion-${e.id}`}
+                className={`w-full text-left px-3 py-2 text-sm transition-colors ${i === active ? 'bg-amber-600 text-red-950' : 'text-amber-100 hover:bg-red-900'}`}
+                style={cinzel}>{e.name}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
+
+const WikiForm = ({ initial, entries, variant, onToggle, onSave, onCancel }) => {
   const [name, setName] = useState(initial?.name || '');
-  const [content, setContent] = useState(initial?.content || '');
+  const [texts, setTexts] = useState({ content: initial?.content || '', publicContent: initial?.publicContent || '' });
+  const field = VARIANTS[variant].field;
   return (
     <div className="space-y-3" data-testid="library-wiki-form">
-      <input value={name} onChange={(e) => setName(e.target.value)} maxLength={150} autoFocus placeholder="Name des Eintrags"
-        data-testid="library-wiki-form-name"
-        className="w-full bg-transparent border-0 border-b border-amber-500/60 text-amber-100 text-xl font-bold placeholder-amber-200/30 focus:outline-none focus:border-amber-300 py-1" style={cinzel} />
-      <textarea value={content} onChange={(e) => setContent(e.target.value)} placeholder="Text des Eintrags..."
-        data-testid="library-wiki-form-content"
-        className="w-full h-[40vh] resize-y bg-amber-50 border border-amber-400 rounded p-4 text-[16px] leading-relaxed text-stone-900 placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+      <div className="flex items-end gap-3">
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={150} autoFocus placeholder="Name des Eintrags"
+          data-testid="library-wiki-form-name"
+          className="flex-1 bg-transparent border-0 border-b border-amber-500/60 text-amber-100 text-xl font-bold placeholder-amber-200/30 focus:outline-none focus:border-amber-300 py-1" style={cinzel} />
+        <VariantToggle variant={variant} onToggle={onToggle} />
+      </div>
+      <LinkTextarea key={field} value={texts[field]} onChange={(v) => setTexts(t => ({ ...t, [field]: v }))}
+        entries={entries.filter(e => e.id !== initial?.id)}
+        className={`w-full h-[40vh] resize-y border-2 rounded p-4 text-[16px] leading-relaxed text-stone-900 placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400 ${VARIANTS[variant].box}`} />
       <div className="flex justify-end gap-2">
         <button onClick={onCancel} className={btnOutline} data-testid="library-wiki-form-cancel"><X className="w-4 h-4" /> Abbrechen</button>
-        <button onClick={() => onSave({ name, content })} disabled={!name.trim()} className={btnGold} data-testid="library-wiki-form-save">
+        <button onClick={() => onSave({ name, ...texts })} disabled={!name.trim()} className={btnGold} data-testid="library-wiki-form-save">
           <Save className="w-4 h-4" /> Speichern
         </button>
       </div>
@@ -30,23 +124,30 @@ const WikiForm = ({ initial, onSave, onCancel }) => {
   );
 };
 
-const WikiEntry = ({ entry, onBack, onEdit, onDelete }) => (
-  <article data-testid="library-wiki-entry">
-    <div className="flex items-center justify-between gap-3 mb-4">
-      <button onClick={onBack} className={btnOutline} data-testid="library-wiki-back"><ArrowLeft className="w-4 h-4" /> Übersicht</button>
-      <div className="flex gap-2">
-        <button onClick={onEdit} className={btnOutline} data-testid="library-wiki-edit"><Pencil className="w-4 h-4" /> Bearbeiten</button>
-        <button onClick={onDelete} className="flex items-center gap-1 px-3 py-1.5 rounded border border-red-500/70 text-red-200 hover:bg-red-900/60 text-sm transition-colors" data-testid="library-wiki-delete">
-          <Trash2 className="w-4 h-4" /> Löschen
-        </button>
+const WikiEntry = ({ entry, entries, variant, onToggle, onOpen, onBack, onEdit, onDelete }) => {
+  const text = entry[VARIANTS[variant].field] || '';
+  return (
+    <article data-testid="library-wiki-entry">
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <button onClick={onBack} className={btnOutline} data-testid="library-wiki-back"><ArrowLeft className="w-4 h-4" /> Übersicht</button>
+        <div className="flex gap-2">
+          <button onClick={onEdit} className={btnOutline} data-testid="library-wiki-edit"><Pencil className="w-4 h-4" /> Bearbeiten</button>
+          <button onClick={onDelete} className="flex items-center gap-1 px-3 py-1.5 rounded border border-red-500/70 text-red-200 hover:bg-red-900/60 text-sm transition-colors" data-testid="library-wiki-delete">
+            <Trash2 className="w-4 h-4" /> Löschen
+          </button>
+        </div>
       </div>
-    </div>
-    <h3 className="text-2xl text-amber-200 font-bold tracking-wide mb-3" style={cinzel} data-testid="library-wiki-entry-name">{entry.name}</h3>
-    <div className="rounded border border-amber-400 bg-amber-50 p-5 text-[16px] leading-relaxed text-stone-900 whitespace-pre-wrap max-h-[50vh] overflow-y-auto" data-testid="library-wiki-entry-content">
-      {entry.content || <span className="italic text-stone-400">Kein Text</span>}
-    </div>
-  </article>
-);
+      <div className="flex items-end justify-between gap-3 mb-3">
+        <h3 className="text-2xl text-amber-200 font-bold tracking-wide" style={cinzel} data-testid="library-wiki-entry-name">{entry.name}</h3>
+        <VariantToggle variant={variant} onToggle={onToggle} />
+      </div>
+      <div className={`rounded border-2 p-5 text-[16px] leading-relaxed text-stone-900 whitespace-pre-wrap max-h-[50vh] overflow-y-auto ${VARIANTS[variant].box}`}
+        data-testid="library-wiki-entry-content">
+        {text ? <WikiLinkText text={text} entries={entries} onOpen={onOpen} /> : <span className="italic text-stone-400">Kein Text</span>}
+      </div>
+    </article>
+  );
+};
 
 const WikiList = ({ entries, onOpen, onAdd }) => {
   const [query, setQuery] = useState('');
@@ -83,6 +184,8 @@ const WikiList = ({ entries, onOpen, onAdd }) => {
 export const LibraryWiki = ({ sessionId }) => {
   const [entries, setEntries] = useState([]);
   const [view, setView] = useState({ mode: 'list' });
+  const [variant, setVariant] = useState('dm');
+  const toggleVariant = () => setVariant(v => (v === 'dm' ? 'public' : 'dm'));
 
   useEffect(() => {
     if (!sessionId) return;
@@ -119,11 +222,15 @@ export const LibraryWiki = ({ sessionId }) => {
     }
   };
 
+  const open = (id) => setView({ mode: 'entry', id });
   const current = entries.find(e => e.id === view.id);
-  if (view.mode === 'new') return <WikiForm onSave={save} onCancel={() => setView({ mode: 'list' })} />;
-  if (view.mode === 'edit' && current) return <WikiForm initial={current} onSave={save} onCancel={() => setView({ mode: 'entry', id: current.id })} />;
+  const variantProps = { variant, onToggle: toggleVariant, entries };
+
+  if (view.mode === 'new') return <WikiForm {...variantProps} onSave={save} onCancel={() => setView({ mode: 'list' })} />;
+  if (view.mode === 'edit' && current) return <WikiForm key={current.id} {...variantProps} initial={current} onSave={save} onCancel={() => open(current.id)} />;
   if (view.mode === 'entry' && current) {
-    return <WikiEntry entry={current} onBack={() => setView({ mode: 'list' })} onEdit={() => setView({ mode: 'edit', id: current.id })} onDelete={() => remove(current)} />;
+    return <WikiEntry {...variantProps} entry={current} onOpen={open} onBack={() => setView({ mode: 'list' })}
+      onEdit={() => setView({ mode: 'edit', id: current.id })} onDelete={() => remove(current)} />;
   }
-  return <WikiList entries={entries} onOpen={(id) => setView({ mode: 'entry', id })} onAdd={() => setView({ mode: 'new' })} />;
+  return <WikiList entries={entries} onOpen={open} onAdd={() => setView({ mode: 'new' })} />;
 };
