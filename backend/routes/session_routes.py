@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends, Response, Request
+from fastapi import APIRouter, HTTPException, Depends, Response, Request, UploadFile, File
 from typing import List, Dict, Any, Optional
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from models.session import SessionCreate, SessionResponse, SessionDetail, UserProfileCreate, UserProfile
@@ -149,6 +149,46 @@ async def verify_session_password(session_id: str, password_data: dict, db: Asyn
     except Exception as e:
         logger.error(f"Error verifying password for session {session_id}: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Fehler bei der Passwort-Verifizierung: {str(e)}")
+
+# =============================
+# Patron Portrait (Gönner)
+# =============================
+
+@router.get("/{session_id}/patron")
+async def get_patron(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Get patron portrait URL for session"""
+    doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "patronPortrait": 1, "id": 1})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Session nicht gefunden")
+    portrait = doc.get("patronPortrait")
+    if portrait:
+        return {"portraitUrl": f"/api/sessions/{session_id}/patron/image"}
+    return {"portraitUrl": None}
+
+@router.post("/{session_id}/patron")
+async def upload_patron(session_id: str, file: UploadFile = File(...), db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Upload patron portrait image, stored as base64 in MongoDB"""
+    if not file.content_type or not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="Nur Bilddateien erlaubt")
+    
+    file_bytes = await file.read()
+    b64 = base64.b64encode(file_bytes).decode("ascii")
+    
+    await db.sessions.update_one(
+        {"id": session_id},
+        {"$set": {"patronPortrait": {"data": b64, "contentType": file.content_type}}}
+    )
+    return {"portraitUrl": f"/api/sessions/{session_id}/patron/image"}
+
+@router.get("/{session_id}/patron/image")
+async def get_patron_image(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Serve patron portrait image from MongoDB"""
+    doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "patronPortrait": 1})
+    if not doc or not doc.get("patronPortrait"):
+        raise HTTPException(status_code=404, detail="Kein Portrait vorhanden")
+    portrait = doc["patronPortrait"]
+    img_bytes = base64.b64decode(portrait["data"])
+    return Response(content=img_bytes, media_type=portrait.get("contentType", "image/jpeg"))
 
 # =============================
 # Hunt Values (Jagdwert / Schwellenwert) — Session-global

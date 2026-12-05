@@ -17,6 +17,7 @@ import Arena from './Arena';
 import EventHub from './EventHub';
 import MusicPlayer from './MusicPlayer';
 import HuntBar from './HuntBar';
+import PatronPortrait from './PatronPortrait';
 
 const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const [numD6, setNumD6] = useState(2);
@@ -299,14 +300,17 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
     <div className="min-h-screen bg-gradient-to-b from-amber-950 via-stone-900 to-red-950 flex">
       {/* Left Side - Tabs Content */}
       <div className="flex-1 p-6 pr-2">
-        {/* Header */}
-        <div className="text-center mb-6">
-          <h1 className="text-3xl font-bold text-amber-200 mb-2 font-serif drop-shadow-lg">
-            {sessionData?.partyName || 'Der Eine Ring - Würfeltool'}
-          </h1>
-          {sessionData?.role === 'dm' && dmViewPlayer && (
-            <div className="text-amber-300 text-sm">Anzeigen: {dmViewPlayer.ingameName}</div>
-          )}
+        {/* Header with Patron Portrait */}
+        <div className="flex items-start gap-4 mb-6">
+          <PatronPortrait sessionData={sessionData} />
+          <div className="flex-1 text-center pt-4">
+            <h1 className="text-3xl font-bold text-amber-200 mb-2 font-serif drop-shadow-lg">
+              {sessionData?.partyName || 'Der Eine Ring - Würfeltool'}
+            </h1>
+            {sessionData?.role === 'dm' && dmViewPlayer && (
+              <div className="text-amber-300 text-sm">Anzeigen: {dmViewPlayer.ingameName}</div>
+            )}
+          </div>
         </div>
 
         {/* Active Users Display with DM selection */}
