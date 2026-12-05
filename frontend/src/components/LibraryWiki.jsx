@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Plus, ArrowLeft, Pencil, Trash2, Save, X, Search, Eye, EyeOff } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
+import { CULTURES, GENERAL_TAG, cultureTagLabel } from '../constants/cultures';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 const cinzel = { fontFamily: 'Cinzel, serif' };
@@ -132,8 +133,9 @@ const LinkTextarea = ({ value, onChange, entries, className }) => {
   );
 };
 
-const WikiForm = ({ initial, entries, variant, onToggle, onSave, onCancel, withAbility }) => {
+const WikiForm = ({ initial, entries, variant, onToggle, onSave, onCancel, withAbility, withCulture }) => {
   const [ability, setAbility] = useState(initial?.ability || '');
+  const [culture, setCulture] = useState(initial?.culture || GENERAL_TAG);
   const [name, setName] = useState(initial?.name || '');
   const [texts, setTexts] = useState({ content: initial?.content || '', publicContent: initial?.publicContent || '' });
   const field = VARIANTS[variant].field;
@@ -145,6 +147,16 @@ const WikiForm = ({ initial, entries, variant, onToggle, onSave, onCancel, withA
           className="flex-1 bg-transparent border-0 border-b border-amber-500/60 text-amber-100 text-xl font-bold placeholder-amber-200/30 focus:outline-none focus:border-amber-300 py-1" style={cinzel} />
         <VariantToggle variant={variant} onToggle={onToggle} />
       </div>
+      {withCulture && (
+        <div className="flex items-center gap-3">
+          <label className="text-amber-300 text-xs font-bold uppercase tracking-[0.2em]" style={cinzel}>Kultureller Hintergrund</label>
+          <select value={culture} onChange={(e) => setCulture(e.target.value)} data-testid="library-wiki-form-culture"
+            className="bg-red-950/70 border border-amber-600/60 rounded px-2 py-1.5 text-sm text-amber-50 focus:outline-none focus:ring-1 focus:ring-amber-400">
+            <option value={GENERAL_TAG}>Allgemein (alle Kulturen)</option>
+            {CULTURES.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
+          </select>
+        </div>
+      )}
       {withAbility && (
         <div>
           <label className="block text-amber-300 text-xs font-bold uppercase tracking-[0.2em] mb-1" style={cinzel}>Besondere Fähigkeit</label>
@@ -158,7 +170,7 @@ const WikiForm = ({ initial, entries, variant, onToggle, onSave, onCancel, withA
         className={`w-full ${withAbility ? 'h-[30vh]' : 'h-[40vh]'} resize-y border-2 rounded p-4 text-[16px] leading-relaxed text-stone-900 placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400 ${VARIANTS[variant].box}`} />
       <div className="flex justify-end gap-2">
         <button onClick={onCancel} className={btnOutline} data-testid="library-wiki-form-cancel"><X className="w-4 h-4" /> Abbrechen</button>
-        <button onClick={() => onSave({ name, ...texts, ...(withAbility ? { ability } : {}) })} disabled={!name.trim()} className={btnGold} data-testid="library-wiki-form-save">
+        <button onClick={() => onSave({ name, ...texts, ...(withAbility ? { ability } : {}), ...(withCulture ? { culture } : {}) })} disabled={!name.trim()} className={btnGold} data-testid="library-wiki-form-save">
           <Save className="w-4 h-4" /> Speichern
         </button>
       </div>
@@ -166,7 +178,7 @@ const WikiForm = ({ initial, entries, variant, onToggle, onSave, onCancel, withA
   );
 };
 
-const WikiEntry = ({ entry, entries, variant, onToggle, onOpen, onBack, onEdit, onDelete, withAbility }) => {
+const WikiEntry = ({ entry, entries, variant, onToggle, onOpen, onBack, onEdit, onDelete, withAbility, withCulture }) => {
   const text = entry[VARIANTS[variant].field] || '';
   return (
     <article data-testid="library-wiki-entry">
@@ -180,7 +192,10 @@ const WikiEntry = ({ entry, entries, variant, onToggle, onOpen, onBack, onEdit, 
         </div>
       </div>
       <div className="flex items-end justify-between gap-3 mb-3">
-        <h3 className="text-2xl text-amber-200 font-bold tracking-wide" style={cinzel} data-testid="library-wiki-entry-name">{entry.name}</h3>
+        <div className="flex items-center gap-3 flex-wrap">
+          <h3 className="text-2xl text-amber-200 font-bold tracking-wide" style={cinzel} data-testid="library-wiki-entry-name">{entry.name}</h3>
+          {withCulture && <CultureTag tag={entry.culture} />}
+        </div>
         <VariantToggle variant={variant} onToggle={onToggle} />
       </div>
       {withAbility && (
@@ -198,7 +213,15 @@ const WikiEntry = ({ entry, entries, variant, onToggle, onOpen, onBack, onEdit, 
   );
 };
 
-const WikiList = ({ entries, onOpen, onAdd }) => {
+const CultureTag = ({ tag }) => (
+  <span data-testid="library-wiki-culture-tag"
+    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+      !tag || tag === GENERAL_TAG ? 'border-amber-500/60 text-amber-300' : 'border-red-400/70 bg-red-900/60 text-red-100'}`}>
+    {cultureTagLabel(tag)}
+  </span>
+);
+
+const WikiList = ({ entries, onOpen, onAdd, withCulture }) => {
   const [query, setQuery] = useState('');
   const visible = entries.filter(e => e.name.toLowerCase().includes(query.toLowerCase()));
   return (
@@ -216,7 +239,7 @@ const WikiList = ({ entries, onOpen, onAdd }) => {
           <li key={e.id}>
             <button onClick={() => onOpen(e.id)} data-testid={`library-wiki-item-${e.id}`}
               className="w-full text-left px-3 py-2.5 text-amber-100 hover:bg-red-900/50 hover:text-amber-50 hover:pl-5 transition-[padding,background-color,color] duration-200" style={cinzel}>
-              {e.name}
+              <span className="flex items-center justify-between gap-2">{e.name}{withCulture && <CultureTag tag={e.culture} />}</span>
             </button>
           </li>
         ))}
@@ -230,14 +253,14 @@ const WikiList = ({ entries, onOpen, onAdd }) => {
   );
 };
 
-export const LibraryWiki = ({ sessionId, kind = 'wiki' }) => {
+export const LibraryWiki = ({ sessionId, kind = 'wiki', category, withCulture = false }) => {
   const withAbility = kind === 'patron';
   const [entries, setEntries] = useState([]);
   const [view, setView] = useState({ mode: 'list' });
   const [variant, setVariant] = useState('dm');
   const toggleVariant = () => setVariant(v => (v === 'dm' ? 'public' : 'dm'));
 
-  const load = () => fetch(`${API}/api/sessions/${sessionId}/library/wiki?kind=${kind}`)
+  const load = () => fetch(`${API}/api/sessions/${sessionId}/library/wiki?kind=${kind}${category ? `&category=${category}` : ''}`)
     .then(r => r.json()).then(d => setEntries(sortByName(d.entries || []))).catch(() => setEntries([]));
 
   useEffect(() => { if (sessionId) load(); }, [sessionId]);
@@ -253,7 +276,7 @@ export const LibraryWiki = ({ sessionId, kind = 'wiki' }) => {
   const save = async (fields) => {
     try {
       const isNew = view.mode === 'new';
-      const e = await request(isNew ? '' : `/${view.id}`, isNew ? 'POST' : 'PUT', isNew ? { ...fields, kind } : fields);
+      const e = await request(isNew ? '' : `/${view.id}`, isNew ? 'POST' : 'PUT', isNew ? { ...fields, kind, ...(category ? { category } : {}) } : fields);
       const renamed = !isNew && current && current.name !== e.name;
       setEntries(prev => sortByName(isNew ? [...prev, e] : prev.map(x => x.id === e.id ? e : x)));
       setView({ mode: 'entry', id: e.id });
@@ -276,7 +299,7 @@ export const LibraryWiki = ({ sessionId, kind = 'wiki' }) => {
 
   const open = (id) => setView({ mode: 'entry', id });
   const current = entries.find(e => e.id === view.id);
-  const variantProps = { variant, onToggle: toggleVariant, entries, withAbility };
+  const variantProps = { variant, onToggle: toggleVariant, entries, withAbility, withCulture };
 
   if (view.mode === 'new') return <WikiForm {...variantProps} onSave={save} onCancel={() => setView({ mode: 'list' })} />;
   if (view.mode === 'edit' && current) return <WikiForm key={current.id} {...variantProps} initial={current} onSave={save} onCancel={() => open(current.id)} />;
@@ -284,5 +307,5 @@ export const LibraryWiki = ({ sessionId, kind = 'wiki' }) => {
     return <WikiEntry {...variantProps} entry={current} onOpen={open} onBack={() => setView({ mode: 'list' })}
       onEdit={() => setView({ mode: 'edit', id: current.id })} onDelete={() => remove(current)} />;
   }
-  return <WikiList entries={entries} onOpen={open} onAdd={() => setView({ mode: 'new' })} />;
+  return <WikiList entries={entries} withCulture={withCulture} onOpen={open} onAdd={() => setView({ mode: 'new' })} />;
 };

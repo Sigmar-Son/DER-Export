@@ -282,10 +282,13 @@ def _wiki_fields(payload: Dict[str, Any]) -> Dict[str, str]:
         raise HTTPException(status_code=422, detail="Name erforderlich")
     return {"name": name, "content": str(payload.get("content") or "")[:50000],
             "publicContent": str(payload.get("publicContent") or "")[:50000],
-            "ability": str(payload.get("ability") or "")[:5000]}
+            "ability": str(payload.get("ability") or "")[:5000],
+            "culture": str(payload.get("culture") or "allgemein")[:60]}
+
+WIKI_KINDS = ("wiki", "patron", "hero")
 
 def _kind_query(kind: str) -> Dict[str, Any]:
-    return {"kind": "patron"} if kind == "patron" else {"kind": {"$in": [None, "wiki"]}}
+    return {"kind": kind} if kind in ("patron", "hero") else {"kind": {"$in": [None, "wiki"]}}
 
 async def _broadcast_patron_if_active(db, session_id: str, entry_id: str):
     doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "activePatronId": 1})
@@ -293,8 +296,11 @@ async def _broadcast_patron_if_active(db, session_id: str, entry_id: str):
         await sse_service.broadcast_to_session(session_id, {"type": "patron_updated"})
 
 @router.get("/{session_id}/library/wiki")
-async def list_library_wiki(session_id: str, kind: str = "wiki", db: AsyncIOMotorDatabase = Depends(get_database)):
-    entries = await db.library_wiki.find({"sessionId": session_id, **_kind_query(kind)}, {"_id": 0}).to_list(5000)
+async def list_library_wiki(session_id: str, kind: str = "wiki", category: Optional[str] = None, db: AsyncIOMotorDatabase = Depends(get_database)):
+    query = {"sessionId": session_id, **_kind_query(kind)}
+    if category:
+        query["category"] = category
+    entries = await db.library_wiki.find(query, {"_id": 0}).to_list(5000)
     entries.sort(key=lambda e: e["name"].lower())
     return {"entries": entries}
 
@@ -304,8 +310,13 @@ async def create_library_wiki(session_id: str, payload: Dict[str, Any], db: Asyn
     if not await db.sessions.find_one({"id": session_id}, {"_id": 1}):
         raise HTTPException(status_code=404, detail="Session nicht gefunden")
     now = datetime.now(timezone.utc).isoformat()
-    kind = "patron" if payload.get("kind") == "patron" else "wiki"
-    entry = {"id": str(uuid.uuid4()), "sessionId": session_id, "kind": kind, **fields, "createdAt": now, "updatedAt": now}
+    kind = payload.get("kind") if payload.get("kind") in WIKI_KINDS else "wiki"
+    extra = {}
+    if kind == "hero":
+        if payload.get("category") not in TRAIT_CATEGORIES:
+            raise HTTPException(status_code=422, detail="Ungültige Kategorie")
+        extra["category"] = payload["category"]
+    entry = {"id": str(uuid.uuid4()), "sessionId": session_id, "kind": kind, **extra, **fields, "createdAt": now, "updatedAt": now}
     await db.library_wiki.insert_one(dict(entry))
     return entry
 

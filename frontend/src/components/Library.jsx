@@ -3,6 +3,7 @@ import { LibraryBig, BookOpen, Users, ScrollText, FolderOpen, Gem } from 'lucide
 import { LibraryWiki } from './LibraryWiki';
 import { LibraryCharacters } from './LibraryCharacters';
 import { LibraryFiles } from './LibraryFiles';
+import { LibraryHeroSheet } from './LibraryHeroSheet';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 
 const cinzel = { fontFamily: 'Cinzel, serif' };
@@ -40,7 +41,8 @@ const CategoryWindow = ({ cat, onClose, sessionId }) => (
           {cat.key === 'wikipedia' && <LibraryWiki sessionId={sessionId} />}
           {cat.key === 'charaktere' && <LibraryCharacters sessionId={sessionId} />}
           {cat.key === 'dateien' && <LibraryFiles sessionId={sessionId} />}
-          {!['wikipedia', 'charaktere', 'dateien'].includes(cat.key) && <p className="text-amber-200/40 italic text-sm text-center py-16">Noch keine Inhalte.</p>}
+          {cat.key === 'heldenbogen' && <LibraryHeroSheet sessionId={sessionId} />}
+          {!['wikipedia', 'charaktere', 'dateien', 'heldenbogen'].includes(cat.key) && <p className="text-amber-200/40 italic text-sm text-center py-16">Noch keine Inhalte.</p>}
         </>
       )}
     </DialogContent>

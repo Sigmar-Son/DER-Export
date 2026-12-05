@@ -298,7 +298,8 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
         className="self-center shrink-0 flex items-center justify-center w-6 h-16 rounded-full border border-amber-500 bg-gradient-to-b from-red-900 to-red-950 text-amber-300 hover:text-amber-100 hover:border-amber-300 shadow transition-colors">
         {traitsOpen ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
       </button>
-      {traitsOpen && <CharacterTraits sessionId={sessionId} profileId={effectivePlayerId} canEdit={isDM || !readOnly} />}
+      {traitsOpen && <CharacterTraits sessionId={sessionId} profileId={effectivePlayerId} canEdit={isDM || !readOnly}
+        culture={(sessionData?.backendSession?.profiles || []).find(p => p.id === effectivePlayerId)?.culture || (!isDM ? sessionData?.culture : undefined)} />}
       </div>
 
       {/* Notes + Inventory side by side */}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { culturesForGender } from '../constants/cultures';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
@@ -27,39 +28,7 @@ const S21PlayerProfileEditor = ({ onNavigate }) => {
     culture: ''
   });
 
-  // Heldenhafte Kulturen basierend auf Geschlecht
-  const getCultures = (gender) => {
-    const cultures = {
-      'männlich': [
-        'Ein Bardinger',
-        'Ein Elb aus Lindon',
-        'Ein Hobbit aus dem Auenland',
-        'Ein Mensch aus Bree',
-        'Ein Rohirrim',
-        'Ein Waldläufer des Nordens',
-        'Ein Zwerg aus Durins Volk'
-      ],
-      'weiblich': [
-        'Eine Bardingerin',
-        'Eine Elbin aus Lindon',
-        'Eine Hobbitine aus dem Auenland',
-        'Eine Frau aus Bree',
-        'Eine Rohirra',
-        'Eine Waldläuferin des Nordens',
-        'Eine Zwergin aus Durins Volk'
-      ],
-      'divers': [
-        'Ein Bardinger',
-        'Ein Elb aus Lindon',
-        'Ein Hobbit aus dem Auenland',
-        'Ein Mensch aus Bree',
-        'Ein Rohirrim',
-        'Ein Waldläufer des Nordens',
-        'Ein Zwerg aus Durins Volk'
-      ]
-    };
-    return cultures[gender] || [];
-  };
+  const getCultures = culturesForGender;
 
   useEffect(() => {
     if (sessionId) {
