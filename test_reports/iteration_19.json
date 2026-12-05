@@ -1,0 +1,23 @@
+{
+  "summary": "Frontend-only retest of the reworked DM-only Bibliothek in session 31d4e5c9. As DM Julius at 1920, library-category-nav shows 5 tiles in this order: wikipedia, charaktere, heldenbogen, gegenstaende ('Besondere Gegenstände'), dateien. No library-panel-* elements exist, so the preview panel is gone. Clicking each tile opens library-window-<key> with the right title, the subtitle 'Bibliothek des Spielleiters' and the placeholder 'Noch keine Inhalte.'. Closing was checked by Esc, the X button and an overlay click, and each removed role=dialog. Opening different tiles one after another always showed the right title. As player Umbra there is no library-tab-btn and no 'Bibliothek' text. scrollWidth was 1920 at 1920 and 1280 at 1280, so nothing overflows. At 1280 the 5 tiles sit in one row, about 149px wide each, and the modal is 896px wide and centered. There were no page errors.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Library category modal", "issues": ["DialogContent is a CSS grid with min-h-[60vh], so the rows stretch to share the height. The DialogHeader grows to about half the modal, which leaves a large empty gap between the title/subtitle and the header's bottom border line (seen in the screenshot: the border sits near the middle of the modal). Fix: add 'content-start' or 'grid-rows-[auto_1fr]' to DialogContent's className."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": ["Optional polish: add 'grid-rows-[auto_1fr]' (or 'content-start') to the DialogContent in Library.jsx so the header border sits right under the title"],
+  "critical_code_review_comments": [
+    "The modal's close X is the default shadcn button and has no data-testid. Consider adding one, e.g. library-window-close.",
+    "Hiding the tab from non-DM users is client-side only. Future library content needs DM auth on the backend."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100%"},
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "DM URL: /session/{sid}?role=dm&dmName=Julius&partyName=Bilbos%20Bluthunde ; player: ?role=player&playerName=Umbra. Testids: library-tab-btn, library-tab, library-category-nav, library-category-{wikipedia|charaktere|heldenbogen|gegenstaende|dateien}, library-window-{key} (Radix Dialog)."
+}

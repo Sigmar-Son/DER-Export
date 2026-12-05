@@ -24,7 +24,7 @@ const CategoryTile = ({ cat, onOpen }) => (
 const CategoryWindow = ({ cat, onClose }) => (
   <Dialog open={!!cat} onOpenChange={(o) => !o && onClose()}>
     <DialogContent data-testid={cat ? `library-window-${cat.key}` : undefined}
-      className="max-w-4xl min-h-[60vh] bg-gradient-to-b from-[#2a0707] via-red-950 to-[#2a0707] border-2 border-amber-500 text-amber-100">
+      className="max-w-4xl min-h-[60vh] grid-rows-[auto_1fr] content-start bg-gradient-to-b from-[#2a0707] via-red-950 to-[#2a0707] border-2 border-amber-500 text-amber-100">
       {cat && (
         <>
           <DialogHeader className="pb-4 border-b border-amber-600/40">
