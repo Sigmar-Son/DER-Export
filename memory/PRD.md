@@ -225,3 +225,5 @@ A tabletop RPG session management tool for a **Lord of the Rings RPG** ("Herr de
 - Fünf Kategorie-Kacheln: Wikipedia, Charaktere, Heldenbogen, Besondere Gegenstände, Dateien; Klick öffnet Fenster (Dialog), Inhalte folgen
 - 2026-12: Bibliothek > Wikipedia: Einträge (Name + Text), Hinzufügen-Button, Namensliste mit Suche, Eintrag öffnen/bearbeiten/löschen. Collection `library_wiki`, Endpoints /api/sessions/{sid}/library/wiki (GET/POST/PUT/DELETE)
 - 2026-12: Wiki-Varianten (Spielleiter `content` / öffentlich `publicContent`) per Toggle im Eintrag; Verlinkung `_[Anzeigetext/[Artikel]` mit Autovervollständigung, klickbare Links, tote Links gestrichelt. Backlog: Ort für öffentliche Ansicht der Spieler
+- 2026-12: Umbenennen passt alle Links (_[x/[Alt]] -> Neu) in beiden Varianten an; Rückverweise 'Verlinkt von' mit Varianten-Punkten
+- Learning: kein 'eslint-disable-line react-hooks/...' verwenden — Regel im Projekt nicht definiert, bricht Dev-Overlay

@@ -224,7 +224,7 @@ export const LibraryWiki = ({ sessionId }) => {
   const load = () => fetch(`${API}/api/sessions/${sessionId}/library/wiki`)
     .then(r => r.json()).then(d => setEntries(sortByName(d.entries || []))).catch(() => setEntries([]));
 
-  useEffect(() => { if (sessionId) load(); }, [sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (sessionId) load(); }, [sessionId]);
 
   const request = async (path, method, body) => {
     const r = await fetch(`${API}/api/sessions/${sessionId}/library/wiki${path}`, {

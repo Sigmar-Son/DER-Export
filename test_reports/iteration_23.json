@@ -1,0 +1,23 @@
+{
+  "summary": "Tested renaming with automatic link updates and the 'Verlinkt von' backlinks section, in the backend and the UI. Session 31d4e5c9, logged in as DM Julius. BLOCKER FOUND AND FIXED: LibraryWiki.jsx line 227 had the comment '// eslint-disable-line react-hooks/exhaustive-deps', but the project's eslint config does not define that rule. This put the webpack dev overlay 'Compiled with problems' over the whole app, and library-category-wikipedia could not be clicked. I removed the comment and the app compiled cleanly. Backend: 18 of 18 pytest tests pass (5 new rename tests plus the existing test_library_wiki). Renaming updates the links in both content and publicContent. This covers the forms _[x/[A]] and _[x/[A] (single closing bracket), a target written in different case, and spaces around the target. The display text is unchanged. Plain-text mentions of the old name are not changed. Links to similar names (A + 'X') are not touched. Regex special characters in the old name, and a backslash in the new name, are handled. Saving with the same name has no side effects. A PUT without a name returns 422. UI: under A, 'Verlinkt von (2)' lists chips that show a red dot for the DM version and a gold dot for the public version. Clicking a chip opens that entry. The empty state 'Kein anderer Eintrag verweist hierher.' appears. After renaming A in the UI, the backlinks are still correct. B's links resolve to A in both variants with 0 broken links, the display text is the same, and the plain text 'TEST_Moria' in B is unchanged. Removing B's DM link removes the red dot only. Adding a link in C through autocomplete (Enter) adds a red dot to C's chip. API GET confirmed that everything was saved. The variant toggle, autocomplete and CRUD still work.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [{"component": "LibraryWiki.jsx line 227", "issue": "The eslint-disable comment named a rule that is not defined (react-hooks/exhaustive-deps). This caused a compile-error overlay that blocked the whole app. FIXED by testing agent: comment removed.", "selector": "n/a", "priority": "HIGH (fixed)"}],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_wiki_rename_links.py", "/app/backend/tests/test_library_wiki.py", "/app/test_reports/pytest/pytest_wiki_rename.xml"],
+  "action_items": ["Do not add eslint-disable comments for react-hooks rules; that plugin is not configured in this project."],
+  "critical_code_review_comments": [
+    "Renaming does not check for duplicate names. If A is renamed to the name of an existing entry, all links to that name resolve to whichever entry findByName finds first. Consider returning 409 for duplicate names.",
+    "Backend and frontend use different regexes. The backend rename pattern allows spaces around the target and strips them. The frontend LINK_RE target is [^\\]]+ and is trimmed only in linksTo/findByName. They currently behave the same, but keep them in sync.",
+    "The frontend sets renamed = current.name !== e.name, which is case-sensitive, while the backend compares case-insensitively. A rename that only changes case therefore triggers an extra load(). This is harmless.",
+    "Still open from iteration_21: the wiki endpoints have no DM authorization."
+  ],
+  "updated_files": ["/app/frontend/src/components/LibraryWiki.jsx", "/app/backend/tests/test_wiki_rename_links.py"],
+  "success_rate": {"backend": "100%", "frontend": "100% (after fixing the eslint overlay)"},
+  "seed_data_creation": "TEST_Moria (renamed to TEST_Khazad), TEST_Zwerge and TEST_Balrog were created via the API and deleted by id. The pytest fixtures deleted their own entries. The library_wiki list for session 31d4e5c9 is empty again.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "DM URL: /session/{sid}?role=dm&dmName=Julius&partyName=Bilbos%20Bluthunde. Flow: library-tab-btn -> library-category-wikipedia. Backlink chips have the testid library-wiki-backlink-<id>; the red dot is .bg-red-500 (DM version) and the gold dot is .bg-amber-400 (public version)."
+}
