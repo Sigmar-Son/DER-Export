@@ -71,7 +71,7 @@ export const GegnerSelectModal = ({
                   data-testid={`modal-add-${enemy.id}`}
                 >
                   <div className={`font-bold ${modalLibraryTab === 'npc' ? 'text-emerald-900' : 'text-amber-900'}`}>
-                    {enemy.name}
+                    {enemy.name || 'Unbenannt'}
                   </div>
                   <div className="text-sm text-amber-700">{enemy.eigenschaften}</div>
                 </div>

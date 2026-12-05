@@ -1,0 +1,29 @@
+{
+  "summary": "Frontend-only test of the Bibliothek > Charaktere changes (Gönner/NPCs/Feinde replace the Eventbibliothek). Session 31d4e5c9, logged in as DM Julius. All requested features pass. (1) Inline edit: badge-edit-<id> opens an inline editor with the current values. After changing the name and eigenschaften and clicking Speichern, the editor closes and a toast 'Aktualisiert' appears. Both changes are still there after closing and reopening the window. (2) Delete mode: library-delete-mode-btn changes Löschen -> Abbrechen and shows one checkbox per badge. Clicking it again with nothing selected goes back to 'Löschen' with 0 checkboxes. Selecting one badge shows '1 löschen', and clicking it deletes the entry in both the NPCs and Feinde tabs, then leaves delete mode. The deletion persists. The NPC and Feinde tabs are filtered correctly. (3) Event tab: event-tab-btn works and create-kampf-tab appears on hover; it was not clicked, to avoid creating an event that cannot be deleted. The existing event tab event-tab-f7bea99f opens with the card title 'Event'. 'Zur Bibliothek' and 'Eventbibliothek' are not in the DOM. No code references to ArenaLibrary or ArenaEnemyCard remain. (4) Arena add-enemy modal: modal-library-toggle switches Feindlich/Freundlich. Feindlich lists only Feinde templates and Freundlich lists only NPC templates. The NPC entry shows the edited name, so the modal reloads the library each time it opens. modal-add-<id> added the Feind to the Gegner column. The NPC was placed in Bereitschaft as '[NPC] name' on the first enemy row. (5) Regression: Bibliothek > Wikipedia opens and shows its list (it is empty). No page errors in any run.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Library CategoryWindow + Toast", "issue": "While a toast is showing (e.g. 'Gelöscht' or 'Aktualisiert'), the first Escape press closes only the toast, and a second press is needed to close the Charaktere window. Reproduced after a bulk delete. Escape works normally when no toast is open. Cause: the Radix Toast is a dismissable layer that sits on top. Low priority.", "selector": "[data-testid=library-window-charaktere]", "priority": "LOW"},
+      {"component": "EnemyBadge / GegnerSelectModal", "issue": "A template with no name (the pre-existing 506c3ea2) shows as an empty badge in the library and an empty row in the add-enemy modal. EnemyBadge sets form.name to data.name || '', which overrides the 'Unbekannt' default. Consider showing a placeholder such as 'Unbenannt'.", "selector": "[data-testid=modal-add-506c3ea2-a4d3-4d36-879c-afde3f5965e1]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: show a placeholder name (e.g. 'Unbenannt') for templates without a name in EnemyBadge and GegnerSelectModal",
+    "Optional: let Escape close the Charaktere dialog even while a toast is showing"
+  ],
+  "critical_code_review_comments": [
+    "Badge checkboxes in delete mode (EnemyBadge.jsx) have no data-testid. Add badge-select-<id>.",
+    "toggleDelete in LibraryCharacters.jsx has no busy/disabled state, so a double-click could send duplicate DELETE requests. The failures would be caught by allSettled but reported as errors.",
+    "LibraryCharacters uses fixed widths (480px/560px), which is not responsive inside the max-w-4xl dialog on small screens.",
+    "GegnerSelectModal has no search box. This will be needed as the library grows."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "100% of requested flows"},
+  "seed_data_creation": "Created through the API: templates TEST_NPC_Elrond (npc, later edited to TEST_NPC_Elrond_Edited), TEST_Feind_Ork (enemy), TEST_Del_A, TEST_Del_B and TEST_Del_C. TEST_Del_A/B/C were deleted through UI delete mode. Elrond and Ork were deleted by id through the API. The 2 arena enemies I added (41d1bab5, 0a13dfe7) were deleted by id. Combat positions were restored to {}, as they were before. The pre-existing template 506c3ea2, the pre-existing active enemies (506c3ea2, TEST_sse_fix_*) and event f7bea99f were not modified.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "DM URL: /session/{sid}?role=dm&dmName=Julius&partyName=Bilbos%20Bluthunde. Library: library-tab-btn -> library-category-charaktere -> library-characters-tab-{patron|npc|enemy}. The badge container selector is div.group.relative. The checkboxes have no testid. Use the existing Kampf event f7bea99f (event-tab-f7bea99f-...); there is no endpoint for deleting events, so avoid create-kampf-tab. Adding an NPC changes combat-positions, so restore them with POST /arena/combat-positions/update."
+}

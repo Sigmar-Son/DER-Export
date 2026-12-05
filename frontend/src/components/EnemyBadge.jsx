@@ -173,7 +173,7 @@ export default function EnemyBadge({ data = {}, onSelect, onEdit, onSaveEdit, on
                   onClick={toggle}
                   style={{ maxWidth: '70%' }}
                 >
-                  {form.name}
+                  {form.name || 'Unbenannt'}
                 </div>
                 {form.klassifizierung && (
                   <span className="text-xs text-amber-600 break-words">
