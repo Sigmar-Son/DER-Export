@@ -7,6 +7,7 @@ import { SessionService } from '../services/sessionService';
 import { sseManager } from '../services/diceService';
 import { toast } from '../hooks/use-toast';
 import OverlayOnlyViewer from './OverlayOnlyViewer';
+import { CharacterTraits } from './CharacterTraits';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 
 // Fallback mapping URL (fillable PDF) – used only if no mapping present
@@ -259,8 +260,8 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
 
   return (
     <div className="space-y-6">
-      {/* Overlay-only viewer */}
-      <Card className="bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-200 shadow-lg">
+      <div className="flex gap-4 items-stretch">
+      <Card className="flex-1 min-w-0 bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-200 shadow-lg">
         <CardHeader>
           <CardTitle className="text-amber-900 text-lg flex items-center gap-2">
             <BookOpen className="w-5 h-5" />
@@ -290,6 +291,8 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
           )}
         </CardContent>
       </Card>
+      <CharacterTraits sessionId={sessionId} profileId={effectivePlayerId} canEdit={isDM || !readOnly} />
+      </div>
 
       {/* Notes + Inventory side by side */}
       <div className="flex gap-4">

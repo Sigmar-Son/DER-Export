@@ -226,6 +226,30 @@ async def unlock_inventory(session_id: str, payload: Dict[str, Any], db: AsyncIO
     })
     return {"ok": True, "lockedFor": locked}
 
+TRAIT_CATEGORIES = ["merkmale", "vorteile", "belohnungen", "wunden", "makel"]
+
+@router.get("/{session_id}/traits/{profile_id}")
+async def get_traits(session_id: str, profile_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    doc = await db.character_traits.find_one({"sessionId": session_id, "profileId": profile_id}, {"_id": 0})
+    traits = (doc or {}).get("traits", {})
+    return {"traits": {c: traits.get(c, []) for c in TRAIT_CATEGORIES}}
+
+@router.put("/{session_id}/traits/{profile_id}")
+async def update_traits(session_id: str, profile_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    raw = payload.get("traits", {})
+    traits = {c: [str(e).strip()[:120] for e in raw.get(c, []) if str(e).strip()] for c in TRAIT_CATEGORIES}
+    await db.character_traits.update_one(
+        {"sessionId": session_id, "profileId": profile_id},
+        {"$set": {"traits": traits, "updatedAt": datetime.now(timezone.utc).isoformat()}},
+        upsert=True,
+    )
+    await sse_service.broadcast_to_session(session_id, {
+        "type": "traits_updated",
+        "data": {"profileId": profile_id, "traits": traits}
+    })
+    return {"ok": True, "traits": traits}
+
+
 # =============================
 # Patron Portrait (Gönner)
 # =============================
