@@ -4,6 +4,7 @@ import { toast } from '../hooks/use-toast';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 const cinzel = { fontFamily: 'Cinzel, serif' };
+const sortByName = (list) => [...list].sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
 const btnGold = 'flex items-center gap-1 px-4 py-1.5 rounded bg-amber-600 hover:bg-amber-500 disabled:opacity-40 text-red-950 text-sm font-semibold transition-colors';
 const btnOutline = 'flex items-center gap-1 px-3 py-1.5 rounded border border-amber-600/60 text-amber-300 hover:bg-red-900/60 text-sm transition-colors';
@@ -60,7 +61,7 @@ const WikiList = ({ entries, onOpen, onAdd }) => {
             className="w-56 bg-red-950/70 border border-amber-700/60 rounded pl-8 pr-3 py-1.5 text-sm text-amber-50 placeholder-amber-200/30 focus:outline-none focus:ring-1 focus:ring-amber-400" />
         </div>
       </div>
-      <ul className="divide-y divide-amber-800/40 border-y border-amber-800/40 max-h-[50vh] overflow-y-auto" data-testid="library-wiki-list">
+      {visible.length > 0 && <ul className="divide-y divide-amber-800/40 border-y border-amber-800/40 max-h-[50vh] overflow-y-auto" data-testid="library-wiki-list">
         {visible.map(e => (
           <li key={e.id}>
             <button onClick={() => onOpen(e.id)} data-testid={`library-wiki-item-${e.id}`}
@@ -69,7 +70,7 @@ const WikiList = ({ entries, onOpen, onAdd }) => {
             </button>
           </li>
         ))}
-      </ul>
+      </ul>}
       {visible.length === 0 && (
         <p className="text-amber-200/40 italic text-sm text-center py-12" data-testid="library-wiki-empty">
           {query ? 'Keine Treffer.' : 'Noch keine Einträge.'}
@@ -85,7 +86,7 @@ export const LibraryWiki = ({ sessionId }) => {
 
   useEffect(() => {
     if (!sessionId) return;
-    fetch(`${API}/api/sessions/${sessionId}/library/wiki`).then(r => r.json()).then(d => setEntries(d.entries || [])).catch(() => setEntries([]));
+    fetch(`${API}/api/sessions/${sessionId}/library/wiki`).then(r => r.json()).then(d => setEntries(sortByName(d.entries || []))).catch(() => setEntries([]));
   }, [sessionId]);
 
   const request = async (path, method, body) => {
@@ -95,7 +96,6 @@ export const LibraryWiki = ({ sessionId }) => {
     if (!r.ok) throw new Error(r.status);
     return r.json();
   };
-  const sortByName = (list) => [...list].sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
   const save = async (fields) => {
     try {

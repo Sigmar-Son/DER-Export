@@ -1,0 +1,29 @@
+{
+  "summary": "Tested the Bibliothek > Wikipedia CRUD feature in session 31d4e5c9 as DM Julius, covering both backend and frontend. Backend: 10 of 10 pytest tests passed. They cover list, create (name trimmed), sorting, 422 for an empty or whitespace name on POST and PUT, update with a check that the change persisted, 404 for an unknown id on PUT and DELETE, delete, 404 for an unknown session on POST, session isolation, the 150-character name limit, and that no _id is returned. Frontend at 1920: the Wikipedia tile opens the modal. The Hinzufügen button sits above the list, and the empty state reads 'Noch keine Einträge.'. Save is disabled for an empty or whitespace-only name. After saving, the entry view opens with the name and the multiline text. Abbrechen discards the input. The overview shows names only, no content. Clicking a name opens the entry and Übersicht goes back. Bearbeiten opens a prefilled form and the edit is saved. Löschen shows the confirm dialog ('„X“ wirklich löschen?') and removes the entry. Search filters by name only and shows 'Keine Treffer.' when nothing matches. Entries persist after closing and reopening the modal and after a page reload. There were no page errors. All test entries were deleted and the list is empty again.",
+  "backend_issues": {"critical": [], "minor": [
+    {"endpoint": "GET /api/sessions/{sid}/library/wiki", "issue": "The backend sorts with Python str.lower(), so names starting with an umlaut or accent ('Ärger', 'Éowyn') land after Z. The frontend sorts with localeCompare('de') after create or edit, so 'Ärger' comes first. As a result the list order changes after a reload or when the modal is reopened. Reproduced: after creating, the order was [Ärger, Bruchtal, Mordor]; after reopening it was [Bruchtal, Mordor Neu, Ärger]. Fix: also apply the frontend sortByName to the GET result, or use locale-aware/casefold+unicodedata sorting on the backend."}
+  ]},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Wikipedia modal list (empty state)", "issues": ["The empty <ul> with border-y still renders when there are no entries or no search hits. The result is a stray line under the toolbar, above the 'Noch keine Einträge.' text. Minor: you could hide the ul when visible.length === 0."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_library_wiki.py", "/app/test_reports/pytest/pytest_library_wiki.xml"],
+  "action_items": [
+    "Make the sort order the same on client and server: in LibraryWiki.jsx call setEntries(sortByName(d.entries || [])) on load, or sort locale-aware on the backend"
+  ],
+  "critical_code_review_comments": [
+    "The wiki endpoints have no DM authorization. Anyone with the session id, including players, can read, create, edit or delete DM library entries through the API. Hiding the tab only on the client is not enough for DM-secret content.",
+    "The initial GET in LibraryWiki does not check r.ok and has no loading state. 'Noch keine Einträge.' flashes briefly while the list loads, and a failed load looks like an empty list with no error toast.",
+    "The GET list is capped at to_list(5000). That is fine for now.",
+    "The PUT response find_one filters by id only, not by sessionId. This is harmless because update_one already checked the session."
+  ],
+  "updated_files": ["/app/backend/tests/test_library_wiki.py"],
+  "success_rate": {"backend": "100%", "frontend": "100% (one minor sort-order inconsistency)"},
+  "seed_data_creation": "None. The TEST_ entries were created and then deleted by id, and the collection is empty for session 31d4e5c9.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "DM URL: /session/{sid}?role=dm&dmName=Julius&partyName=Bilbos%20Bluthunde. Flow: library-tab-btn -> library-category-wikipedia -> library-window-wikipedia. Testids: library-wiki-add-btn, -search, -list, -item-<id>, -empty, -form-name/-content/-save/-cancel, -entry, -entry-name, -entry-content, -back, -edit, -delete (window.confirm). Backend test: tests/test_library_wiki.py, which cleans up after itself."
+}

@@ -223,3 +223,4 @@ A tabletop RPG session management tool for a **Lord of the Rings RPG** ("Herr de
 ## 2026-12 Bibliothek (DM-only Reiter)
 - Neuer Reiter „Bibliothek“ hinter „Die Story“, nur für DM sichtbar (Library.jsx)
 - Fünf Kategorie-Kacheln: Wikipedia, Charaktere, Heldenbogen, Besondere Gegenstände, Dateien; Klick öffnet Fenster (Dialog), Inhalte folgen
+- 2026-12: Bibliothek > Wikipedia: Einträge (Name + Text), Hinzufügen-Button, Namensliste mit Suche, Eintrag öffnen/bearbeiten/löschen. Collection `library_wiki`, Endpoints /api/sessions/{sid}/library/wiki (GET/POST/PUT/DELETE)
