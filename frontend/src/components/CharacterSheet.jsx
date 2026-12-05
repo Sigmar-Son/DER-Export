@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
-import { FileText, Plus, Trash2, ChevronLeft, ChevronRight, Edit3, Save, X, BookOpen, Package } from 'lucide-react';
+import { FileText, Plus, Trash2, ChevronLeft, ChevronRight, Edit3, Save, X, BookOpen, Package, Lock, Unlock } from 'lucide-react';
 import { CharacterService } from '../services/characterService';
 import { SessionService } from '../services/sessionService';
 import { sseManager } from '../services/diceService';
@@ -290,74 +290,78 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
         </CardContent>
       </Card>
 
-      {/* Notes section */}
-      <div className="flex items-center justify-between bg-amber-900/20 border border-amber-700/30 rounded p-2">
-        <div className="flex items-center gap-2">
-          <Button onClick={() => { 
-            const note = notes[currentPage]; 
-            if (note) saveNote(note.id, note.content); 
-            setCurrentPage((p) => Math.max(0, p - 1)); 
-          }} disabled={currentPage <= 0} variant="outline" className="border-amber-400 text-amber-200 hover:bg-amber-900/20 h-8 px-2">
-            <ChevronLeft className="w-4 h-4" />
-          </Button>
-          <div className="text-amber-200 text-sm">Seite {notes.length === 0 ? 0 : currentPage + 1} / {notes.length}</div>
-          <Button onClick={() => { 
-            const note = notes[currentPage]; 
-            if (note) saveNote(note.id, note.content); 
-            setCurrentPage((p) => Math.min(notes.length - 1, p + 1)); 
-          }} disabled={currentPage >= notes.length - 1} variant="outline" className="border-amber-400 text-amber-200 hover:bg-amber-900/20 h-8 px-2">
-            <ChevronRight className="w-4 h-4" />
-          </Button>
-        </div>
-        {!readOnly && (
-          <div className="flex items-center gap-2">
-            <Button onClick={async () => { 
-              const note = notes[currentPage]; 
-              if (note) saveNote(note.id, note.content);
-              try { 
-                const newNote = await CharacterService.createNote(sessionId, effectivePlayerId); 
-                setNotes((prev) => [...prev, newNote]); 
-                setCurrentPage(notes.length); 
-              } catch { 
-                toast({ title: 'Fehler', description: 'Seite konnte nicht angelegt werden.', variant: 'destructive' }); 
-              } 
-            }} className="bg-amber-700 hover:bg-amber-800 text-white text-sm">
-              <Plus className="w-4 h-4 mr-1" /> Seite hinzufügen
-            </Button>
-            <Button onClick={async () => { if (notes.length === 0) return; const note = notes[currentPage]; if (!note) return; const ok = window.confirm('Diese Seite wirklich löschen?'); if (!ok) return; try { await CharacterService.deleteNote(sessionId, effectivePlayerId, note.id); const newNotes = notes.filter((n) => n.id !== note.id); setNotes(newNotes); const newIndex = Math.max(0, currentPage - 1); setCurrentPage(newIndex); if (newNotes.length === 0) { const first = await CharacterService.createNote(sessionId, effectivePlayerId); setNotes([first]); setCurrentPage(0); } } catch { toast({ title: 'Fehler', description: 'Seite konnte nicht gelöscht werden.', variant: 'destructive' }); } }} disabled={notes.length === 0} variant="outline" className="border-red-400 text-red-300 hover:bg-red-900/20 h-8 px-3 text-xs">
-              <Trash2 className="w-4 h-4 mr-1" /> Seite löschen
-            </Button>
+      {/* Notes + Inventory side by side */}
+      <div className="flex gap-4">
+        {/* Left: Notes */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between bg-amber-900/20 border border-amber-700/30 rounded p-2">
+            <div className="flex items-center gap-2">
+              <Button onClick={() => { 
+                const note = notes[currentPage]; 
+                if (note) saveNote(note.id, note.content); 
+                setCurrentPage((p) => Math.max(0, p - 1)); 
+              }} disabled={currentPage <= 0} variant="outline" className="border-amber-400 text-amber-200 hover:bg-amber-900/20 h-8 px-2">
+                <ChevronLeft className="w-4 h-4" />
+              </Button>
+              <div className="text-amber-200 text-sm">Seite {notes.length === 0 ? 0 : currentPage + 1} / {notes.length}</div>
+              <Button onClick={() => { 
+                const note = notes[currentPage]; 
+                if (note) saveNote(note.id, note.content); 
+                setCurrentPage((p) => Math.min(notes.length - 1, p + 1)); 
+              }} disabled={currentPage >= notes.length - 1} variant="outline" className="border-amber-400 text-amber-200 hover:bg-amber-900/20 h-8 px-2">
+                <ChevronRight className="w-4 h-4" />
+              </Button>
+            </div>
+            {!readOnly && (
+              <div className="flex items-center gap-2">
+                <Button onClick={async () => { 
+                  const note = notes[currentPage]; 
+                  if (note) saveNote(note.id, note.content);
+                  try { 
+                    const newNote = await CharacterService.createNote(sessionId, effectivePlayerId); 
+                    setNotes((prev) => [...prev, newNote]); 
+                    setCurrentPage(notes.length); 
+                  } catch { 
+                    toast({ title: 'Fehler', description: 'Seite konnte nicht angelegt werden.', variant: 'destructive' }); 
+                  } 
+                }} className="bg-amber-700 hover:bg-amber-800 text-white text-sm">
+                  <Plus className="w-4 h-4 mr-1" /> Seite
+                </Button>
+                <Button onClick={async () => { if (notes.length === 0) return; const note = notes[currentPage]; if (!note) return; const ok = window.confirm('Diese Seite wirklich löschen?'); if (!ok) return; try { await CharacterService.deleteNote(sessionId, effectivePlayerId, note.id); const newNotes = notes.filter((n) => n.id !== note.id); setNotes(newNotes); const newIndex = Math.max(0, currentPage - 1); setCurrentPage(newIndex); if (newNotes.length === 0) { const first = await CharacterService.createNote(sessionId, effectivePlayerId); setNotes([first]); setCurrentPage(0); } } catch { toast({ title: 'Fehler', description: 'Seite konnte nicht gelöscht werden.', variant: 'destructive' }); } }} disabled={notes.length === 0} variant="outline" className="border-red-400 text-red-300 hover:bg-red-900/20 h-8 px-2 text-xs">
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </div>
+            )}
           </div>
-        )}
-      </div>
 
-      {/* Notes content */}
-      {notes[currentPage] ? (
-        <ParchmentPage 
-          value={notes[currentPage].content} 
-          onChange={(val) => { 
-            const id = notes[currentPage].id; 
-            setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, content: val } : n))); 
-          }} 
-          onBlur={() => {
-            const note = notes[currentPage];
-            if (note) saveNote(note.id, note.content);
-          }}
-          readOnly={readOnly} 
-        />
-      ) : (
-        <div className="text-amber-300 text-sm">Keine Seiten vorhanden.</div>
-      )}
-
-      {/* Notes status indicator */}
-      {!readOnly && notes[currentPage] && (
-        <div className="text-right text-xs text-amber-400 opacity-70">
-          Wird automatisch beim Verlassen gespeichert
+          {notes[currentPage] ? (
+            <ParchmentPage 
+              value={notes[currentPage].content} 
+              onChange={(val) => { 
+                const id = notes[currentPage].id; 
+                setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, content: val } : n))); 
+              }} 
+              onBlur={() => {
+                const note = notes[currentPage];
+                if (note) saveNote(note.id, note.content);
+              }}
+              readOnly={readOnly} 
+            />
+          ) : (
+            <div className="text-amber-300 text-sm mt-2">Keine Seiten vorhanden.</div>
+          )}
         </div>
-      )}
 
-      {/* ═══ Shared Inventory ═══ */}
-      <SharedInventory sessionId={sessionId} />
+        {/* Right: Shared Inventory */}
+        <div className="flex-1 min-w-0">
+          <SharedInventory
+            sessionId={sessionId}
+            isDM={readOnly && viewAsPlayerId ? true : false}
+            currentPlayerId={effectivePlayerId}
+            allProfiles={sessionData?.backendSession?.profiles?.filter(p => p.role === 'player') || []}
+          />
+        </div>
+      </div>
 
     </div>
   );
@@ -368,22 +372,26 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
    ═══════════════════════════════════ */
 const API = process.env.REACT_APP_BACKEND_URL;
 
-const SharedInventory = ({ sessionId }) => {
+const SharedInventory = ({ sessionId, isDM, currentPlayerId, allProfiles }) => {
   const [content, setContent] = useState('');
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [lockedFor, setLockedFor] = useState([]);
 
-  // Load inventory
   useEffect(() => {
     if (!sessionId) return;
     fetch(`${API}/api/sessions/${sessionId}/inventory`)
       .then(r => r.json())
-      .then(data => { setContent(data.content || ''); setDraft(data.content || ''); setLoaded(true); })
+      .then(data => {
+        setContent(data.content || '');
+        setDraft(data.content || '');
+        setLockedFor(data.lockedFor || []);
+        setLoaded(true);
+      })
       .catch(() => setLoaded(true));
   }, [sessionId]);
 
-  // SSE sync — listen for other users' changes
   useEffect(() => {
     if (!sessionId) return;
     const unsub = sseManager.subscribe(sessionId, (evt) => {
@@ -391,15 +399,17 @@ const SharedInventory = ({ sessionId }) => {
         setContent(evt.data.content || '');
         if (!editing) setDraft(evt.data.content || '');
       }
+      if (evt.type === 'inventory_lock_changed' && evt.data) {
+        setLockedFor(evt.data.lockedFor || []);
+      }
     });
     return unsub;
   }, [sessionId, editing]);
 
-  const handleEdit = () => {
-    setDraft(content);
-    setEditing(true);
-  };
+  const isLocked = !isDM && currentPlayerId && lockedFor.includes(currentPlayerId);
+  const isViewingLockedPlayer = isDM && currentPlayerId && lockedFor.includes(currentPlayerId);
 
+  const handleEdit = () => { setDraft(content); setEditing(true); };
   const handleSave = () => {
     setEditing(false);
     setContent(draft);
@@ -409,36 +419,82 @@ const SharedInventory = ({ sessionId }) => {
       body: JSON.stringify({ content: draft }),
     }).catch(() => toast({ title: 'Fehler', description: 'Inventar konnte nicht gespeichert werden', variant: 'destructive' }));
   };
+  const handleCancel = () => { setEditing(false); setDraft(content); };
 
-  const handleCancel = () => {
-    setEditing(false);
-    setDraft(content);
+  const handleLock = () => {
+    const choice = window.confirm(
+      `Inventar sperren:\n\nOK = Nur diesen Charakter sperren\nAbbrechen = Alle Charaktere sperren`
+    );
+    const ids = choice
+      ? [currentPlayerId]
+      : allProfiles.map(p => p.id);
+    fetch(`${API}/api/sessions/${sessionId}/inventory/lock`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ profileIds: ids }),
+    }).catch(() => {});
+  };
+
+  const handleUnlock = () => {
+    const choice = window.confirm(
+      `Sperre aufheben:\n\nOK = Nur diesen Charakter entsperren\nAbbrechen = Alle Sperren aufheben`
+    );
+    if (choice) {
+      fetch(`${API}/api/sessions/${sessionId}/inventory/unlock`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profileIds: [currentPlayerId] }),
+      }).catch(() => {});
+    } else {
+      fetch(`${API}/api/sessions/${sessionId}/inventory/unlock`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ unlockAll: true }),
+      }).catch(() => {});
+    }
   };
 
   if (!loaded) return null;
 
   return (
-    <div className="mt-4" data-testid="shared-inventory">
+    <div data-testid="shared-inventory" className={isLocked ? 'opacity-50' : ''}>
       <div className="flex items-center justify-between bg-amber-900/20 border border-amber-700/30 rounded-t p-2">
         <div className="flex items-center gap-2 text-amber-200 text-sm font-semibold">
           <Package className="w-4 h-4" />
-          Geteiltes Inventar
+          Inventar
+          {isLocked && <Lock className="w-3 h-3 text-red-400" />}
         </div>
-        {editing ? (
-          <div className="flex gap-1.5">
-            <Button onClick={handleSave} className="bg-green-700 hover:bg-green-800 text-white text-xs h-7 px-2.5">
-              <Save className="w-3.5 h-3.5 mr-1" /> Speichern
+        <div className="flex gap-1.5">
+          {isDM && currentPlayerId && (
+            isViewingLockedPlayer ? (
+              <Button onClick={handleUnlock} variant="outline" className="border-green-500 text-green-300 hover:bg-green-900/20 text-xs h-7 px-2"
+                data-testid="inventory-unlock-btn">
+                <Unlock className="w-3.5 h-3.5 mr-1" /> Entsperren
+              </Button>
+            ) : (
+              <Button onClick={handleLock} variant="outline" className="border-red-500 text-red-300 hover:bg-red-900/20 text-xs h-7 px-2"
+                data-testid="inventory-lock-btn">
+                <Lock className="w-3.5 h-3.5 mr-1" /> Sperren
+              </Button>
+            )
+          )}
+          {editing ? (
+            <>
+              <Button onClick={handleSave} className="bg-green-700 hover:bg-green-800 text-white text-xs h-7 px-2.5">
+                <Save className="w-3.5 h-3.5 mr-1" /> Speichern
+              </Button>
+              <Button onClick={handleCancel} variant="outline" className="border-amber-500 text-amber-300 hover:bg-amber-900/20 text-xs h-7 px-2.5">
+                <X className="w-3.5 h-3.5" />
+              </Button>
+            </>
+          ) : (
+            <Button onClick={handleEdit} disabled={isLocked} variant="outline"
+              className="border-amber-500 text-amber-300 hover:bg-amber-900/20 text-xs h-7 px-2.5 disabled:opacity-40 disabled:cursor-not-allowed"
+              data-testid="inventory-edit-btn">
+              <Edit3 className="w-3.5 h-3.5 mr-1" /> Bearbeiten
             </Button>
-            <Button onClick={handleCancel} variant="outline" className="border-amber-500 text-amber-300 hover:bg-amber-900/20 text-xs h-7 px-2.5">
-              <X className="w-3.5 h-3.5 mr-1" /> Abbrechen
-            </Button>
-          </div>
-        ) : (
-          <Button onClick={handleEdit} variant="outline" className="border-amber-500 text-amber-300 hover:bg-amber-900/20 text-xs h-7 px-2.5"
-            data-testid="inventory-edit-btn">
-            <Edit3 className="w-3.5 h-3.5 mr-1" /> Bearbeiten
-          </Button>
-        )}
+          )}
+        </div>
       </div>
       <div className="rounded-b-lg border border-t-0 border-amber-400 bg-amber-50 p-3">
         {editing ? (

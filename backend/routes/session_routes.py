@@ -159,10 +159,13 @@ async def verify_session_password(session_id: str, password_data: dict, db: Asyn
 @router.get("/{session_id}/inventory")
 async def get_inventory(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
     """Get the shared inventory for a session"""
-    doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "sharedInventory": 1, "id": 1})
+    doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "sharedInventory": 1, "inventoryLockedFor": 1, "id": 1})
     if not doc:
         raise HTTPException(status_code=404, detail="Session nicht gefunden")
-    return {"content": doc.get("sharedInventory", "")}
+    return {
+        "content": doc.get("sharedInventory", ""),
+        "lockedFor": doc.get("inventoryLockedFor", [])
+    }
 
 @router.put("/{session_id}/inventory")
 async def update_inventory(session_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
@@ -180,6 +183,48 @@ async def update_inventory(session_id: str, payload: Dict[str, Any], db: AsyncIO
         "data": {"content": content}
     })
     return {"ok": True}
+
+@router.put("/{session_id}/inventory/lock")
+async def lock_inventory(session_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    """DM locks inventory for specific profiles or all players"""
+    profile_ids = payload.get("profileIds", [])
+    
+    if not profile_ids:
+        raise HTTPException(status_code=400, detail="profileIds required")
+    
+    await db.sessions.update_one(
+        {"id": session_id},
+        {"$addToSet": {"inventoryLockedFor": {"$each": profile_ids}}}
+    )
+    
+    doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "inventoryLockedFor": 1})
+    locked = doc.get("inventoryLockedFor", [])
+    
+    await sse_service.broadcast_to_session(session_id, {
+        "type": "inventory_lock_changed",
+        "data": {"lockedFor": locked}
+    })
+    return {"ok": True, "lockedFor": locked}
+
+@router.put("/{session_id}/inventory/unlock")
+async def unlock_inventory(session_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    """DM unlocks inventory for specific profiles or all players"""
+    profile_ids = payload.get("profileIds", [])
+    unlock_all = payload.get("unlockAll", False)
+    
+    if unlock_all:
+        await db.sessions.update_one({"id": session_id}, {"$set": {"inventoryLockedFor": []}})
+    elif profile_ids:
+        await db.sessions.update_one({"id": session_id}, {"$pull": {"inventoryLockedFor": {"$in": profile_ids}}})
+    
+    doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "inventoryLockedFor": 1})
+    locked = doc.get("inventoryLockedFor", [])
+    
+    await sse_service.broadcast_to_session(session_id, {
+        "type": "inventory_lock_changed",
+        "data": {"lockedFor": locked}
+    })
+    return {"ok": True, "lockedFor": locked}
 
 # =============================
 # Patron Portrait (Gönner)
