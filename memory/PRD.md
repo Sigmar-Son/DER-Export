@@ -1,7 +1,14 @@
 # Wiki DM Studio - Product Requirements Document
 
 ## Original Problem Statement
-A tabletop RPG (D&D/Midgard-style) session management tool for Dungeon Masters and Players. The app manages sessions, character profiles, dice rolling, combat arenas, story writing, logbooks, and a rules wiki. The language is German.
+A tabletop RPG session management tool for a **Lord of the Rings RPG** ("Herr der Ringe"), built for a group of friends. The app supports the narrative elements of the Game Master (Spielleiter) — it does NOT replace the storytelling but enhances it with practical tools.
+
+## Design Vision & Context
+- **Thematic Inspiration**: Lord of the Rings, Baldur's Gate, Skyrim, Dungeons & Dragons
+- **Goal**: Pragmatic AND atmospheric — functional tools wrapped in immersive Middle-earth aesthetics
+- **Target Users**: One Game Master (Spielleiter/DM) and their player group
+- **Philosophy**: The app supports the DM's narrative. Every feature must serve either the DM's workflow or the players' immersion. No feature should distract from the story being told at the table.
+- **Language**: German (UI, labels, tooltips)
 
 ## Core Architecture
 - **Frontend**: React (CRA) with Tailwind CSS + Shadcn/UI
