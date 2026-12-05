@@ -1,0 +1,38 @@
+{
+  "summary": "Tested Bibliothek > Heldenbogen (5 sub-tabs, wiki-style CRUD, culture tag for Vorteile), Charakterbogen traits sidebar picking from library entries with culture filter (player and DM view), save, persistence and SSE sync, plus a regression check of the hero editor cultures. Everything requested works. Backend: 29/29 pytest passed (new test_library_herosheet.py plus the character_traits and library_wiki regression tests). Frontend: all flows passed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST/PUT /api/sessions/{sid}/library/wiki", "issue": "The culture value is not checked against the known culture keys, so any string up to 60 characters is accepted. _wiki_fields also writes culture:'allgemein' onto every new wiki and patron entry, even though those kinds do not use it."},
+      {"endpoint": "PUT /api/sessions/{sid}/traits/{pid}", "issue": "Only the UI enforces that traits come from the library and that Vorteile match the culture. The backend still accepts any free text and any Vorteil."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Delete or rename a Heldenbogen library entry", "issue": "Players' traits store entry names as plain strings. When a library entry is deleted (verified: TEST_Merkmal stayed in Umbra's traits) or renamed, the old name stays on the character sheet. Changing a Vorteil's culture later also does not remove it from players who are no longer allowed to use it. This may be intended, so it is a product decision.", "affected_selectors": ["traits-entry-<key>-<i>"]}
+    ],
+    "design_issues": [
+      {"screen": "Heldenbogen entries", "issues": ["Each sub-tab only loads its own category, so a link from a Merkmal to a Vorteil (_[x/[TEST_Allg]) shows as broken (library-wiki-broken-link). Consider resolving links across all hero categories."]},
+      {"screen": "S21PlayerProfileEditor", "issues": ["The gender and culture Select triggers have no data-testid."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_library_herosheet.py", "/app/test_reports/pytest/pytest_herosheet.xml"],
+  "action_items": [
+    "Optional: validate culture against the CULTURES keys on the backend and only store it for kind=hero / category=vorteile",
+    "Optional: decide how traits that point to deleted or renamed library entries should behave (cascade the rename or mark them as orphaned)",
+    "Optional: resolve wiki links across all Heldenbogen categories",
+    "Optional: add data-testids to the profile editor Select triggers"
+  ],
+  "critical_code_review_comments": [
+    "CHARACTER CATEGORIES are duplicated in CharacterTraits.jsx (CATEGORIES) and LibraryHeroSheet.jsx (HERO_CATEGORIES). Move them into constants.",
+    "culturesForGender maps any gender that is not 'weiblich' to the male labels. This matches the old behaviour for männlich and divers.",
+    "The filter falls back correctly: when the profile culture is unknown, cultureKeyOf returns null and only Allgemein Vorteile are shown."
+  ],
+  "updated_files": ["/app/backend/tests/test_library_herosheet.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Created TEST_Merkmal, TEST_Allg, TEST_Hobbitvorteil and TEST_Zwergvorteil, and added TEST_ traits to Umbra and Rorimac. Afterwards I deleted all TEST_ hero entries by id and reset the traits of Umbra and Rorimac to empty (they were empty before testing). I did not submit any profile in the profile editor.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Profile cultures: Umbra=Zwerg (zwerg-durin), Rorimac=Hobbit (hobbit-auenland), Cirion=Waldläufer, Sargon=Elb. The Charakterbogen tab button has no testid, so use get_by_role('button', name='Charakterbogen'). The profile editor is at /s21/{sid} and its selects are role=combobox. Run backend tests with: REACT_APP_BACKEND_URL=... pytest tests/test_library_herosheet.py -p no:xdist."
+}

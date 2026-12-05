@@ -324,14 +324,24 @@ async def create_library_wiki(session_id: str, payload: Dict[str, Any], db: Asyn
 async def update_library_wiki(session_id: str, entry_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
     fields = {k: v for k, v in _wiki_fields(payload).items() if k == "name" or k in payload}
     fields["updatedAt"] = datetime.now(timezone.utc).isoformat()
-    existing = await db.library_wiki.find_one({"sessionId": session_id, "id": entry_id}, {"_id": 0, "name": 1})
+    existing = await db.library_wiki.find_one({"sessionId": session_id, "id": entry_id}, {"_id": 0, "name": 1, "kind": 1, "category": 1})
     if not existing:
         raise HTTPException(status_code=404, detail="Eintrag nicht gefunden")
     await db.library_wiki.update_one({"sessionId": session_id, "id": entry_id}, {"$set": fields})
     if existing["name"].lower() != fields["name"].lower():
         await _rename_wiki_links(db, session_id, existing["name"], fields["name"])
+    if existing.get("kind") == "hero" and existing["name"] != fields["name"]:
+        await _rename_hero_traits(db, session_id, existing["category"], existing["name"], fields["name"])
     await _broadcast_patron_if_active(db, session_id, entry_id)
     return await db.library_wiki.find_one({"id": entry_id}, {"_id": 0})
+
+async def _rename_hero_traits(db, session_id: str, category: str, old: str, new: str):
+    field = f"traits.{category}"
+    async for doc in db.character_traits.find({"sessionId": session_id, field: old}, {"_id": 0}):
+        traits = doc["traits"]
+        traits[category] = [new if t == old else t for t in traits[category]]
+        await db.character_traits.update_one({"sessionId": session_id, "profileId": doc["profileId"]}, {"$set": {"traits": traits}})
+        await sse_service.broadcast_to_session(session_id, {"type": "traits_updated", "data": {"profileId": doc["profileId"], "traits": traits}})
 
 async def _rename_wiki_links(db, session_id: str, old: str, new: str):
     pattern = re.compile(r"(_\[[^\[\]/]+/\[)\s*" + re.escape(old.strip()) + r"\s*(\])", re.IGNORECASE)

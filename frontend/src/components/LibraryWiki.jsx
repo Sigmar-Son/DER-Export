@@ -260,7 +260,7 @@ export const LibraryWiki = ({ sessionId, kind = 'wiki', category, withCulture = 
   const [variant, setVariant] = useState('dm');
   const toggleVariant = () => setVariant(v => (v === 'dm' ? 'public' : 'dm'));
 
-  const load = () => fetch(`${API}/api/sessions/${sessionId}/library/wiki?kind=${kind}${category ? `&category=${category}` : ''}`)
+  const load = () => fetch(`${API}/api/sessions/${sessionId}/library/wiki?kind=${kind}`)
     .then(r => r.json()).then(d => setEntries(sortByName(d.entries || []))).catch(() => setEntries([]));
 
   useEffect(() => { if (sessionId) load(); }, [sessionId]);
@@ -307,5 +307,5 @@ export const LibraryWiki = ({ sessionId, kind = 'wiki', category, withCulture = 
     return <WikiEntry {...variantProps} entry={current} onOpen={open} onBack={() => setView({ mode: 'list' })}
       onEdit={() => setView({ mode: 'edit', id: current.id })} onDelete={() => remove(current)} />;
   }
-  return <WikiList entries={entries} withCulture={withCulture} onOpen={open} onAdd={() => setView({ mode: 'new' })} />;
+  return <WikiList entries={category ? entries.filter(e => e.category === category) : entries} withCulture={withCulture} onOpen={open} onAdd={() => setView({ mode: 'new' })} />;
 };
