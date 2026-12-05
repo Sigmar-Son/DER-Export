@@ -1,0 +1,28 @@
+{
+  "summary": "Tested the hero-name input, the collapsible traits column, and the traits regression in session 31d4e5c9 at 1920x1080, as player Umbra and DM Julius. Backend: 10/10 pytest pass. PUT /name trims, truncates to 80, persists, and keeps existing traits; a traits PUT keeps heroName; an unknown session returns 404; GET with no doc returns heroName ''. Frontend: the column no longer contains 'Wesenszüge', the 5 h4 headers have no icons (the only lucide svg left is on the Bearbeiten button), and the input traits-hero-name-input has placeholder 'Name des Helden'. Enter saves, blur saves, and the name persists across reload. DM sees Umbra's name, can edit it (not readonly), and changes go live both ways via SSE. Switching DM to Cirion shows an empty name, and switching back to Umbra shows hers again. traits-toggle-btn (24x64) sits between the card (ends at x=1160) and the column (starts at x=1208), vertically centered on the row. Collapsing removes the column, the card widens from 1136 to 1468px, localStorage traitsOpen=0 persists across reload, and expanding sets it back to 1. Traits add/remove/save still works. The inventory section still renders. scrollWidth=1920 and there are no page errors.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PUT /api/sessions/{sid}/traits/{pid}/name", "issue": "Body {heroName: null} saves the literal string 'None' because str(None) is used. Use (payload.get('heroName') or '')."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Charakterbogen", "issues": ["The toggle is vertically centered on a ~920px tall row, so at 1080px viewport height it sits below the fold on first view (y~1019). That matches the spec but is not easy to discover. Optional: make it sticky / top-aligned."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_character_traits.py", "/app/test_reports/pytest/pytest_hero_name.xml"],
+  "action_items": ["Minor: handle null heroName in update_hero_name (avoid saving 'None')"],
+  "critical_code_review_comments": [
+    "CharacterTraits saveName sets savedName optimistically before the request. If it fails, the toast shows, but a re-blur with the same value will not retry.",
+    "saveName sends the untrimmed heroName. The backend trims it, but the local input keeps the whitespace until reload. Minor."
+  ],
+  "updated_files": ["/app/backend/tests/test_character_traits.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Created a TEST_profile_* doc and an Umbra (c0c3e065) traits/heroName doc. Both were deleted by exact filter; the character_traits collection is empty again, as it was before testing.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Player URL: /session/{sid}?role=player&playerName=Umbra&partyName=Bilbos%20Bluthunde ; DM: ?role=dm&dmName=Julius with select[data-testid=dm-character-select]. New testids: traits-hero-name-input, traits-toggle-btn. localStorage key traitsOpen ('0'/'1')."
+}

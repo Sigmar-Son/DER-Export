@@ -218,3 +218,4 @@ A tabletop RPG session management tool for a **Lord of the Rings RPG** ("Herr de
 - Einträge vorerst nur Name, pro Charakter in `character_traits` (sessionId, profileId, traits{}) gespeichert
 - GET/PUT /api/sessions/{sid}/traits/{profileId}, SSE `traits_updated`; Spieler (eigener Charakter) und DM (ausgewählter) dürfen bearbeiten
 - Backlog: Einträge später aus einer Datenbank (Katalog) auswählen
+- 2026-12: Titel/Icons entfernt, Heldenname-Eingabe oben (PUT /traits/{pid}/name, SSE hero_name_updated), Spalte einklappbar über mittigen Toggle (localStorage traitsOpen)

@@ -54,3 +54,36 @@ class TestTraits:
         r = requests.get(url(sid="TEST_nonexistent"))
         print("unknown session GET:", r.status_code, r.text[:200])
         assert r.status_code in (200, 404)
+
+
+# Hero name: PUT /api/sessions/{sid}/traits/{pid}/name ; GET returns heroName
+class TestHeroName:
+    def test_name_put_trim_persist(self):
+        r = requests.put(url() + "/name", json={"heroName": "  TEST_Aragorn  "})
+        assert r.status_code == 200 and r.json()["heroName"] == "TEST_Aragorn"
+        g = requests.get(url()).json()
+        assert g["heroName"] == "TEST_Aragorn"
+
+    def test_name_truncate_80_and_keeps_traits(self):
+        requests.put(url(), json={"traits": {"vorteile": ["TEST_V"]}})
+        r = requests.put(url() + "/name", json={"heroName": "b" * 100})
+        assert len(r.json()["heroName"]) == 80
+        g = requests.get(url()).json()
+        assert g["traits"]["vorteile"] == ["TEST_V"] and len(g["heroName"]) == 80
+        # traits save keeps name
+        requests.put(url(), json={"traits": {"makel": ["TEST_M"]}})
+        assert requests.get(url()).json()["heroName"] == "b" * 80
+
+    def test_name_unknown_session_404(self):
+        r = requests.put(url(sid="TEST_nonexistent") + "/name", json={"heroName": "x"})
+        assert r.status_code == 404
+
+    def test_name_clear_and_missing_key(self):
+        r = requests.put(url() + "/name", json={})
+        assert r.status_code == 200 and r.json()["heroName"] == ""
+        r = requests.put(url() + "/name", json={"heroName": None})
+        print("None name:", r.status_code, r.text[:100])
+
+    def test_get_without_doc_has_empty_name(self):
+        g = requests.get(url(pid="TEST_never_" + uuid.uuid4().hex[:6])).json()
+        assert g["heroName"] == ""

@@ -236,7 +236,7 @@ async def get_traits(session_id: str, profile_id: str, db: AsyncIOMotorDatabase 
 
 @router.put("/{session_id}/traits/{profile_id}/name")
 async def update_hero_name(session_id: str, profile_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
-    name = str(payload.get("heroName", "")).strip()[:80]
+    name = str(payload.get("heroName") or "").strip()[:80]
     if not await db.sessions.find_one({"id": session_id}, {"_id": 1}):
         raise HTTPException(status_code=404, detail="Session nicht gefunden")
     await db.character_traits.update_one(
