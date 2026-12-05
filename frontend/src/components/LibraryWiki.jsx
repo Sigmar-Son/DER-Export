@@ -10,6 +10,39 @@ const findByName = (entries, name) => entries.find(e => e.name.toLowerCase() ===
 const LINK_RE = /_\[([^[\]/]+)\/\[([^\]]+)\]\]?/g;
 const OPEN_LINK_RE = /_\[[^[\]/]*\/\[([^\]]*)$/;
 
+const linksTo = (text, name) => [...(text || '').matchAll(LINK_RE)].some(m => m[2].trim().toLowerCase() === name.toLowerCase());
+const findBacklinks = (entries, entry) => entries
+  .filter(e => e.id !== entry.id)
+  .map(e => ({ entry: e, dm: linksTo(e.content, entry.name), pub: linksTo(e.publicContent, entry.name) }))
+  .filter(b => b.dm || b.pub);
+
+const Backlinks = ({ entries, entry, onOpen }) => {
+  const links = findBacklinks(entries, entry);
+  return (
+    <section className="mt-5 pt-4 border-t border-amber-700/40" data-testid="library-wiki-backlinks">
+      <h4 className="text-amber-300 text-xs font-bold uppercase tracking-[0.2em] mb-2" style={{ fontFamily: 'Cinzel, serif' }}>
+        Verlinkt von ({links.length})
+      </h4>
+      {links.length === 0 ? (
+        <p className="text-amber-200/40 italic text-sm">Kein anderer Eintrag verweist hierher.</p>
+      ) : (
+        <ul className="flex flex-wrap gap-2">
+          {links.map(({ entry: e, dm, pub }) => (
+            <li key={e.id}>
+              <button onClick={() => onOpen(e.id)} data-testid={`library-wiki-backlink-${e.id}`}
+                className="flex items-center gap-2 px-3 py-1 rounded-full border border-amber-600/60 bg-red-950/60 text-amber-100 text-sm hover:border-amber-300 hover:bg-red-900 transition-colors">
+                {e.name}
+                {dm && <span title="in der Spielleiter-Version" className="w-2 h-2 rounded-full bg-red-500" />}
+                {pub && <span title="in der öffentlichen Version" className="w-2 h-2 rounded-full bg-amber-400" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+};
+
 const VARIANTS = {
   dm: { field: 'content', label: 'Spielleiter-Version', Icon: EyeOff, box: 'bg-amber-50 border-red-700', badge: 'bg-red-900 text-red-100 border-red-500' },
   public: { field: 'publicContent', label: 'Öffentliche Version', Icon: Eye, box: 'bg-amber-50 border-amber-400', badge: 'bg-amber-500 text-red-950 border-amber-300' },
@@ -145,6 +178,7 @@ const WikiEntry = ({ entry, entries, variant, onToggle, onOpen, onBack, onEdit, 
         data-testid="library-wiki-entry-content">
         {text ? <WikiLinkText text={text} entries={entries} onOpen={onOpen} /> : <span className="italic text-stone-400">Kein Text</span>}
       </div>
+      <Backlinks entries={entries} entry={entry} onOpen={onOpen} />
     </article>
   );
 };
@@ -187,10 +221,10 @@ export const LibraryWiki = ({ sessionId }) => {
   const [variant, setVariant] = useState('dm');
   const toggleVariant = () => setVariant(v => (v === 'dm' ? 'public' : 'dm'));
 
-  useEffect(() => {
-    if (!sessionId) return;
-    fetch(`${API}/api/sessions/${sessionId}/library/wiki`).then(r => r.json()).then(d => setEntries(sortByName(d.entries || []))).catch(() => setEntries([]));
-  }, [sessionId]);
+  const load = () => fetch(`${API}/api/sessions/${sessionId}/library/wiki`)
+    .then(r => r.json()).then(d => setEntries(sortByName(d.entries || []))).catch(() => setEntries([]));
+
+  useEffect(() => { if (sessionId) load(); }, [sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const request = async (path, method, body) => {
     const r = await fetch(`${API}/api/sessions/${sessionId}/library/wiki${path}`, {
@@ -204,8 +238,10 @@ export const LibraryWiki = ({ sessionId }) => {
     try {
       const isNew = view.mode === 'new';
       const e = await request(isNew ? '' : `/${view.id}`, isNew ? 'POST' : 'PUT', fields);
+      const renamed = !isNew && current && current.name !== e.name;
       setEntries(prev => sortByName(isNew ? [...prev, e] : prev.map(x => x.id === e.id ? e : x)));
       setView({ mode: 'entry', id: e.id });
+      if (renamed) load();
     } catch {
       toast({ title: 'Fehler', description: 'Eintrag konnte nicht gespeichert werden', variant: 'destructive' });
     }

@@ -10,6 +10,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 import logging
 from datetime import datetime, timezone
 import uuid
+import re
 import json
 import base64
 from pathlib import Path
@@ -300,10 +301,21 @@ async def create_library_wiki(session_id: str, payload: Dict[str, Any], db: Asyn
 async def update_library_wiki(session_id: str, entry_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
     fields = {k: v for k, v in _wiki_fields(payload).items() if k == "name" or k in payload}
     fields["updatedAt"] = datetime.now(timezone.utc).isoformat()
-    res = await db.library_wiki.update_one({"sessionId": session_id, "id": entry_id}, {"$set": fields})
-    if res.matched_count == 0:
+    existing = await db.library_wiki.find_one({"sessionId": session_id, "id": entry_id}, {"_id": 0, "name": 1})
+    if not existing:
         raise HTTPException(status_code=404, detail="Eintrag nicht gefunden")
+    await db.library_wiki.update_one({"sessionId": session_id, "id": entry_id}, {"$set": fields})
+    if existing["name"].lower() != fields["name"].lower():
+        await _rename_wiki_links(db, session_id, existing["name"], fields["name"])
     return await db.library_wiki.find_one({"id": entry_id}, {"_id": 0})
+
+async def _rename_wiki_links(db, session_id: str, old: str, new: str):
+    pattern = re.compile(r"(_\[[^\[\]/]+/\[)\s*" + re.escape(old.strip()) + r"\s*(\])", re.IGNORECASE)
+    repl = lambda m: m.group(1) + new + m.group(2)
+    async for doc in db.library_wiki.find({"sessionId": session_id}, {"_id": 0, "id": 1, "content": 1, "publicContent": 1}):
+        changes = {f: pattern.sub(repl, doc.get(f) or "") for f in ("content", "publicContent")}
+        if any(changes[f] != (doc.get(f) or "") for f in changes):
+            await db.library_wiki.update_one({"id": doc["id"]}, {"$set": changes})
 
 @router.delete("/{session_id}/library/wiki/{entry_id}")
 async def delete_library_wiki(session_id: str, entry_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
