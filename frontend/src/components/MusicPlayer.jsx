@@ -375,8 +375,6 @@ const PlayerRadio = ({ sessionId, apiReady }) => {
   const [volume, setVolume] = useState(40);
   const [isMuted, setIsMuted] = useState(false);
   const [isPlayerReady, setIsPlayerReady] = useState(false);
-  const [hasInteracted, setHasInteracted] = useState(false);
-  const pendingStateRef = useRef(null);
 
   // SSE listener for music_state from DM — shared connection via sseManager
   useEffect(() => {
@@ -421,11 +419,6 @@ const PlayerRadio = ({ sessionId, apiReady }) => {
     }
     setIsPlayerReady(false);
 
-    if (!hasInteracted) {
-      pendingStateRef.current = musicState;
-      return;
-    }
-
     const timer = setTimeout(() => {
       try {
         playerRef.current = new window.YT.Player('yt-player-radio', {
@@ -443,7 +436,7 @@ const PlayerRadio = ({ sessionId, apiReady }) => {
       } catch (_) { /* YT API */ }
     }, 150);
     return () => clearTimeout(timer);
-  }, [musicState?.videoId, apiReady, hasInteracted]);
+  }, [musicState?.videoId, apiReady]);
 
   // Sync playback whenever play state / time changes from DM
   useEffect(() => {
@@ -475,15 +468,6 @@ const PlayerRadio = ({ sessionId, apiReady }) => {
     if (!playerRef.current || !isPlayerReady) return;
     try { playerRef.current.setVolume(isMuted ? 0 : volume); } catch (_) { /* YT API */ }
   }, [volume, isMuted, isPlayerReady]);
-
-  // Handle first interaction — needed for autoplay policy
-  const handleFirstInteraction = useCallback(() => {
-    setHasInteracted(true);
-    if (pendingStateRef.current) {
-      setMusicState({ ...pendingStateRef.current });
-      pendingStateRef.current = null;
-    }
-  }, []);
 
   // Cleanup
   useEffect(() => () => {
@@ -567,7 +551,7 @@ const PlayerRadio = ({ sessionId, apiReady }) => {
         <div className="mx-3 mt-3 mb-2 flex items-center gap-3">
           {/* Mute knob */}
           <button
-            onClick={() => { if (!hasInteracted) handleFirstInteraction(); setIsMuted(!isMuted); }}
+            onClick={() => setIsMuted(!isMuted)}
             className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-95"
             style={{
               background: isMuted
@@ -587,10 +571,10 @@ const PlayerRadio = ({ sessionId, apiReady }) => {
           </button>
 
           {/* Volume slider — styled as brass rail */}
-          <div className="flex-1 relative py-2 group" onClick={() => { if (!hasInteracted) handleFirstInteraction(); }}>
+          <div className="flex-1 relative py-2 group">
             <input
               type="range" min="0" max="100" value={isMuted ? 0 : volume}
-              onChange={(e) => { if (!hasInteracted) handleFirstInteraction(); setVolume(Number(e.target.value)); setIsMuted(false); }}
+              onChange={(e) => { setVolume(Number(e.target.value)); setIsMuted(false); }}
               className="w-full h-2 rounded-full appearance-none cursor-pointer"
               style={{
                 background: `linear-gradient(to right, #c4944a ${isMuted ? 0 : volume}%, #2a1509 ${isMuted ? 0 : volume}%)`,
@@ -606,23 +590,6 @@ const PlayerRadio = ({ sessionId, apiReady }) => {
             {isMuted ? 0 : volume}
           </span>
         </div>
-
-        {/* Activation prompt (before first click) */}
-        {!hasInteracted && isActive && (
-          <div className="mx-3 mb-3">
-            <button onClick={handleFirstInteraction}
-              className="w-full py-2 rounded-lg text-xs font-bold transition-all active:scale-[0.98]"
-              style={{
-                background: 'linear-gradient(135deg, #8b6914, #c4944a, #8b6914)',
-                color: '#2a1509',
-                border: '1px solid #d4a844',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.4)',
-              }}
-              data-testid="player-radio-activate-btn">
-              Empfang aktivieren
-            </button>
-          </div>
-        )}
 
         {/* Bottom rivets */}
         <div className="flex justify-between px-3 pb-2">
