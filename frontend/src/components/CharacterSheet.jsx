@@ -1,9 +1,10 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
-import { FileText, Plus, Trash2, ChevronLeft, ChevronRight, Edit3, Save, X, BookOpen } from 'lucide-react';
+import { FileText, Plus, Trash2, ChevronLeft, ChevronRight, Edit3, Save, X, BookOpen, Package } from 'lucide-react';
 import { CharacterService } from '../services/characterService';
 import { SessionService } from '../services/sessionService';
+import { sseManager } from '../services/diceService';
 import { toast } from '../hooks/use-toast';
 import OverlayOnlyViewer from './OverlayOnlyViewer';
 
@@ -355,6 +356,107 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
         </div>
       )}
 
+      {/* ═══ Shared Inventory ═══ */}
+      <SharedInventory sessionId={sessionId} />
+
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════
+   Shared Inventory — alle Spieler lesen + schreiben
+   ═══════════════════════════════════ */
+const API = process.env.REACT_APP_BACKEND_URL;
+
+const SharedInventory = ({ sessionId }) => {
+  const [content, setContent] = useState('');
+  const [draft, setDraft] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  // Load inventory
+  useEffect(() => {
+    if (!sessionId) return;
+    fetch(`${API}/api/sessions/${sessionId}/inventory`)
+      .then(r => r.json())
+      .then(data => { setContent(data.content || ''); setDraft(data.content || ''); setLoaded(true); })
+      .catch(() => setLoaded(true));
+  }, [sessionId]);
+
+  // SSE sync — listen for other users' changes
+  useEffect(() => {
+    if (!sessionId) return;
+    const unsub = sseManager.subscribe(sessionId, (evt) => {
+      if (evt.type === 'inventory_updated' && evt.data) {
+        setContent(evt.data.content || '');
+        if (!editing) setDraft(evt.data.content || '');
+      }
+    });
+    return unsub;
+  }, [sessionId, editing]);
+
+  const handleEdit = () => {
+    setDraft(content);
+    setEditing(true);
+  };
+
+  const handleSave = () => {
+    setEditing(false);
+    setContent(draft);
+    fetch(`${API}/api/sessions/${sessionId}/inventory`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: draft }),
+    }).catch(() => toast({ title: 'Fehler', description: 'Inventar konnte nicht gespeichert werden', variant: 'destructive' }));
+  };
+
+  const handleCancel = () => {
+    setEditing(false);
+    setDraft(content);
+  };
+
+  if (!loaded) return null;
+
+  return (
+    <div className="mt-4" data-testid="shared-inventory">
+      <div className="flex items-center justify-between bg-amber-900/20 border border-amber-700/30 rounded-t p-2">
+        <div className="flex items-center gap-2 text-amber-200 text-sm font-semibold">
+          <Package className="w-4 h-4" />
+          Geteiltes Inventar
+        </div>
+        {editing ? (
+          <div className="flex gap-1.5">
+            <Button onClick={handleSave} className="bg-green-700 hover:bg-green-800 text-white text-xs h-7 px-2.5">
+              <Save className="w-3.5 h-3.5 mr-1" /> Speichern
+            </Button>
+            <Button onClick={handleCancel} variant="outline" className="border-amber-500 text-amber-300 hover:bg-amber-900/20 text-xs h-7 px-2.5">
+              <X className="w-3.5 h-3.5 mr-1" /> Abbrechen
+            </Button>
+          </div>
+        ) : (
+          <Button onClick={handleEdit} variant="outline" className="border-amber-500 text-amber-300 hover:bg-amber-900/20 text-xs h-7 px-2.5"
+            data-testid="inventory-edit-btn">
+            <Edit3 className="w-3.5 h-3.5 mr-1" /> Bearbeiten
+          </Button>
+        )}
+      </div>
+      <div className="rounded-b-lg border border-t-0 border-amber-400 bg-amber-50 p-3">
+        {editing ? (
+          <textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            className="w-full h-48 bg-amber-50 border border-amber-300 rounded p-3 text-[16px] text-stone-900 placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400 resize-y"
+            placeholder="Gemeinsames Inventar der Gruppe..."
+            autoFocus
+            data-testid="inventory-textarea"
+          />
+        ) : (
+          <div className="min-h-[80px] text-[16px] text-stone-900 whitespace-pre-wrap p-1"
+            data-testid="inventory-content">
+            {content || <span className="text-stone-400 italic">Noch keine Einträge</span>}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

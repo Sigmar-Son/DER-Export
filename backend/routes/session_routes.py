@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException, Depends, Response, Request, UploadFile, File
+from fastapi.responses import Response as FastAPIResponse
 from typing import List, Dict, Any, Optional
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from models.session import SessionCreate, SessionResponse, SessionDetail, UserProfileCreate, UserProfile
@@ -149,6 +150,36 @@ async def verify_session_password(session_id: str, password_data: dict, db: Asyn
     except Exception as e:
         logger.error(f"Error verifying password for session {session_id}: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Fehler bei der Passwort-Verifizierung: {str(e)}")
+
+
+# =============================
+# Shared Inventory (Geteiltes Inventar)
+# =============================
+
+@router.get("/{session_id}/inventory")
+async def get_inventory(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Get the shared inventory for a session"""
+    doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "sharedInventory": 1, "id": 1})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Session nicht gefunden")
+    return {"content": doc.get("sharedInventory", "")}
+
+@router.put("/{session_id}/inventory")
+async def update_inventory(session_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Update the shared inventory — all session members can write"""
+    content = payload.get("content", "")
+    result = await db.sessions.update_one(
+        {"id": session_id},
+        {"$set": {"sharedInventory": content}}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Session nicht gefunden")
+    
+    await sse_service.broadcast_to_session(session_id, {
+        "type": "inventory_updated",
+        "data": {"content": content}
+    })
+    return {"ok": True}
 
 # =============================
 # Patron Portrait (Gönner)
