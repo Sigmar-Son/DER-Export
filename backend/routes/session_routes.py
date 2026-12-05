@@ -379,6 +379,12 @@ def _item_fields(payload: Dict[str, Any]) -> Dict[str, Any]:
         "traeger": str(payload.get("traeger") or "").strip()[:200],
     }
 
+async def _ensure_unique_item(db, session_id: str, name: str):
+    pattern = {"$regex": f"^{re.escape(name)}$", "$options": "i"}
+    if await db.library_items.find_one({"sessionId": session_id, "name": pattern}, {"_id": 1}) or \
+            await db.library_wiki.find_one({"sessionId": session_id, "name": {"$regex": f"^{re.escape(name + ITEM_WIKI_SUFFIX)}$", "$options": "i"}}, {"_id": 1}):
+        raise HTTPException(status_code=409, detail=f"„{name}“ existiert bereits")
+
 @router.get("/{session_id}/library/items")
 async def list_library_items(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
     items = await db.library_items.find({"sessionId": session_id}, {"_id": 0}).to_list(2000)
@@ -390,6 +396,7 @@ async def create_library_item(session_id: str, payload: Dict[str, Any], db: Asyn
     fields = _item_fields(payload)
     if not await db.sessions.find_one({"id": session_id}, {"_id": 1}):
         raise HTTPException(status_code=404, detail="Session nicht gefunden")
+    await _ensure_unique_item(db, session_id, fields["name"])
     now = datetime.now(timezone.utc).isoformat()
     wiki = {"id": str(uuid.uuid4()), "sessionId": session_id, "kind": "wiki", "name": fields["name"] + ITEM_WIKI_SUFFIX,
             "content": "", "publicContent": "", "ability": "", "culture": "allgemein", "createdAt": now, "updatedAt": now}
@@ -404,6 +411,8 @@ async def update_library_item(session_id: str, item_id: str, payload: Dict[str, 
     existing = await db.library_items.find_one({"sessionId": session_id, "id": item_id}, {"_id": 0})
     if not existing:
         raise HTTPException(status_code=404, detail="Gegenstand nicht gefunden")
+    if existing["name"].lower() != fields["name"].lower():
+        await _ensure_unique_item(db, session_id, fields["name"])
     await db.library_items.update_one({"id": item_id}, {"$set": fields})
     if existing["name"] != fields["name"] and existing.get("wikiEntryId"):
         wiki = await db.library_wiki.find_one({"id": existing["wikiEntryId"]}, {"_id": 0, "name": 1})

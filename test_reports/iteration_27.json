@@ -1,0 +1,33 @@
+{
+  "summary": "Tested Bibliothek > Besondere Gegenstände end to end. Backend: 14/14 pytest passed (new test_library_items.py plus the test_wiki_rename_links.py regression). Covered: create with an auto-created empty wiki entry '<name> (Besonderer Gegenstand)', name trimming, empty properties filtered out, sorted list, rename cascading to the wiki name and to links in content and publicContent while keeping the manual wiki text, delete keeping the wiki entry, 422 for an empty name or non-list eigenschaften (POST and PUT), and 404 for an unknown item or session. Frontend (DM): all requested flows passed. The modal has the 5 columns, save is disabled without a name, the datalist lists all 4 player names, properties can be added with Enter and with the + button, chips can be removed, and the saved row shows chips and a toast. The wiki entry 'TEST_Stich (Besonderer Gegenstand)' shows 'Kein Text' and can be edited manually. Renaming the item to TEST_Stachel renamed the wiki entry, and a link in another entry still resolves (no broken link). Delete showed a confirm dialog and removed the row while the wiki entry stayed. The list survives a reload and is sorted by name.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/sessions/{sid}/library/items", "issue": "There is no duplicate check. Two items with the same name create two wiki entries with the same name, which makes wiki links ambiguous."},
+      {"endpoint": "PUT /api/sessions/{sid}/library/items/{id}", "issue": "Renaming an item always overwrites the wiki name with '<new> (Besonderer Gegenstand)', even if the DM renamed the wiki entry by hand. There is also no SSE broadcast for item changes, so a second open DM tab is not updated live."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Besondere Gegenstände modal", "issues": ["Pressing Escape right after saving closes the success toast first, not the modal (standard Radix layer behaviour, not a bug).", "Edit and delete icons are at 60% opacity until the row is hovered, so they are less discoverable on touch devices."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_library_items.py", "/app/test_reports/pytest/pytest_items.xml"],
+  "action_items": [
+    "Optional: reject or warn about duplicate item names (409), or reuse the existing wiki entry",
+    "Optional: broadcast an SSE event on item create/update/delete for live sync"
+  ],
+  "critical_code_review_comments": [
+    "update_library_item uses update_one({'id': item_id}) without sessionId. The id is a UUID, so this is safe, but the wiki update uses the same pattern.",
+    "Item rename only cascades when the name changes exactly (case-sensitive). That is fine, because _rename_wiki_links is case-insensitive.",
+    "The LibraryItems.jsx fetch on mount has no loading state, so the empty-state text can flash before the data arrives."
+  ],
+  "updated_files": ["/app/backend/tests/test_library_items.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Created the items TEST_Stich (renamed to TEST_Stachel) and TEST_Aaring, their wiki entries, and the wiki entry TEST_RefItem. All were deleted by id afterwards. library_items is empty again and no TEST_ wiki entries remain. The pytest module fixture cleans up its own items and wikis.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "DM URL: /session/{sid}?role=dm&dmName=Julius&partyName=Bilbos%20Bluthunde. Flow: library-tab-btn -> library-category-gegenstaende. The edit and delete buttons need a row hover. Delete uses window.confirm, so accept the dialog. Run backend tests with: REACT_APP_BACKEND_URL=... pytest tests/test_library_items.py -p no:xdist."
+}

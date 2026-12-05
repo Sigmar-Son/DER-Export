@@ -71,7 +71,7 @@ const ItemRow = ({ item, onEdit, onDelete }) => (
       </div>
     </td>
     <td className="p-2 text-amber-50/85 text-sm">{item.traeger || '—'}</td>
-    <td className="p-2 whitespace-nowrap opacity-60 group-hover:opacity-100 transition-opacity">
+    <td className="p-2 whitespace-nowrap opacity-80 group-hover:opacity-100 transition-opacity">
       <button onClick={onEdit} className="p-1 text-amber-300 hover:text-amber-100" aria-label="Bearbeiten" data-testid={`item-edit-${item.id}`}><Pencil className="w-4 h-4" /></button>
       <button onClick={onDelete} className="p-1 text-red-300 hover:text-red-100" aria-label="Löschen" data-testid={`item-delete-${item.id}`}><Trash2 className="w-4 h-4" /></button>
     </td>
@@ -91,7 +91,7 @@ export const LibraryItems = ({ sessionId, players = [] }) => {
     const r = await fetch(`${API}/api/sessions/${sessionId}/library/items${path}`, {
       method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body),
     });
-    if (!r.ok) throw new Error(r.status);
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || 'Aktion fehlgeschlagen');
     return r.json();
   };
 
@@ -102,8 +102,8 @@ export const LibraryItems = ({ sessionId, players = [] }) => {
       setItems(prev => sortByName(isNew ? [...prev, item] : prev.map(i => (i.id === item.id ? item : i))));
       setEditing(null);
       if (isNew) toast({ title: 'Gegenstand angelegt', description: `Wikipedia-Eintrag „${item.name} (Besonderer Gegenstand)“ erstellt.` });
-    } catch {
-      toast({ title: 'Fehler', description: 'Gegenstand konnte nicht gespeichert werden', variant: 'destructive' });
+    } catch (e) {
+      toast({ title: 'Fehler', description: e.message, variant: 'destructive' });
     }
   };
 
