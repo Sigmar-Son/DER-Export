@@ -96,18 +96,23 @@ export const CharacterTraits = ({ sessionId, profileId, canEdit }) => {
   const startEdit = () => { setDraft(traits); setEditing(true); };
   const add = (k, v) => setDraft(d => ({ ...d, [k]: [...d[k], v] }));
   const remove = (k, i) => setDraft(d => ({ ...d, [k]: d[k].filter((_, j) => j !== i) }));
-  const save = () => {
-    setTraits(draft);
-    setEditing(false);
-    fetch(`${API}/api/sessions/${sessionId}/traits/${profileId}`, {
-      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ traits: draft }),
-    }).catch(() => toast({ title: 'Fehler', description: 'Einträge konnten nicht gespeichert werden', variant: 'destructive' }));
+  const save = async () => {
+    try {
+      const r = await fetch(`${API}/api/sessions/${sessionId}/traits/${profileId}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ traits: draft }),
+      });
+      if (!r.ok) throw new Error(r.status);
+      setTraits((await r.json()).traits);
+      setEditing(false);
+    } catch {
+      toast({ title: 'Fehler', description: 'Einträge konnten nicht gespeichert werden', variant: 'destructive' });
+    }
   };
 
   const shown = editing ? draft : traits;
 
   return (
-    <aside data-testid="character-traits" className="relative w-80 shrink-0 self-stretch rounded-md p-[3px] bg-gradient-to-br from-amber-300 via-amber-600 to-amber-300 shadow-[0_0_24px_rgba(180,83,9,0.35)]">
+    <aside data-testid="character-traits" className="relative w-full lg:w-80 shrink-0 self-stretch rounded-md p-[3px] bg-gradient-to-br from-amber-300 via-amber-600 to-amber-300 shadow-[0_0_24px_rgba(180,83,9,0.35)]">
       <div className="relative h-full flex flex-col rounded-[4px] bg-gradient-to-b from-red-950 via-[#3a0a0a] to-red-950 border border-amber-700/60 ring-1 ring-inset ring-amber-500/30 py-6">
         <CornerOrnament className="top-1 left-1" />
         <CornerOrnament className="top-1 right-1 rotate-90" />

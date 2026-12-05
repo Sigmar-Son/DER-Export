@@ -1,0 +1,37 @@
+{
+  "summary": "Tested the new Wesenszüge column (CharacterTraits) end to end in session 31d4e5c9 at 1920x1080, as player Umbra and DM Julius. Backend: GET returns all 5 categories in order. PUT strips blank entries, trims, truncates to 120 chars, ignores unknown keys, and fully overwrites. Changes persist. Frontend: the column (character-traits) renders to the right of the sheet card (card 1168px + column 320px, no horizontal overflow, scrollWidth=1920). It has a gold gradient frame, 4 corner ornaments, a red background, and sections merkmale/vorteile/belohnungen/wunden/makel in the right order. Player edit works: add via button and via Enter, whitespace input is ignored, remove works, save persists across reload, and cancel discards. DM sees Umbra's entries after picking her in the dropdown, can edit and save, and the player gets the change live via SSE. The reverse direction (player to DM) also updates live. Switching DM to Cirion shows 0 entries, and switching back shows Umbra's 4 again. The notes/inventory row below still renders. No page errors.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PUT /api/sessions/{sid}/traits/{pid}", "issue": "Body {traits: [..]} (a list instead of a dict) returns a 500 (AttributeError raw.get). There is no Pydantic model."},
+      {"endpoint": "PUT /api/sessions/{sid}/traits/{pid}", "issue": "A string category value (e.g. merkmale: 'abc') is iterated character by character and saved as ['a','b','c']. Lists should be validated."},
+      {"endpoint": "GET/PUT traits", "issue": "Neither the session nor the profile is checked for existence. PUT on an arbitrary sid/pid creates orphan docs. There is also no auth or role check, so anyone with the sid can overwrite any character's traits. That matches the rest of the app, but it is worth noting."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Traits save", "issue": "save() is optimistic and only .catch-es network errors. r.ok is not checked, so a 4xx/5xx shows no error toast and the UI shows unsaved data.", "affected_selectors": ["traits-save-btn"]},
+      {"flow": "Concurrent edit", "issue": "If another user saves while this user is editing, the SSE updates traits but not draft. Saving the draft then silently overwrites the other user's change (last write wins).", "affected_selectors": ["traits-save-btn"]}
+    ],
+    "design_issues": [
+      {"screen": "Charakterbogen", "issues": ["The column is a fixed w-80 in a non-wrapping flex row. At tablet widths the sheet card gets squeezed; consider stacking below lg (flex-col lg:flex-row). Not tested at narrow widths.", "The sheet image itself already has 'Einzigartige Merkmale' and 'Makel' fields, so this duplicates them. That is a product decision to be aware of."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_character_traits.py", "/app/test_reports/pytest/pytest_traits.xml"],
+  "action_items": [
+    "Add a Pydantic model for the traits PUT (Dict[str, List[str]]) to avoid the 500 and the string-splitting bug",
+    "Check r.ok in CharacterTraits save and show the error toast / revert on failure",
+    "Optional: make the sheet+traits row responsive below lg"
+  ],
+  "critical_code_review_comments": [
+    "update_traits takes payload: Dict[str, Any] with no type validation (see minor issues).",
+    "The fetch in the CharacterTraits useEffect has no r.ok check either, and there is no loading state."
+  ],
+  "updated_files": ["/app/backend/tests/test_character_traits.py"],
+  "success_rate": {"backend": "80% (4/5; the failure is invalid-shape input returning 500)", "frontend": "100%"},
+  "seed_data_creation": "Created test traits for Umbra (c0c3e065) and a TEST_profile_* doc. Both were deleted by exact filter at the end; the character_traits collection is now empty, as it was before testing.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Player URL: /session/{sid}?role=player&playerName=Umbra&partyName=Bilbos%20Bluthunde ; DM: ?role=dm&dmName=Julius. Click the 'Charakterbogen' button, and on DM pick via select[data-testid=dm-character-select]. Traits testids: character-traits, traits-section-<key>, traits-edit-btn, traits-input-<key>, traits-add-<key>, traits-entry-<key>-<i>, traits-remove-<key>-<i>, traits-save-btn, traits-cancel-btn."
+}

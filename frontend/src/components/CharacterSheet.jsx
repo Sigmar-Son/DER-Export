@@ -260,7 +260,7 @@ const CharacterSheet = ({ sessionData, readOnly = false, viewAsPlayerId, viewAsP
 
   return (
     <div className="space-y-6">
-      <div className="flex gap-4 items-stretch">
+      <div className="flex flex-col lg:flex-row gap-4 items-stretch">
       <Card className="flex-1 min-w-0 bg-gradient-to-br from-amber-50 to-yellow-50 border-amber-200 shadow-lg">
         <CardHeader>
           <CardTitle className="text-amber-900 text-lg flex items-center gap-2">

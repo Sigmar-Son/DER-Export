@@ -211,3 +211,10 @@ A tabletop RPG session management tool for a **Lord of the Rings RPG** ("Herr de
 - Inventar blättert automatisch bei 8 Zeilen pro Seite; Bearbeiten nur der aktuellen Seite, Überlauf wandert auf die nächste Seite
 - DM-Sperre/Entsperrung über Dialog (Nur dieser Charakter / Alle / Abbrechen), Echtzeit-Sync per SSE
 - Bekannt: gleichzeitiges Bearbeiten durch zwei Spieler -> letzter Speichervorgang gewinnt
+
+## 2026-12 Wesenszüge-Spalte (Charakterbogen)
+- Neue Spalte rechts neben dem Charakterbogen: Einzigartige Merkmale, Vorteile, Belohnungen, Wunden, Makel
+- Rot/Gold-Design mit goldenem Ornament-Rahmen (Cinzel-Font), Bearbeiten-Button unten
+- Einträge vorerst nur Name, pro Charakter in `character_traits` (sessionId, profileId, traits{}) gespeichert
+- GET/PUT /api/sessions/{sid}/traits/{profileId}, SSE `traits_updated`; Spieler (eigener Charakter) und DM (ausgewählter) dürfen bearbeiten
+- Backlog: Einträge später aus einer Datenbank (Katalog) auswählen

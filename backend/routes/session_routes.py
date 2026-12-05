@@ -236,7 +236,11 @@ async def get_traits(session_id: str, profile_id: str, db: AsyncIOMotorDatabase 
 
 @router.put("/{session_id}/traits/{profile_id}")
 async def update_traits(session_id: str, profile_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
-    raw = payload.get("traits", {})
+    raw = payload.get("traits")
+    if not isinstance(raw, dict) or any(not isinstance(raw.get(c, []), list) for c in TRAIT_CATEGORIES):
+        raise HTTPException(status_code=422, detail="traits must map categories to lists")
+    if not await db.sessions.find_one({"id": session_id}, {"_id": 1}):
+        raise HTTPException(status_code=404, detail="Session nicht gefunden")
     traits = {c: [str(e).strip()[:120] for e in raw.get(c, []) if str(e).strip()] for c in TRAIT_CATEGORIES}
     await db.character_traits.update_one(
         {"sessionId": session_id, "profileId": profile_id},
