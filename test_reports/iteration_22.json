@@ -1,0 +1,17 @@
+{
+  "summary": "Frontend-only retest of the Escape bug fix in the wiki link autocomplete, plus a quick regression. Session 31d4e5c9, logged in as DM Julius. FIX VERIFIED in three cases: editing the DM variant, a new entry, and editing the public variant. With library-wiki-link-suggestions open, the first Escape closes only the list: library-window-wikipedia stays open, the unsaved text and name are kept, focus stays in the textarea, and data-suggesting changes to false. A second Escape, with the list closed, closes the modal as before. Regression: Enter and click on a suggestion insert 'TEST_Bruchtal]'. The suggestion list reopens after more typing. The variant toggle switches between DM and public text and keeps the state of both. Saving persists, as checked with GET: the content has both links and publicContent is unchanged. The entry view renders 2 working library-wiki-link elements.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "The onEscapeKeyDown check uses e.target.dataset.suggesting. This is correct because the textarea has focus while typing. If the user moves focus outside the textarea, the list is closed anyway by the 150 ms timeout in onBlur, so this is not a problem.",
+    "The open points from iteration_21 are still not addressed: renaming an entry breaks its links, choose() removes the word right after the caret, and the wiki endpoints have no DM authorization."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "skipped (frontend only)", "frontend": "100%"},
+  "seed_data_creation": "TEST_Bree and TEST_Bruchtal were created via the API and deleted by id. The TEST_Neu form was dismissed without saving. The library_wiki list for session 31d4e5c9 is empty again.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "The current entry is excluded from its own suggestions, so pick a different target when testing autocomplete. DM URL: /session/{sid}?role=dm&dmName=Julius&partyName=Bilbos%20Bluthunde. Flow: library-tab-btn -> library-category-wikipedia."
+}
