@@ -205,3 +205,9 @@ A tabletop RPG session management tool for a **Lord of the Rings RPG** ("Herr de
   - Component structure guidelines
   - ID-Generierung (Backend generates UUIDs)
   - MongoDB best practices
+
+## 2026-12 Charakterbogen: Notizen + Inventar
+- Notizen und geteiltes Inventar nebeneinander und exakt gleich groß (h-64 Pergament)
+- Inventar blättert automatisch bei 8 Zeilen pro Seite; Bearbeiten nur der aktuellen Seite, Überlauf wandert auf die nächste Seite
+- DM-Sperre/Entsperrung über Dialog (Nur dieser Charakter / Alle / Abbrechen), Echtzeit-Sync per SSE
+- Bekannt: gleichzeitiges Bearbeiten durch zwei Spieler -> letzter Speichervorgang gewinnt

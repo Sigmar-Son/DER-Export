@@ -1,0 +1,25 @@
+{
+  "summary": "Frontend-only retest of the iteration_14 follow-up fixes in session 31d4e5c9 (Bilbos Bluthunde), with player Umbra and DM Julius at 1920x1080. 1) Panel sizing: Notizen and Inventar now match exactly in the player view and the DM view. Columns are 744x332px, header bars 50px each, body cards 282px each, and the inventory edit textarea is 256px, the same as the read-only box. Diff is 0px. 2) The lock dialog (shadcn) works. Lock: Abbrechen and Esc both leave lockedFor=[]. 'Nur dieser Charakter' locks only Umbra. 'Alle Charaktere' locks all 4 players. Unlock: Esc and Abbrechen keep the lock. 'Nur dieser Charakter' unlocks Umbra. 'Alle entsperren' (checked via Cirion) clears everything. A locked player sees the opacity-50 wrapper and a disabled inventory-edit-btn, and this updates live via SSE in a second tab. A locked player can still page through the inventory. Players see no lock button. 3) The Sperren button contrast is improved: text rgb(254,226,226) on rgba(69,10,10,0.6) with a red-400 border, clearly readable. 4) Pagination regression passed: indicator 'Inventar 1 / 2', next shows 'Lembas x4 / Pfeife und Kraut', prev goes back, prev is disabled on page 1. Final state: lockedFor=[], inventory content unchanged from the original 10 lines.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Concurrent inventory edit (known/accepted)", "issue": "Offset-based splice in handleSave can overwrite the wrong lines if another user changes earlier pages during an edit. Not retested; the team accepted this.", "affected_selectors": ["inventory-save-btn"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "The fetch calls for inventory save and lock/unlock only .catch network errors. A 4xx/5xx response is not detected (r.ok is never checked), so the user gets no error toast while the optimistic state has already changed.",
+    "The SSE subscribe useEffect still has `editing` in its deps, so it resubscribes needlessly on every edit toggle. [sessionId] is enough.",
+    "Lock 'all' uses allProfiles derived from sessionData profiles with role==='player'. Players who join later are not locked. That is acceptable but worth noting."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "100%"},
+  "test_credentials": "From /app/memory/test_credentials.md. Player: /session/{sid}?role=player&playerName=Umbra&partyName=Bilbos%20Bluthunde ; DM: ?role=dm&dmName=Julius",
+  "seed_data_creation": "None. Locks were changed temporarily and are now cleared (lockedFor=[]). The inventory content was not modified (an edit was opened and then cancelled).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "DM selects a character via select[data-testid=dm-character-select] (Umbra c0c3e065-..., Cirion 889dda20-...). The lock dialog is data-testid=inventory-lock-dialog with -one/-all/-cancel buttons. Verify lock state via GET /api/sessions/{sid}/inventory (lockedFor). Use page.context.new_page() to get a second, player tab in the same script."
+}
