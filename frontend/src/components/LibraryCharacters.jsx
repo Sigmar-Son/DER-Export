@@ -60,14 +60,13 @@ const CreatureList = ({ sessionId, type, enemies, setEnemies }) => {
 
   const toggleDelete = async () => {
     if (!deleteMode || selected.size === 0) { setDeleteMode(!deleteMode); setSelected(new Set()); return; }
-    try {
-      const ids = [...selected];
-      await Promise.all(ids.map(id => ArenaService.deleteEnemy(sessionId, id)));
-      setEnemies(prev => prev.filter(e => !selected.has(e.id)));
-      toast({ title: 'Gelöscht', description: `${ids.length} Eintrag/Einträge entfernt` });
-      setSelected(new Set());
-      setDeleteMode(false);
-    } catch (e) { fail(e); }
+    const ids = [...selected];
+    const results = await Promise.allSettled(ids.map(id => ArenaService.deleteEnemy(sessionId, id)));
+    const deleted = new Set(ids.filter((_, i) => results[i].status === 'fulfilled'));
+    setEnemies(prev => prev.filter(e => !deleted.has(e.id)));
+    setSelected(new Set(ids.filter(id => !deleted.has(id))));
+    if (deleted.size < ids.length) fail(new Error(`${ids.length - deleted.size} Eintrag/Einträge konnten nicht gelöscht werden`));
+    else { toast({ title: 'Gelöscht', description: `${ids.length} Eintrag/Einträge entfernt` }); setDeleteMode(false); }
   };
 
   const toggleSel = (id) => setSelected(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
