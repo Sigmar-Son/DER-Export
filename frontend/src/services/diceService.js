@@ -4,12 +4,11 @@ import { http, sseUrl } from './apiClient';
 
 /**
  * SSE Manager — Singleton pro Session.
- * Eine einzige SSE-Verbindung pro Session mit Auto-Reconnect.
- * Alle Komponenten registrieren sich als Listener.
+ * Eine einzige SSE-Verbindung pro Session mit Auto-Reconnect + Health-Check.
  */
 class SSEManager {
   constructor() {
-    this.connections = {}; // sessionId -> { es, listeners, reconnectTimer, retryCount }
+    this.connections = {}; // sessionId -> { es, listeners, reconnectTimer, retryCount, healthInterval }
   }
 
   subscribe(sessionId, onEvent) {
@@ -21,19 +20,19 @@ class SSEManager {
         listeners: new Set(),
         reconnectTimer: null,
         retryCount: 0,
+        healthInterval: null,
       };
       this._connect(sessionId);
     }
 
-    this.connections[sessionId].listeners.add(onEvent);
+    const conn = this.connections[sessionId];
+    conn.listeners.add(onEvent);
 
     // Return unsubscribe function
     return () => {
-      const conn = this.connections[sessionId];
-      if (!conn) return;
-      conn.listeners.delete(onEvent);
-      // Close connection if no more listeners
-      if (conn.listeners.size === 0) {
+      if (!this.connections[sessionId]) return;
+      this.connections[sessionId].listeners.delete(onEvent);
+      if (this.connections[sessionId].listeners.size === 0) {
         this._disconnect(sessionId);
       }
     };
@@ -45,9 +44,10 @@ class SSEManager {
 
     // Clean up old connection
     if (conn.es) {
-      try { conn.es.close(); } catch (_) { /* safe close */ }
+      try { conn.es.close(); } catch (_) { /* safe */ }
     }
     clearTimeout(conn.reconnectTimer);
+    clearInterval(conn.healthInterval);
 
     const url = sseUrl(`/sse/session/${sessionId}`);
     const es = new EventSource(url);
@@ -55,9 +55,11 @@ class SSEManager {
     es.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
-        if (data.type === 'ping') return; // Ignore keepalive pings
-        conn.retryCount = 0; // Reset on successful message
-        conn.listeners.forEach(fn => {
+        if (data.type === 'ping') return;
+        conn.retryCount = 0;
+        // Snapshot listeners to avoid issues if set changes during iteration
+        const fns = [...conn.listeners];
+        fns.forEach(fn => {
           try { fn(data); } catch (e) { console.error('SSE listener error:', e); }
         });
       } catch (e) {
@@ -66,25 +68,35 @@ class SSEManager {
     };
 
     es.onerror = () => {
-      // Connection lost — schedule reconnect with backoff
-      try { es.close(); } catch (_) { /* safe close */ }
+      try { es.close(); } catch (_) { /* safe */ }
       conn.es = null;
 
-      if (conn.listeners.size === 0) {
-        // No listeners left, don't reconnect
-        delete this.connections[sessionId];
+      if (!conn.listeners || conn.listeners.size === 0) {
+        this._disconnect(sessionId);
         return;
       }
 
-      const delay = Math.min(1000 * Math.pow(2, conn.retryCount), 15000); // 1s, 2s, 4s, 8s, max 15s
+      const delay = Math.min(1000 * Math.pow(2, conn.retryCount), 10000);
       conn.retryCount++;
-      console.log(`SSE reconnecting in ${delay}ms (attempt ${conn.retryCount})...`);
       conn.reconnectTimer = setTimeout(() => this._connect(sessionId), delay);
     };
 
     es.onopen = () => {
       conn.retryCount = 0;
     };
+
+    // Health check: if EventSource is stuck in CONNECTING for >10s, force reconnect
+    conn.healthInterval = setInterval(() => {
+      if (conn.es && conn.es.readyState === EventSource.CONNECTING) {
+        conn.retryCount++;
+        if (conn.retryCount > 1) {
+          console.warn('SSE health: stuck CONNECTING, reconnecting...');
+          try { conn.es.close(); } catch (_) { /* safe */ }
+          conn.es = null;
+          this._connect(sessionId);
+        }
+      }
+    }, 10000);
 
     conn.es = es;
   }
@@ -93,8 +105,9 @@ class SSEManager {
     const conn = this.connections[sessionId];
     if (!conn) return;
     clearTimeout(conn.reconnectTimer);
+    clearInterval(conn.healthInterval);
     if (conn.es) {
-      try { conn.es.close(); } catch (_) { /* safe close */ }
+      try { conn.es.close(); } catch (_) { /* safe */ }
     }
     delete this.connections[sessionId];
   }
@@ -134,29 +147,5 @@ export class DiceService {
       console.error('Fehler beim Laden des neuesten Ergebnisses:', error);
       throw new Error('Neuestes Ergebnis konnte nicht geladen werden.');
     }
-  }
-
-  /**
-   * @deprecated Use sseManager.subscribe() instead for shared connection
-   */
-  static connectToSSE(sessionId, onEvent, onError) {
-    const url = sseUrl(`/sse/session/${sessionId}`);
-    const eventSource = new EventSource(url);
-
-    eventSource.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        if (onEvent) onEvent(data);
-      } catch (error) {
-        console.error('Error parsing SSE event:', error);
-      }
-    };
-
-    eventSource.onerror = (error) => {
-      console.error('SSE connection error:', error);
-      if (onError) onError(error);
-    };
-
-    return eventSource;
   }
 }
