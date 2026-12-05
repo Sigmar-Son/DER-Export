@@ -15,7 +15,7 @@ const FileName = ({ file, onRename }) => {
   if (editing) {
     return (
       <div className="flex gap-1">
-        <input value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={150} data-testid={`library-file-rename-input-${file.id}`}
+        <input value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={150} data-escape-local="true" data-testid={`library-file-rename-input-${file.id}`}
           onKeyDown={(e) => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') { e.stopPropagation(); setName(file.displayName); setEditing(false); } }}
           onBlur={commit} className="flex-1 min-w-0 bg-red-950 border border-amber-500 rounded px-1 text-[11px] text-amber-50 focus:outline-none" />
         <button onMouseDown={(e) => e.preventDefault()} onClick={commit} className="text-amber-300" aria-label="Namen speichern"><Check className="w-3.5 h-3.5" /></button>

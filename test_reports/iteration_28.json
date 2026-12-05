@@ -1,0 +1,35 @@
+{
+  "summary": "Tested Bibliothek > Dateien end to end: naming (function + running number), rename and delete for all 3 sources (Bibliothek-Upload, Gönner-Porträt, Regelwiki-Bild). Backend: 6/6 pytest passed (new test_library_files_naming.py). Frontend (DM): everything passed except one bug, which I fixed and retested. The grid lists Gönner-Porträt, then Bibliothek-Upload, then Regelwiki-Bild, ordered by number. The 7 'Reisen' pages show the BookOpen badge and a 'Reisen · size' caption. Uploads continued at Bibliothek-Upload 7/8/9 with no number reused after a delete. A portrait-menu upload created 'Gönner-Porträt 5'. Renaming with Enter, with blur, and on a rule page all worked and survived a reload. The preview shows the image and its name. Delete shows a confirm dialog, and for rule pages it warns 'Die Seite wird auch aus dem Regelwerk „TEST_Regel“ entfernt.' The TEST_Regel rulebook then went from 2 pages to 1 in the Regeln tab. BUG (fixed): pressing Escape while renaming closed the whole Dateien modal. The rename was cancelled correctly, but the modal did not stay open.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "DELETE /api/sessions/{sid}/library/files/{rulePageId}", "issue": "Calls db.wiki_documents.delete_many({'pages': {'$size': 0}}) with no filter by document, so it deletes every empty rulebook, not only the one whose last page was removed. It should filter by the affected document id."},
+      {"endpoint": "DELETE /api/sessions/{sid}/library/files/{rulePageId}", "issue": "The image file in WIKI_IMAGES_DIR is not deleted from disk, so GET /api/wiki/images/{file_path} may still serve the removed page (it checks the filesystem first). Orphaned file."},
+      {"endpoint": "GET /api/sessions/{sid}/library/files (_rule_files backfill)", "issue": "If two GETs run at the same time on pages without a number, both can assign a number to the same page, so numbers get skipped. Low impact."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "LibraryFiles FileName rename input", "issue": "Pressing Escape while renaming closed the whole Dateien dialog. Cause: Radix Dialog catches the Escape key on the document before the input's handler runs, so e.stopPropagation() in the React handler has no effect. FIXED: the input now has data-escape-local='true', and Library.jsx onEscapeKeyDown calls preventDefault for it (same approach as the existing data-suggesting check). Retest: the first Escape cancels the rename and the modal stays open; a second Escape closes it.", "selector": "[data-testid^='library-file-rename-input-']", "priority": "MEDIUM (fixed)"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_library_files_naming.py", "/app/test_reports/pytest/pytest_results_iter28.xml"],
+  "action_items": [
+    "Limit delete_many({'pages': {'$size': 0}}) in delete_library_file to the affected document id",
+    "Optionally remove the image file from disk in WIKI_IMAGES_DIR when a rule page is deleted from Dateien",
+    "Review the Escape fix in Library.jsx/LibraryFiles.jsx (data-escape-local)"
+  ],
+  "critical_code_review_comments": [
+    "Rule pages are global, not tied to a session, so renaming or deleting one from any session's Dateien affects every session. This matches the request but is worth knowing.",
+    "session_routes.py is about 1800 lines; consider splitting the library files and patron routes into their own module.",
+    "Rename/delete of library files is a soft delete (isDeleted). The object-storage blob stays, which is fine but grows storage."
+  ],
+  "updated_files": ["/app/frontend/src/components/Library.jsx", "/app/frontend/src/components/LibraryFiles.jsx", "/app/backend/tests/test_library_files_naming.py"],
+  "success_rate": {"backend": "100%", "frontend": "100% after fix (1 bug found and fixed)"},
+  "seed_data_creation": "None left behind. Cleaned up: all TEST uploads, the patron file (the patron delete also removed patronImageFileId; the session doc shows no patronImageFileId or patronPortrait), and the TEST_Regel rulebook. Reisen still has 7 pages with names Regelwiki-Bild 1-7 unchanged. Counters went up as a side effect (session upload counter is now 9, patron 5, global rules 11), which is expected because numbers are never reused.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "DM URL: /session/{sid}?role=dm&dmName=Julius&partyName=Bilbos%20Bluthunde, then library-tab-btn and library-category-dateien. Run backend tests with: REACT_APP_BACKEND_URL=... pytest tests/test_library_files_naming.py -p no:xdist. That test creates and deletes its own TEST_Regel rulebook and uploads. The patron upload input is patron-upload-input (open patron-menu-btn first). Delete uses window.confirm, so accept the dialog."
+}

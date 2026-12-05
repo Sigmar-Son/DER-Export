@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 import uuid
 import re
 import asyncio
+from routes.wiki_routes import WIKI_IMAGES_DIR
 from services.storage_service import put_object, get_object, APP_NAME as STORAGE_APP
 import json
 import base64
@@ -533,10 +534,12 @@ async def get_library_file(session_id: str, file_id: str, db: AsyncIOMotorDataba
 async def delete_library_file(session_id: str, file_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
     res = await db.library_files.update_one({"sessionId": session_id, "id": file_id, "isDeleted": False}, {"$set": {"isDeleted": True}})
     if res.matched_count == 0:
-        res = await db.wiki_documents.update_one({"pages.id": file_id}, {"$pull": {"pages": {"id": file_id}}})
-        if res.matched_count == 0:
+        doc = await db.wiki_documents.find_one({"pages.id": file_id}, {"_id": 0, "id": 1, "pages.$": 1})
+        if not doc:
             raise HTTPException(status_code=404, detail="Datei nicht gefunden")
-        await db.wiki_documents.delete_many({"pages": {"$size": 0}})
+        await db.wiki_documents.update_one({"id": doc["id"]}, {"$pull": {"pages": {"id": file_id}}})
+        await db.wiki_documents.delete_one({"id": doc["id"], "pages": {"$size": 0}})
+        (WIKI_IMAGES_DIR / doc["pages"][0].get("file_path", "_none_")).unlink(missing_ok=True)
         return {"ok": True}
     session = await db.sessions.find_one({"id": session_id}, {"_id": 0, "patronImageFileId": 1})
     if session and session.get("patronImageFileId") == file_id:
