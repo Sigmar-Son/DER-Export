@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { LibraryBig, BookOpen, Users, ScrollText, FolderOpen } from 'lucide-react';
+import { LibraryBig, BookOpen, Users, ScrollText, FolderOpen, Gem } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 
 const cinzel = { fontFamily: 'Cinzel, serif' };
 
@@ -7,25 +8,41 @@ const CATEGORIES = [
   { key: 'wikipedia', label: 'Wikipedia', Icon: BookOpen },
   { key: 'charaktere', label: 'Charaktere', Icon: Users },
   { key: 'heldenbogen', label: 'Heldenbogen', Icon: ScrollText },
+  { key: 'gegenstaende', label: 'Besondere Gegenstände', Icon: Gem },
   { key: 'dateien', label: 'Dateien', Icon: FolderOpen },
 ];
 
-const CategoryNav = ({ active, onSelect }) => (
-  <nav className="w-60 shrink-0 space-y-1" data-testid="library-category-nav">
-    {CATEGORIES.map(({ key, label, Icon }) => (
-      <button key={key} onClick={() => onSelect(key)} data-testid={`library-category-${key}`}
-        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded text-left text-sm border transition-colors ${
-          active === key ? 'bg-amber-600/20 border-amber-400 text-amber-100' : 'border-transparent text-amber-300/80 hover:bg-red-900/40 hover:text-amber-200'}`}
-        style={cinzel}>
-        <Icon className="w-4 h-4 text-amber-400" /> {label}
-      </button>
-    ))}
-  </nav>
+const CategoryTile = ({ cat, onOpen }) => (
+  <button onClick={onOpen} data-testid={`library-category-${cat.key}`}
+    className="group flex flex-col items-center justify-center gap-3 h-36 rounded border border-amber-700/50 bg-gradient-to-b from-red-950 to-[#2a0707] text-amber-200 hover:border-amber-400 hover:-translate-y-0.5 hover:shadow-[0_6px_20px_rgba(217,119,6,0.25)] transition-[transform,border-color,box-shadow] duration-200"
+    style={cinzel}>
+    <cat.Icon className="w-8 h-8 text-amber-400 group-hover:text-amber-300 transition-colors" />
+    <span className="text-sm tracking-wider text-center px-2">{cat.label}</span>
+  </button>
+);
+
+const CategoryWindow = ({ cat, onClose }) => (
+  <Dialog open={!!cat} onOpenChange={(o) => !o && onClose()}>
+    <DialogContent data-testid={cat ? `library-window-${cat.key}` : undefined}
+      className="max-w-4xl min-h-[60vh] bg-gradient-to-b from-[#2a0707] via-red-950 to-[#2a0707] border-2 border-amber-500 text-amber-100">
+      {cat && (
+        <>
+          <DialogHeader className="pb-4 border-b border-amber-600/40">
+            <DialogTitle className="flex items-center gap-3 text-2xl text-amber-200 tracking-[0.12em]" style={cinzel}>
+              <cat.Icon className="w-6 h-6 text-amber-400" /> {cat.label}
+            </DialogTitle>
+            <DialogDescription className="text-amber-300/60">Bibliothek des Spielleiters</DialogDescription>
+          </DialogHeader>
+          <p className="text-amber-200/40 italic text-sm text-center py-16">Noch keine Inhalte.</p>
+        </>
+      )}
+    </DialogContent>
+  </Dialog>
 );
 
 export default function Library() {
-  const [category, setCategory] = useState('wikipedia');
-  const { label, Icon } = CATEGORIES.find(c => c.key === category);
+  const [openKey, setOpenKey] = useState(null);
+  const openCat = CATEGORIES.find(c => c.key === openKey) || null;
 
   return (
     <div data-testid="library-tab" className="mt-4 rounded-md p-[3px] bg-gradient-to-br from-amber-300 via-amber-600 to-amber-300">
@@ -36,16 +53,11 @@ export default function Library() {
           </h2>
           <p className="text-amber-300/60 text-sm mt-1">Nur für den Spielleiter sichtbar</p>
         </header>
-        <div className="flex gap-6">
-          <CategoryNav active={category} onSelect={setCategory} />
-          <section className="flex-1 min-w-0 min-h-[320px] rounded border border-amber-700/40 bg-red-950/40 p-6" data-testid={`library-panel-${category}`}>
-            <h3 className="flex items-center gap-2 text-amber-300 uppercase tracking-[0.2em] text-sm font-bold mb-4" style={cinzel}>
-              <Icon className="w-4 h-4" /> {label}
-            </h3>
-            <p className="text-amber-200/40 italic text-sm text-center py-16">Noch keine Inhalte.</p>
-          </section>
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4" data-testid="library-category-nav">
+          {CATEGORIES.map(c => <CategoryTile key={c.key} cat={c} onOpen={() => setOpenKey(c.key)} />)}
         </div>
       </div>
+      <CategoryWindow cat={openCat} onClose={() => setOpenKey(null)} />
     </div>
   );
 }
