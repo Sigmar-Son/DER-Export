@@ -15,15 +15,33 @@ const PatronPortrait = ({ sessionData }) => {
   const sessionId = sessionData?.sessionId;
   const [portraitUrl, setPortraitUrl] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [fellowship, setFellowship] = useState('');
+  const [patronAbility, setPatronAbility] = useState('');
+  const [editingFellowship, setEditingFellowship] = useState(false);
+  const [editingAbility, setEditingAbility] = useState(false);
   const fileRef = useRef(null);
+  const fellowshipRef = useRef(null);
+  const abilityRef = useRef(null);
 
   React.useEffect(() => {
     if (!sessionId) return;
     fetch(`${API}/api/sessions/${sessionId}/patron`)
       .then(r => { if (r.ok) return r.json(); throw new Error(); })
-      .then(data => { if (data.portraitUrl) setPortraitUrl(data.portraitUrl); })
+      .then(data => {
+        if (data.portraitUrl) setPortraitUrl(data.portraitUrl);
+        if (data.fellowship !== undefined) setFellowship(data.fellowship);
+        if (data.patronAbility !== undefined) setPatronAbility(data.patronAbility);
+      })
       .catch(() => {});
   }, [sessionId]);
+
+  const saveField = (field, value) => {
+    fetch(`${API}/api/sessions/${sessionId}/patron/fields`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ [field]: value }),
+    }).catch(() => {});
+  };
 
   const handleUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -186,6 +204,61 @@ const PatronPortrait = ({ sessionData }) => {
                 <span className="text-amber-400/60 text-[8px]">{IMG_W} × {IMG_H} px</span>
               </button>
             </>
+          )}
+        </div>
+      </div>
+
+      {/* Gemeinschaftswert + Gönner-Fähigkeit */}
+      <div className="mt-1.5 space-y-1" style={{ width: FRAME_W }}>
+        {/* Gemeinschaftswert */}
+        <div className="rounded px-2 py-1"
+          style={{ background: 'rgba(90,58,16,0.25)', border: '1px solid rgba(139,105,20,0.3)' }}>
+          <div className="text-[8px] uppercase tracking-wider font-semibold" style={{ color: '#8b6e3c' }}>Gemeinschaft</div>
+          {isDM && editingFellowship ? (
+            <input
+              ref={fellowshipRef}
+              value={fellowship}
+              onChange={(e) => setFellowship(e.target.value)}
+              onBlur={() => { setEditingFellowship(false); saveField('fellowship', fellowship); }}
+              onKeyDown={(e) => { if (e.key === 'Enter') { setEditingFellowship(false); saveField('fellowship', fellowship); } }}
+              className="w-full bg-transparent text-amber-200 text-xs outline-none border-b border-amber-700/40 py-0.5"
+              autoFocus
+              data-testid="patron-fellowship-input"
+            />
+          ) : (
+            <div
+              className={`text-xs text-amber-200/90 py-0.5 min-h-[18px] ${isDM ? 'cursor-pointer hover:text-amber-100' : ''}`}
+              onClick={() => { if (isDM) { setEditingFellowship(true); } }}
+              data-testid="patron-fellowship-display"
+            >
+              {fellowship || (isDM ? '—' : '')}
+            </div>
+          )}
+        </div>
+
+        {/* Gönner-Fähigkeit */}
+        <div className="rounded px-2 py-1"
+          style={{ background: 'rgba(90,58,16,0.25)', border: '1px solid rgba(139,105,20,0.3)' }}>
+          <div className="text-[8px] uppercase tracking-wider font-semibold" style={{ color: '#8b6e3c' }}>Fähigkeit</div>
+          {isDM && editingAbility ? (
+            <textarea
+              ref={abilityRef}
+              value={patronAbility}
+              onChange={(e) => setPatronAbility(e.target.value)}
+              onBlur={() => { setEditingAbility(false); saveField('patronAbility', patronAbility); }}
+              rows={2}
+              className="w-full bg-transparent text-amber-200 text-xs outline-none border-b border-amber-700/40 py-0.5 resize-none"
+              autoFocus
+              data-testid="patron-ability-input"
+            />
+          ) : (
+            <div
+              className={`text-xs text-amber-200/90 py-0.5 min-h-[18px] whitespace-pre-wrap ${isDM ? 'cursor-pointer hover:text-amber-100' : ''}`}
+              onClick={() => { if (isDM) { setEditingAbility(true); } }}
+              data-testid="patron-ability-display"
+            >
+              {patronAbility || (isDM ? '—' : '')}
+            </div>
           )}
         </div>
       </div>

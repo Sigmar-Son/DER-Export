@@ -156,14 +156,16 @@ async def verify_session_password(session_id: str, password_data: dict, db: Asyn
 
 @router.get("/{session_id}/patron")
 async def get_patron(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Get patron portrait URL for session"""
-    doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "patronPortrait": 1, "id": 1})
+    """Get patron portrait URL and fields for session"""
+    doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "patronPortrait": 1, "patronFellowship": 1, "patronAbility": 1, "id": 1})
     if not doc:
         raise HTTPException(status_code=404, detail="Session nicht gefunden")
     portrait = doc.get("patronPortrait")
-    if portrait:
-        return {"portraitUrl": f"/api/sessions/{session_id}/patron/image"}
-    return {"portraitUrl": None}
+    return {
+        "portraitUrl": f"/api/sessions/{session_id}/patron/image" if portrait else None,
+        "fellowship": doc.get("patronFellowship", ""),
+        "patronAbility": doc.get("patronAbility", ""),
+    }
 
 @router.post("/{session_id}/patron")
 async def upload_patron(session_id: str, file: UploadFile = File(...), db: AsyncIOMotorDatabase = Depends(get_database)):
@@ -189,6 +191,22 @@ async def get_patron_image(session_id: str, db: AsyncIOMotorDatabase = Depends(g
     portrait = doc["patronPortrait"]
     img_bytes = base64.b64decode(portrait["data"])
     return Response(content=img_bytes, media_type=portrait.get("contentType", "image/jpeg"))
+
+@router.put("/{session_id}/patron/fields")
+async def update_patron_fields(session_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    """Update patron fields (fellowship, ability)"""
+    update = {}
+    if "fellowship" in payload:
+        update["patronFellowship"] = payload["fellowship"]
+    if "patronAbility" in payload:
+        update["patronAbility"] = payload["patronAbility"]
+    if not update:
+        raise HTTPException(status_code=400, detail="Keine Felder angegeben")
+    result = await db.sessions.update_one({"id": session_id}, {"$set": update})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Session nicht gefunden")
+    return {"ok": True}
+
 
 # =============================
 # Hunt Values (Jagdwert / Schwellenwert) — Session-global
