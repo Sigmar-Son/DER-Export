@@ -4,7 +4,7 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Separator } from './ui/separator';
-import { Dice6, Users, Zap, Shield, AlertTriangle, Target, ScrollText, BookOpen, Feather, Swords, MapPin, ChevronRight, Clock } from 'lucide-react';
+import { Dice6, Users, Zap, Shield, AlertTriangle, Target, ScrollText, BookOpen, Feather, Swords, MapPin, ChevronRight, Clock, LibraryBig } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
 import { DiceService, sseManager } from '../services/diceService';
 import { SessionService } from '../services/sessionService';
@@ -13,6 +13,7 @@ import Logbook from './Logbook';
 import CharacterSheet from './CharacterSheet';
 import Wiki from './Wiki';
 import Story from './Story';
+import Library from './Library';
 import Arena from './Arena';
 import EventHub from './EventHub';
 import MusicPlayer from './MusicPlayer';
@@ -455,6 +456,20 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                 Die Story
               </button>
             )}
+            {sessionData?.role === 'dm' && (
+              <button
+                onClick={(e) => { e.preventDefault(); handleTabSwitch('library'); setDmViewPlayer(null); }}
+                className={`flex items-center gap-2 px-4 py-3 font-semibold transition-all ${
+                  activeTab === 'library'
+                    ? 'text-amber-200 border-b-2 border-amber-400 bg-amber-900/30'
+                    : 'text-amber-300 hover:text-amber-200 hover:bg-amber-900/20'
+                }`}
+                data-testid="library-tab-btn"
+              >
+                <LibraryBig className="w-4 h-4" />
+                Bibliothek
+              </button>
+            )}
           </div>
         </div>
 
@@ -572,6 +587,9 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
           )}
           {activeTab === 'story' && sessionData?.role === 'dm' && (
             <Story sessionData={sessionData} onTabSave={handleTabSaveRegistration} />
+          )}
+          {activeTab === 'library' && sessionData?.role === 'dm' && (
+            <Library sessionData={sessionData} />
           )}
         </div>
       </div>
