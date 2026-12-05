@@ -298,7 +298,8 @@ async def create_library_wiki(session_id: str, payload: Dict[str, Any], db: Asyn
 
 @router.put("/{session_id}/library/wiki/{entry_id}")
 async def update_library_wiki(session_id: str, entry_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
-    fields = {**_wiki_fields(payload), "updatedAt": datetime.now(timezone.utc).isoformat()}
+    fields = {k: v for k, v in _wiki_fields(payload).items() if k == "name" or k in payload}
+    fields["updatedAt"] = datetime.now(timezone.utc).isoformat()
     res = await db.library_wiki.update_one({"sessionId": session_id, "id": entry_id}, {"$set": fields})
     if res.matched_count == 0:
         raise HTTPException(status_code=404, detail="Eintrag nicht gefunden")

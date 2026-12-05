@@ -79,7 +79,7 @@ const LinkTextarea = ({ value, onChange, entries, className }) => {
 
   return (
     <div className="relative">
-      <textarea ref={ref} value={value} className={className} data-testid="library-wiki-form-content"
+      <textarea ref={ref} value={value} className={className} data-testid="library-wiki-form-content" data-suggesting={matches.length > 0}
         placeholder="Text des Eintrags... Verlinkung: _[Anzeigetext/[Artikel]"
         onChange={(e) => { onChange(e.target.value); detect(e.target); }}
         onKeyDown={onKeyDown} onClick={(e) => detect(e.target)} onBlur={() => setTimeout(() => setQuery(null), 150)} />

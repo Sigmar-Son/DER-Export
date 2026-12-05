@@ -25,6 +25,7 @@ const CategoryTile = ({ cat, onOpen }) => (
 const CategoryWindow = ({ cat, onClose, sessionId }) => (
   <Dialog open={!!cat} onOpenChange={(o) => !o && onClose()}>
     <DialogContent data-testid={cat ? `library-window-${cat.key}` : undefined}
+      onEscapeKeyDown={(e) => { if (e.target?.dataset?.suggesting === 'true') e.preventDefault(); }}
       className="max-w-4xl min-h-[60vh] grid-rows-[auto_1fr] content-start bg-gradient-to-b from-[#2a0707] via-red-950 to-[#2a0707] border-2 border-amber-500 text-amber-100">
       {cat && (
         <>

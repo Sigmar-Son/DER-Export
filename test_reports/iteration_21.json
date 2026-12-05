@@ -1,0 +1,32 @@
+{
+  "summary": "Tested the wiki variants (DM and public) and the Obsidian-style link autocomplete in session 31d4e5c9 as DM Julius. Backend: 13 of 13 pytest tests passed. Three of them are new: publicContent is stored independently on POST and PUT and persists, it defaults to '', and the link syntax is stored verbatim. Frontend: the variant toggle works in both the entry view and the form. It shows 'Spielleiter-Version' with a red badge by default and 'Öffentliche Version' with a gold badge, the name stays the same and only the text switches. In the form, both texts are kept in state, and the PUT and POST send content and publicContent. After a reload both variants appear correctly. Autocomplete: typing '_[Zum Fluss/[' shows the suggestions, without the current entry, and they filter as you type. ArrowDown/ArrowUp (with wrap-around), Enter, Tab and click all insert 'Name]', and focus stays in the textarea. Rendering: the links are clickable and open the target, a non-existent name renders as library-wiki-broken-link (not clickable), the '_[x/[Name]]' format works, and links work in the public variant too. The add, search and delete regression passed. ONE BUG: pressing Escape while the suggestion list is open closes the whole Wikipedia modal, and the unsaved edit is lost.",
+  "backend_issues": {"critical": [], "minor": [
+    {"endpoint": "PUT /api/sessions/{sid}/library/wiki/{id}", "issue": "Replaces the whole entry: if a client leaves out publicContent (or content), that field is overwritten with ''. The current frontend always sends both fields, so it is safe today, but it is fragile."}
+  ]},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "LinkTextarea (LibraryWiki.jsx)", "issue": "Escape with the suggestion list open closes the whole Dialog, and unsaved edits are lost. Expected: only the list closes. Cause: Radix DismissableLayer listens for Escape on the document in the capture phase, so it runs before React's onKeyDown and e.stopPropagation() has no effect. Reproduced: type '_[Zum Fluss/[Bree' and press Escape. Afterwards library-window-wikipedia count = 0.", "selector": "[data-testid='library-wiki-form-content']", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Wiki form autocomplete", "issues": ["The suggestion list is pinned to the bottom of the textarea, not near the caret. When the caret is in the top line, it can be far away from the list. Acceptable, just a note."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_library_wiki.py", "/app/test_reports/pytest/pytest_library_wiki.xml"],
+  "action_items": [
+    "Fix Escape in the autocomplete: in Library.jsx, pass DialogContent onEscapeKeyDown={(e) => { if (document.querySelector('[data-testid=\"library-wiki-link-suggestions\"]')) e.preventDefault(); }}. Alternatively, have LinkTextarea register a native keydown listener on window/document with capture:true while the list is open, and call stopPropagation there. Then close the list via setQuery(null)."
+  ],
+  "critical_code_review_comments": [
+    "Links resolve by name: renaming an entry breaks all links to it (they become broken-links). Consider an optional rename propagation or a warning.",
+    "OPEN_LINK_RE ([^\\]]*) also matches across line breaks: after an unclosed '_[x/[' the autocomplete detection stays active over several lines. It only appears when there is a substring match, so the impact is small.",
+    "In choose(), rest.replace(/^[^\\]\\s]*\\]?/) removes the word right after the caret. If you type a link directly in front of existing text without a space, that word is lost.",
+    "The variant state is global in LibraryWiki: after saving a new entry while the public view is active, the entry opens in the public view. This is consistent, but it can be surprising.",
+    "As in iteration_20: no DM authorization on the wiki endpoints. publicContent and DM content are delivered together in the same GET, so the planned public view must not reuse this endpoint, or it must filter content out on the server."
+  ],
+  "updated_files": ["/app/backend/tests/test_library_wiki.py"],
+  "success_rate": {"backend": "100%", "frontend": "~95% (Escape bug)"},
+  "seed_data_creation": "TEST_Bruchtal, TEST_Bree, TEST_Mordor and TEST_Neu were created and then deleted by id. The library_wiki list for session 31d4e5c9 is empty again.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "DM URL: /session/{sid}?role=dm&dmName=Julius&partyName=Bilbos%20Bluthunde. Flow: library-tab-btn -> library-category-wikipedia. New testids: library-wiki-variant-toggle, library-wiki-link-suggestions, library-wiki-suggestion-<id>, library-wiki-link-<id>, library-wiki-broken-link. Run the pytest with REACT_APP_BACKEND_URL exported. Retest Escape: the modal must stay open and only the list should close."
+}

@@ -95,3 +95,28 @@ def test_unknown_session_post_404_and_isolation():
 def test_name_truncated_150():
     e = _create("TEST_" + "a" * 300)
     assert len(e["name"]) == 150
+
+
+# Veröffentlichung: DM content vs publicContent variants
+def test_public_content_create_update_independent():
+    r = requests.post(URL, json={"name": "TEST_Var", "content": "geheim", "publicContent": "offen"})
+    assert r.status_code == 200
+    e = r.json()
+    created.append(e["id"])
+    assert e["content"] == "geheim" and e["publicContent"] == "offen"
+    r = requests.put(f"{URL}/{e['id']}", json={"name": "TEST_Var", "content": "geheim2", "publicContent": "offen"})
+    assert r.json()["content"] == "geheim2" and r.json()["publicContent"] == "offen"
+    got = [x for x in requests.get(URL).json()["entries"] if x["id"] == e["id"]][0]
+    assert got["content"] == "geheim2" and got["publicContent"] == "offen"
+
+
+def test_public_content_default_empty():
+    e = _create("TEST_NoPub", "x")
+    assert e["publicContent"] == ""
+
+
+def test_link_syntax_stored_verbatim():
+    txt = "Siehe _[Zum Fluss/[TEST_Var]] und _[a/[b]"
+    e = _create("TEST_Link", txt)
+    got = [x for x in requests.get(URL).json()["entries"] if x["id"] == e["id"]][0]
+    assert got["content"] == txt
