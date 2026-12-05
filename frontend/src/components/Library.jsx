@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { LibraryBig, BookOpen, Users, ScrollText, FolderOpen, Gem } from 'lucide-react';
+import { LibraryWiki } from './LibraryWiki';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 
 const cinzel = { fontFamily: 'Cinzel, serif' };
@@ -21,7 +22,7 @@ const CategoryTile = ({ cat, onOpen }) => (
   </button>
 );
 
-const CategoryWindow = ({ cat, onClose }) => (
+const CategoryWindow = ({ cat, onClose, sessionId }) => (
   <Dialog open={!!cat} onOpenChange={(o) => !o && onClose()}>
     <DialogContent data-testid={cat ? `library-window-${cat.key}` : undefined}
       className="max-w-4xl min-h-[60vh] grid-rows-[auto_1fr] content-start bg-gradient-to-b from-[#2a0707] via-red-950 to-[#2a0707] border-2 border-amber-500 text-amber-100">
@@ -33,14 +34,16 @@ const CategoryWindow = ({ cat, onClose }) => (
             </DialogTitle>
             <DialogDescription className="text-amber-300/60">Bibliothek des Spielleiters</DialogDescription>
           </DialogHeader>
-          <p className="text-amber-200/40 italic text-sm text-center py-16">Noch keine Inhalte.</p>
+          {cat.key === 'wikipedia'
+            ? <LibraryWiki sessionId={sessionId} />
+            : <p className="text-amber-200/40 italic text-sm text-center py-16">Noch keine Inhalte.</p>}
         </>
       )}
     </DialogContent>
   </Dialog>
 );
 
-export default function Library() {
+export default function Library({ sessionData }) {
   const [openKey, setOpenKey] = useState(null);
   const openCat = CATEGORIES.find(c => c.key === openKey) || null;
 
@@ -57,7 +60,7 @@ export default function Library() {
           {CATEGORIES.map(c => <CategoryTile key={c.key} cat={c} onOpen={() => setOpenKey(c.key)} />)}
         </div>
       </div>
-      <CategoryWindow cat={openCat} onClose={() => setOpenKey(null)} />
+      <CategoryWindow cat={openCat} onClose={() => setOpenKey(null)} sessionId={sessionData?.sessionId} />
     </div>
   );
 }

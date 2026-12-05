@@ -271,6 +271,46 @@ async def update_traits(session_id: str, profile_id: str, payload: Dict[str, Any
 
 
 # =============================
+# Bibliothek: Wikipedia (DM)
+# =============================
+def _wiki_fields(payload: Dict[str, Any]) -> Dict[str, str]:
+    name = str(payload.get("name") or "").strip()[:150]
+    if not name:
+        raise HTTPException(status_code=422, detail="Name erforderlich")
+    return {"name": name, "content": str(payload.get("content") or "")[:50000]}
+
+@router.get("/{session_id}/library/wiki")
+async def list_library_wiki(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    entries = await db.library_wiki.find({"sessionId": session_id}, {"_id": 0}).to_list(5000)
+    entries.sort(key=lambda e: e["name"].lower())
+    return {"entries": entries}
+
+@router.post("/{session_id}/library/wiki")
+async def create_library_wiki(session_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    fields = _wiki_fields(payload)
+    if not await db.sessions.find_one({"id": session_id}, {"_id": 1}):
+        raise HTTPException(status_code=404, detail="Session nicht gefunden")
+    now = datetime.now(timezone.utc).isoformat()
+    entry = {"id": str(uuid.uuid4()), "sessionId": session_id, **fields, "createdAt": now, "updatedAt": now}
+    await db.library_wiki.insert_one(dict(entry))
+    return entry
+
+@router.put("/{session_id}/library/wiki/{entry_id}")
+async def update_library_wiki(session_id: str, entry_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    fields = {**_wiki_fields(payload), "updatedAt": datetime.now(timezone.utc).isoformat()}
+    res = await db.library_wiki.update_one({"sessionId": session_id, "id": entry_id}, {"$set": fields})
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Eintrag nicht gefunden")
+    return await db.library_wiki.find_one({"id": entry_id}, {"_id": 0})
+
+@router.delete("/{session_id}/library/wiki/{entry_id}")
+async def delete_library_wiki(session_id: str, entry_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    res = await db.library_wiki.delete_one({"sessionId": session_id, "id": entry_id})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Eintrag nicht gefunden")
+    return {"ok": True}
+
+# =============================
 # Patron Portrait (Gönner)
 # =============================
 
