@@ -1,0 +1,31 @@
+{
+  "summary": "Gönner + Dateien feature tested on session 31d4e5c9 through the backend API (pytest, 14/14) and the UI as DM Julius and player Umbra. Everything requested works. BACKEND: kind=patron is kept separate from the wiki in both directions. The ability field is saved. PUT /patron/fields with activePatronId gives 404 for an unknown id and also for a regular wiki entry; null clears it; an empty body gives 400. POST /patron (multipart) stores the file with source=patron, sets the portraitUrl and lists the file under /library/files. Normal uploads get source=upload. /content returns the same PNG bytes with image/png. Non-image files get 400 on both upload endpoints. Deleting the portrait file clears portraitUrl; afterwards /content gives 404 and a second delete gives 404. An unknown session gives 404. Fellowship is saved. FRONTEND (DM): Bibliothek > Charaktere > Gönner. Adding an entry with name, ability and content opens the entry view with 'Besondere Fähigkeit' (library-wiki-entry-ability). The variant toggle shows 'Kein Text' for the public version. The list shows names only. The patron entry does not appear in Wikipedia. Portrait hover > patron-menu-btn opens patron-menu; patron-select lists '— Kein Gönner —' plus the Gönner. Selecting one puts its name under the portrait. The tooltip is absent at 1s, shows at 2.5s with the '<Name> · Fähigkeit' header and the ability text, and disappears on mouse leave. patron-upload-input sets patron-portrait-img (library-files URL). The success toast appears. Dateien shows the portrait tile with a crown badge. Its own upload adds a tile at the front. A .txt file forced past the accept filter gives the toast 'Upload fehlgeschlagen – Nur Bilddateien…'. Preview opens the image (naturalWidth 40) and closes. Deleting with window.confirm removes the tile and clears the portrait for the DM and live for the player. Selecting '— Kein Gönner —' brings back the 'Kein Gönner' placeholder and shows no tooltip. The fellowship badge can be edited (Enter saves and it persists). PLAYER (Umbra, second context): no patron-menu-btn, and clicking the fellowship badge does not open an input. The tooltip shows the ability. These updated live through SSE without a reload: renaming the patron and changing its ability in the library, selecting a patron, uploading an image, deleting the portrait file, clearing the patron, and the fellowship value. No page errors in any run.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "LibraryFiles", "issue": "The file list loads only on mount. If the DM uploads a portrait (or another tab or DM deletes one) while the Dateien window is open, the grid does not refresh until it is reopened. It does not subscribe to SSE patron_updated.", "selector": "[data-testid=library-files]", "priority": "LOW"},
+      {"component": "PatronPortrait name", "issue": "The name label is 130px wide and uses break-words, so a long name without spaces breaks mid-word (e.g. 'TEST_GÖNNER_ELR/OND'). Names with spaces wrap correctly. Cosmetic.", "selector": "[data-testid=patron-name]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_patron_files.py", "/app/test_reports/pytest/pytest_patron_files.xml"],
+  "action_items": [
+    "Optional: refresh LibraryFiles on SSE patron_updated (or after a portrait upload) so the open Dateien grid stays current",
+    "Optional: use word-break normal / hyphens:auto on patron-name for long single-word names"
+  ],
+  "critical_code_review_comments": [
+    "None of the patron or files endpoints (PUT /patron/fields, POST /patron, POST/DELETE /library/files) check the DM role. Anyone who knows the session id can change the portrait or delete files. This matches the rest of the app, but note it.",
+    "Image validation trusts the client Content-Type header only. Consider checking magic bytes or using Pillow verify before storing.",
+    "DELETE /library/files is a soft delete (isDeleted=true). The object stays in storage, which is expected with no delete API, but there is no cleanup path for large orphaned images.",
+    "Deleting the active Gönner entry leaves a dangling session.activePatronId. GET /patron then returns activePatron null, so it is harmless, but unsetting it on delete would be cleaner.",
+    "update_library_wiki ends with find_one({'id': entry_id}) without a sessionId filter. This is minor and consistent with other code.",
+    "The file is read fully into memory before the 15 MB check. That is acceptable at this size."
+  ],
+  "updated_files": ["/app/backend/tests/test_patron_files.py"],
+  "success_rate": {"backend": "100% (14/14)", "frontend": "100% of requested flows"},
+  "seed_data_creation": "Created and then deleted by id: patron entries TEST_Patron_Galadriel (pytest), TEST_Gönner_Elrond (UI, renamed to 'TEST_Gönner Elrond Halbelb', id ab0b2aa3) and wiki entry TEST_Wiki_Bruchtal. Files uploaded and then deleted by id: the pytest PNGs, 4eef2b5b (portrait, deleted through the UI), d21f8158 (Dateien upload), 292fe2ee (live portrait). Final state checked in the DB: activePatronId None, no patronImageFileId, patronFellowship '32' (same as before), no active files, no patron or wiki entries. Same as before testing.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "DM URL: /session/{sid}?role=dm&dmName=Julius&partyName=Bilbos%20Bluthunde; player URL: ?role=player&playerName=Umbra&partyName=Bilbos%20Bluthunde. The patron menu needs a hover on patron-portrait and then a click on patron-menu-btn. Wait about 600ms for the patron list fetch before calling select_option. The tooltip needs a hover of at least 2s. Dateien tile testids: library-file-<id>, library-file-open-<id>, library-file-delete-<id>; the delete button is opacity-0 until the tile is hovered. Run backend tests with: REACT_APP_BACKEND_URL=... pytest tests/test_patron_files.py. The tests run in order and share module state, and the module fixture cleans up."
+}

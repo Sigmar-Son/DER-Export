@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Upload, Trash2, X, Crown } from 'lucide-react';
 import { toast } from '../hooks/use-toast';
+import { sseManager } from '../services/diceService';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 const fileUrl = (sessionId, id) => `${API}/api/sessions/${sessionId}/library/files/${id}/content`;
@@ -33,7 +34,9 @@ export const LibraryFiles = ({ sessionId }) => {
 
   useEffect(() => {
     if (!sessionId) return;
-    fetch(`${API}/api/sessions/${sessionId}/library/files`).then(r => r.json()).then(d => setFiles(d.files || [])).catch(() => setFiles([]));
+    const load = () => fetch(`${API}/api/sessions/${sessionId}/library/files`).then(r => r.json()).then(d => setFiles(d.files || [])).catch(() => setFiles([]));
+    load();
+    return sseManager.subscribe(sessionId, (evt) => { if (evt.type === 'patron_updated') load(); });
   }, [sessionId]);
 
   const upload = async (e) => {

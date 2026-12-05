@@ -263,7 +263,7 @@ const PatronPortrait = ({ sessionData }) => {
         </div>
       </div>
 
-      <div className="mt-4 text-center text-amber-200 text-xs font-bold tracking-wide leading-tight break-words"
+      <div className="mt-4 text-center text-amber-200 text-xs font-bold tracking-wide leading-tight break-words hyphens-auto" lang="de"
         style={{ width: FRAME_W, fontFamily: 'Cinzel, serif' }} data-testid="patron-name">
         {activePatron?.name || (isDM ? <span className="text-amber-200/30 font-normal italic">Kein Gönner</span> : null)}
       </div>
