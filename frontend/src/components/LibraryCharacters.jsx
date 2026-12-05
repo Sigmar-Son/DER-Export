@@ -4,6 +4,7 @@ import EnemyBadge from './EnemyBadge';
 import EnemyBadgeEditor from './EnemyBadgeEditor';
 import { ArenaService } from '../services/arenaService';
 import { toast } from '../hooks/use-toast';
+import { LibraryWiki } from './LibraryWiki';
 
 const cinzel = { fontFamily: 'Cinzel, serif' };
 
@@ -127,7 +128,7 @@ export const LibraryCharacters = ({ sessionId }) => {
     <div data-testid="library-characters">
       <SubTabs active={tab} onSelect={setTab} />
       {tab === 'patron'
-        ? <p className="text-amber-200/40 italic text-sm text-center py-16" data-testid="library-characters-patron-empty">Noch keine Inhalte.</p>
+        ? <LibraryWiki sessionId={sessionId} kind="patron" />
         : <CreatureList key={tab} sessionId={sessionId} type={tab} enemies={enemies} setEnemies={setEnemies} />}
     </div>
   );

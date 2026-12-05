@@ -1,5 +1,8 @@
 import React, { useState, useRef, useCallback } from 'react';
-import { Upload } from 'lucide-react';
+import { Upload, Crown } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { sseManager } from '../services/diceService';
+import { toast } from '../hooks/use-toast';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -15,24 +18,50 @@ const PatronPortrait = ({ sessionData }) => {
   const [portraitUrl, setPortraitUrl] = useState(null);
   const [loading, setLoading] = useState(false);
   const [fellowship, setFellowship] = useState('');
-  const [patronAbility, setPatronAbility] = useState('');
+  const [activePatron, setActivePatron] = useState(null);
+  const [patrons, setPatrons] = useState([]);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [editingFellowship, setEditingFellowship] = useState(false);
-  const [editingAbility, setEditingAbility] = useState(false);
   const [showTooltip, setShowTooltip] = useState(false);
   const fileRef = useRef(null);
   const hoverTimer = useRef(null);
 
-  React.useEffect(() => {
+  const load = useCallback(() => {
     if (!sessionId) return;
     fetch(`${API}/api/sessions/${sessionId}/patron`)
       .then(r => { if (r.ok) return r.json(); throw new Error(); })
       .then(data => {
-        if (data.portraitUrl) setPortraitUrl(data.portraitUrl);
-        if (data.fellowship !== undefined) setFellowship(data.fellowship);
-        if (data.patronAbility !== undefined) setPatronAbility(data.patronAbility);
+        setPortraitUrl(data.portraitUrl ? `${API}${data.portraitUrl}` : null);
+        setFellowship(data.fellowship || '');
+        setActivePatron(data.activePatron || null);
       })
       .catch(() => {});
   }, [sessionId]);
+
+  React.useEffect(() => { load(); }, [load]);
+
+  React.useEffect(() => {
+    if (!sessionId) return;
+    return sseManager.subscribe(sessionId, (evt) => {
+      if (evt.type === 'patron_updated' || evt.type === '_reconnected') load();
+    });
+  }, [sessionId, load]);
+
+  const openMenu = (open) => {
+    setMenuOpen(open);
+    if (!open) return;
+    fetch(`${API}/api/sessions/${sessionId}/library/wiki?kind=patron`)
+      .then(r => r.json()).then(d => setPatrons((d.entries || []).sort((a, b) => a.name.localeCompare(b.name, 'de'))))
+      .catch(() => setPatrons([]));
+  };
+
+  const selectPatron = async (id) => {
+    const res = await fetch(`${API}/api/sessions/${sessionId}/patron/fields`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ activePatronId: id || null }),
+    }).catch(() => null);
+    if (res?.ok) load();
+    else toast({ title: 'Fehler', description: 'Gönner konnte nicht gesetzt werden', variant: 'destructive' });
+  };
 
   const saveField = useCallback((field, value) => {
     fetch(`${API}/api/sessions/${sessionId}/patron/fields`, {
@@ -52,11 +81,14 @@ const PatronPortrait = ({ sessionData }) => {
       const res = await fetch(`${API}/api/sessions/${sessionId}/patron`, {
         method: 'POST', body: formData,
       });
-      if (res.ok) {
-        const data = await res.json();
-        setPortraitUrl(data.portraitUrl);
-      }
-    } catch (_) { /* safe */ }
+      if (!res.ok) throw new Error((await res.json()).detail);
+      const data = await res.json();
+      setPortraitUrl(`${API}${data.portraitUrl}`);
+      setMenuOpen(false);
+      toast({ title: 'Porträt hochgeladen', description: 'Das Bild liegt jetzt auch unter Bibliothek › Dateien.' });
+    } catch (err) {
+      toast({ title: 'Upload fehlgeschlagen', description: err.message || 'Unbekannter Fehler', variant: 'destructive' });
+    }
     setLoading(false);
     if (fileRef.current) fileRef.current.value = '';
   };
@@ -73,11 +105,6 @@ const PatronPortrait = ({ sessionData }) => {
   const commitFellowship = () => {
     setEditingFellowship(false);
     saveField('fellowship', fellowship);
-  };
-
-  const commitAbility = () => {
-    setEditingAbility(false);
-    saveField('patronAbility', patronAbility);
   };
 
   return (
@@ -168,18 +195,37 @@ const PatronPortrait = ({ sessionData }) => {
             </div>
           )}
 
-          {/* DM Upload overlay */}
+          {/* DM menu: choose patron + upload */}
           {isDM && (
-            <>
-              <input ref={fileRef} type="file" accept="image/*" onChange={handleUpload} className="hidden" data-testid="patron-upload-input" />
-              <button onClick={() => fileRef.current?.click()}
-                className="absolute inset-0 flex flex-col items-center justify-center gap-1 opacity-0 hover:opacity-100 transition-opacity duration-200"
-                style={{ background: 'rgba(30,18,8,0.75)' }} disabled={loading} data-testid="patron-upload-btn">
-                <Upload className="w-5 h-5 text-amber-300" />
-                <span className="text-amber-300/90 text-[9px] font-semibold">4 : 5</span>
-                <span className="text-amber-400/60 text-[8px]">{IMG_W} × {IMG_H} px</span>
-              </button>
-            </>
+            <Popover open={menuOpen} onOpenChange={openMenu}>
+              <PopoverTrigger asChild>
+                <button
+                  className="absolute inset-0 flex flex-col items-center justify-center gap-1 opacity-0 hover:opacity-100 transition-opacity duration-200"
+                  style={{ background: 'rgba(30,18,8,0.75)' }} data-testid="patron-menu-btn">
+                  <Crown className="w-5 h-5 text-amber-300" />
+                  <span className="text-amber-300/90 text-[9px] font-semibold">Gönner wählen</span>
+                </button>
+              </PopoverTrigger>
+              <PopoverContent side="right" align="start" className="w-64 bg-stone-950 border-amber-600 text-amber-100 p-3 space-y-3" data-testid="patron-menu">
+                <div>
+                  <label className="block text-[10px] uppercase tracking-wider font-bold text-amber-400 mb-1">Gönner</label>
+                  <select value={activePatron?.id || ''} onChange={(e) => selectPatron(e.target.value)} data-testid="patron-select"
+                    className="w-full bg-red-950/70 border border-amber-700/60 rounded px-2 py-1.5 text-sm text-amber-50 focus:outline-none focus:ring-1 focus:ring-amber-400">
+                    <option value="">— Kein Gönner —</option>
+                    {patrons.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  </select>
+                  {patrons.length === 0 && <p className="text-[11px] text-amber-200/50 mt-1">Lege Gönner unter Bibliothek › Charaktere › Gönner an.</p>}
+                </div>
+                <div className="border-t border-amber-800/60 pt-3">
+                  <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleUpload} className="hidden" data-testid="patron-upload-input" />
+                  <button onClick={() => fileRef.current?.click()} disabled={loading} data-testid="patron-upload-btn"
+                    className="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded bg-amber-600 hover:bg-amber-500 disabled:opacity-40 text-red-950 text-sm font-semibold transition-colors">
+                    <Upload className="w-4 h-4" /> {loading ? 'Lädt hoch...' : 'Bild hochladen'}
+                  </button>
+                  <p className="text-[10px] text-amber-300/60 mt-1 text-center">Format 4 : 5 · {IMG_W} × {IMG_H} px</p>
+                </div>
+              </PopoverContent>
+            </Popover>
           )}
         </div>
 
@@ -217,8 +263,13 @@ const PatronPortrait = ({ sessionData }) => {
         </div>
       </div>
 
+      <div className="mt-4 text-center text-amber-200 text-xs font-bold tracking-wide leading-tight break-words"
+        style={{ width: FRAME_W, fontFamily: 'Cinzel, serif' }} data-testid="patron-name">
+        {activePatron?.name || (isDM ? <span className="text-amber-200/30 font-normal italic">Kein Gönner</span> : null)}
+      </div>
+
       {/* === CK3-STYLE TOOLTIP — appears after 2s hover === */}
-      {showTooltip && patronAbility && (
+      {showTooltip && activePatron?.ability && (
         <div className="absolute z-50 pointer-events-none"
           style={{
             top: 10,
@@ -236,35 +287,13 @@ const PatronPortrait = ({ sessionData }) => {
             {/* Header bar */}
             <div className="px-3 py-1.5"
               style={{ background: 'linear-gradient(90deg, #5a3a10, #8b6914, #5a3a10)', borderBottom: '1px solid #8b691440' }}>
-              <div className="text-[9px] uppercase tracking-wider font-bold" style={{ color: '#e8d5b0' }}>Gönner-Fähigkeit</div>
+              <div className="text-[9px] uppercase tracking-wider font-bold" style={{ color: '#e8d5b0' }}>{activePatron.name} · Fähigkeit</div>
             </div>
             {/* Body */}
             <div className="px-3 py-2">
-              {isDM ? (
-                editingAbility ? (
-                  <textarea
-                    value={patronAbility}
-                    onChange={(e) => setPatronAbility(e.target.value)}
-                    onBlur={commitAbility}
-                    rows={3}
-                    className="w-full bg-transparent text-amber-200 text-xs outline-none resize-none pointer-events-auto"
-                    autoFocus
-                    data-testid="patron-ability-input"
-                  />
-                ) : (
-                  <div
-                    className="text-xs text-amber-200/90 whitespace-pre-wrap cursor-pointer pointer-events-auto hover:text-amber-100"
-                    onClick={() => setEditingAbility(true)}
-                    data-testid="patron-ability-display"
-                  >
-                    {patronAbility}
-                  </div>
-                )
-              ) : (
-                <div className="text-xs text-amber-200/90 whitespace-pre-wrap" data-testid="patron-ability-display">
-                  {patronAbility}
-                </div>
-              )}
+              <div className="text-xs text-amber-200/90 whitespace-pre-wrap" data-testid="patron-ability-display">
+                {activePatron.ability}
+              </div>
             </div>
           </div>
         </div>

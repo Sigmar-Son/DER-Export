@@ -11,6 +11,8 @@ import logging
 from datetime import datetime, timezone
 import uuid
 import re
+import asyncio
+from services.storage_service import put_object, get_object, APP_NAME as STORAGE_APP
 import json
 import base64
 from pathlib import Path
@@ -279,11 +281,20 @@ def _wiki_fields(payload: Dict[str, Any]) -> Dict[str, str]:
     if not name:
         raise HTTPException(status_code=422, detail="Name erforderlich")
     return {"name": name, "content": str(payload.get("content") or "")[:50000],
-            "publicContent": str(payload.get("publicContent") or "")[:50000]}
+            "publicContent": str(payload.get("publicContent") or "")[:50000],
+            "ability": str(payload.get("ability") or "")[:5000]}
+
+def _kind_query(kind: str) -> Dict[str, Any]:
+    return {"kind": "patron"} if kind == "patron" else {"kind": {"$in": [None, "wiki"]}}
+
+async def _broadcast_patron_if_active(db, session_id: str, entry_id: str):
+    doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "activePatronId": 1})
+    if doc and doc.get("activePatronId") == entry_id:
+        await sse_service.broadcast_to_session(session_id, {"type": "patron_updated"})
 
 @router.get("/{session_id}/library/wiki")
-async def list_library_wiki(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
-    entries = await db.library_wiki.find({"sessionId": session_id}, {"_id": 0}).to_list(5000)
+async def list_library_wiki(session_id: str, kind: str = "wiki", db: AsyncIOMotorDatabase = Depends(get_database)):
+    entries = await db.library_wiki.find({"sessionId": session_id, **_kind_query(kind)}, {"_id": 0}).to_list(5000)
     entries.sort(key=lambda e: e["name"].lower())
     return {"entries": entries}
 
@@ -293,7 +304,8 @@ async def create_library_wiki(session_id: str, payload: Dict[str, Any], db: Asyn
     if not await db.sessions.find_one({"id": session_id}, {"_id": 1}):
         raise HTTPException(status_code=404, detail="Session nicht gefunden")
     now = datetime.now(timezone.utc).isoformat()
-    entry = {"id": str(uuid.uuid4()), "sessionId": session_id, **fields, "createdAt": now, "updatedAt": now}
+    kind = "patron" if payload.get("kind") == "patron" else "wiki"
+    entry = {"id": str(uuid.uuid4()), "sessionId": session_id, "kind": kind, **fields, "createdAt": now, "updatedAt": now}
     await db.library_wiki.insert_one(dict(entry))
     return entry
 
@@ -307,6 +319,7 @@ async def update_library_wiki(session_id: str, entry_id: str, payload: Dict[str,
     await db.library_wiki.update_one({"sessionId": session_id, "id": entry_id}, {"$set": fields})
     if existing["name"].lower() != fields["name"].lower():
         await _rename_wiki_links(db, session_id, existing["name"], fields["name"])
+    await _broadcast_patron_if_active(db, session_id, entry_id)
     return await db.library_wiki.find_one({"id": entry_id}, {"_id": 0})
 
 async def _rename_wiki_links(db, session_id: str, old: str, new: str):
@@ -322,6 +335,62 @@ async def delete_library_wiki(session_id: str, entry_id: str, db: AsyncIOMotorDa
     res = await db.library_wiki.delete_one({"sessionId": session_id, "id": entry_id})
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Eintrag nicht gefunden")
+    await _broadcast_patron_if_active(db, session_id, entry_id)
+    return {"ok": True}
+
+# =============================
+# Bibliothek: Dateien (Object Storage)
+# =============================
+ALLOWED_IMAGE_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif"}
+MAX_UPLOAD_BYTES = 15 * 1024 * 1024
+
+async def _store_library_file(db, session_id: str, file: UploadFile, source: str) -> Dict[str, Any]:
+    ext = ALLOWED_IMAGE_TYPES.get(file.content_type or "")
+    if not ext:
+        raise HTTPException(status_code=400, detail="Nur Bilddateien (JPG, PNG, WEBP, GIF) erlaubt")
+    data = await file.read()
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Datei zu groß (max. 15 MB)")
+    if not await db.sessions.find_one({"id": session_id}, {"_id": 1}):
+        raise HTTPException(status_code=404, detail="Session nicht gefunden")
+    file_id = str(uuid.uuid4())
+    result = await asyncio.to_thread(put_object, f"{STORAGE_APP}/sessions/{session_id}/{file_id}.{ext}", data, file.content_type)
+    record = {
+        "id": file_id, "sessionId": session_id, "storagePath": result["path"],
+        "originalFilename": file.filename or f"{file_id}.{ext}", "contentType": file.content_type,
+        "size": result.get("size", len(data)), "source": source, "isDeleted": False,
+        "createdAt": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.library_files.insert_one(dict(record))
+    record.pop("storagePath")
+    return record
+
+@router.get("/{session_id}/library/files")
+async def list_library_files(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    files = await db.library_files.find({"sessionId": session_id, "isDeleted": False}, {"_id": 0, "storagePath": 0}).sort("createdAt", -1).to_list(2000)
+    return {"files": files}
+
+@router.post("/{session_id}/library/files")
+async def upload_library_file(session_id: str, file: UploadFile = File(...), db: AsyncIOMotorDatabase = Depends(get_database)):
+    return await _store_library_file(db, session_id, file, "upload")
+
+@router.get("/{session_id}/library/files/{file_id}/content")
+async def get_library_file(session_id: str, file_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    record = await db.library_files.find_one({"sessionId": session_id, "id": file_id, "isDeleted": False}, {"_id": 0})
+    if not record:
+        raise HTTPException(status_code=404, detail="Datei nicht gefunden")
+    data, _ = await asyncio.to_thread(get_object, record["storagePath"])
+    return Response(content=data, media_type=record["contentType"], headers={"Cache-Control": "public, max-age=86400"})
+
+@router.delete("/{session_id}/library/files/{file_id}")
+async def delete_library_file(session_id: str, file_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    res = await db.library_files.update_one({"sessionId": session_id, "id": file_id, "isDeleted": False}, {"$set": {"isDeleted": True}})
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Datei nicht gefunden")
+    session = await db.sessions.find_one({"id": session_id}, {"_id": 0, "patronImageFileId": 1})
+    if session and session.get("patronImageFileId") == file_id:
+        await db.sessions.update_one({"id": session_id}, {"$unset": {"patronImageFileId": "", "patronPortrait": ""}})
+        await sse_service.broadcast_to_session(session_id, {"type": "patron_updated"})
     return {"ok": True}
 
 # =============================
@@ -330,55 +399,52 @@ async def delete_library_wiki(session_id: str, entry_id: str, db: AsyncIOMotorDa
 
 @router.get("/{session_id}/patron")
 async def get_patron(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Get patron portrait URL and fields for session"""
-    doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "patronPortrait": 1, "patronFellowship": 1, "patronAbility": 1, "id": 1})
+    doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "patronImageFileId": 1, "patronPortrait.contentType": 1, "patronFellowship": 1, "activePatronId": 1})
     if not doc:
         raise HTTPException(status_code=404, detail="Session nicht gefunden")
-    portrait = doc.get("patronPortrait")
-    return {
-        "portraitUrl": f"/api/sessions/{session_id}/patron/image" if portrait else None,
-        "fellowship": doc.get("patronFellowship", ""),
-        "patronAbility": doc.get("patronAbility", ""),
-    }
+    file_id = doc.get("patronImageFileId")
+    portrait_url = None
+    if file_id:
+        portrait_url = f"/api/sessions/{session_id}/library/files/{file_id}/content"
+    elif doc.get("patronPortrait"):
+        portrait_url = f"/api/sessions/{session_id}/patron/image"
+    patron = None
+    if doc.get("activePatronId"):
+        patron = await db.library_wiki.find_one({"sessionId": session_id, "id": doc["activePatronId"]}, {"_id": 0, "id": 1, "name": 1, "ability": 1})
+    return {"portraitUrl": portrait_url, "fellowship": doc.get("patronFellowship", ""), "activePatron": patron}
 
 @router.post("/{session_id}/patron")
 async def upload_patron(session_id: str, file: UploadFile = File(...), db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Upload patron portrait image, stored as base64 in MongoDB"""
-    if not file.content_type or not file.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="Nur Bilddateien erlaubt")
-    
-    file_bytes = await file.read()
-    b64 = base64.b64encode(file_bytes).decode("ascii")
-    
-    await db.sessions.update_one(
-        {"id": session_id},
-        {"$set": {"patronPortrait": {"data": b64, "contentType": file.content_type}}}
-    )
-    return {"portraitUrl": f"/api/sessions/{session_id}/patron/image"}
+    record = await _store_library_file(db, session_id, file, "patron")
+    await db.sessions.update_one({"id": session_id}, {"$set": {"patronImageFileId": record["id"]}})
+    await sse_service.broadcast_to_session(session_id, {"type": "patron_updated"})
+    return {"portraitUrl": f"/api/sessions/{session_id}/library/files/{record['id']}/content", "file": record}
 
 @router.get("/{session_id}/patron/image")
 async def get_patron_image(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Serve patron portrait image from MongoDB"""
+    """Legacy: base64 portrait from before object storage"""
     doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "patronPortrait": 1})
     if not doc or not doc.get("patronPortrait"):
         raise HTTPException(status_code=404, detail="Kein Portrait vorhanden")
     portrait = doc["patronPortrait"]
-    img_bytes = base64.b64decode(portrait["data"])
-    return Response(content=img_bytes, media_type=portrait.get("contentType", "image/jpeg"))
+    return Response(content=base64.b64decode(portrait["data"]), media_type=portrait.get("contentType", "image/jpeg"))
 
 @router.put("/{session_id}/patron/fields")
 async def update_patron_fields(session_id: str, payload: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
-    """Update patron fields (fellowship, ability)"""
     update = {}
     if "fellowship" in payload:
         update["patronFellowship"] = payload["fellowship"]
-    if "patronAbility" in payload:
-        update["patronAbility"] = payload["patronAbility"]
+    if "activePatronId" in payload:
+        pid = payload["activePatronId"] or None
+        if pid and not await db.library_wiki.find_one({"sessionId": session_id, "id": pid, "kind": "patron"}, {"_id": 1}):
+            raise HTTPException(status_code=404, detail="Gönner nicht gefunden")
+        update["activePatronId"] = pid
     if not update:
         raise HTTPException(status_code=400, detail="Keine Felder angegeben")
     result = await db.sessions.update_one({"id": session_id}, {"$set": update})
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Session nicht gefunden")
+    await sse_service.broadcast_to_session(session_id, {"type": "patron_updated"})
     return {"ok": True}
 
 

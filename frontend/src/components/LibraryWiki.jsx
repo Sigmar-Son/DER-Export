@@ -132,7 +132,8 @@ const LinkTextarea = ({ value, onChange, entries, className }) => {
   );
 };
 
-const WikiForm = ({ initial, entries, variant, onToggle, onSave, onCancel }) => {
+const WikiForm = ({ initial, entries, variant, onToggle, onSave, onCancel, withAbility }) => {
+  const [ability, setAbility] = useState(initial?.ability || '');
   const [name, setName] = useState(initial?.name || '');
   const [texts, setTexts] = useState({ content: initial?.content || '', publicContent: initial?.publicContent || '' });
   const field = VARIANTS[variant].field;
@@ -144,12 +145,20 @@ const WikiForm = ({ initial, entries, variant, onToggle, onSave, onCancel }) => 
           className="flex-1 bg-transparent border-0 border-b border-amber-500/60 text-amber-100 text-xl font-bold placeholder-amber-200/30 focus:outline-none focus:border-amber-300 py-1" style={cinzel} />
         <VariantToggle variant={variant} onToggle={onToggle} />
       </div>
+      {withAbility && (
+        <div>
+          <label className="block text-amber-300 text-xs font-bold uppercase tracking-[0.2em] mb-1" style={cinzel}>Besondere Fähigkeit</label>
+          <textarea value={ability} onChange={(e) => setAbility(e.target.value)} rows={2} maxLength={5000} data-testid="library-wiki-form-ability"
+            placeholder="Fähigkeit des Gönners (erscheint im Tooltip des Porträts)"
+            className="w-full resize-y bg-red-950/70 border border-amber-600/60 rounded p-2 text-sm text-amber-50 placeholder-amber-200/30 focus:outline-none focus:ring-1 focus:ring-amber-400" />
+        </div>
+      )}
       <LinkTextarea key={field} value={texts[field]} onChange={(v) => setTexts(t => ({ ...t, [field]: v }))}
         entries={entries.filter(e => e.id !== initial?.id)}
-        className={`w-full h-[40vh] resize-y border-2 rounded p-4 text-[16px] leading-relaxed text-stone-900 placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400 ${VARIANTS[variant].box}`} />
+        className={`w-full ${withAbility ? 'h-[30vh]' : 'h-[40vh]'} resize-y border-2 rounded p-4 text-[16px] leading-relaxed text-stone-900 placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400 ${VARIANTS[variant].box}`} />
       <div className="flex justify-end gap-2">
         <button onClick={onCancel} className={btnOutline} data-testid="library-wiki-form-cancel"><X className="w-4 h-4" /> Abbrechen</button>
-        <button onClick={() => onSave({ name, ...texts })} disabled={!name.trim()} className={btnGold} data-testid="library-wiki-form-save">
+        <button onClick={() => onSave({ name, ...texts, ...(withAbility ? { ability } : {}) })} disabled={!name.trim()} className={btnGold} data-testid="library-wiki-form-save">
           <Save className="w-4 h-4" /> Speichern
         </button>
       </div>
@@ -157,7 +166,7 @@ const WikiForm = ({ initial, entries, variant, onToggle, onSave, onCancel }) => 
   );
 };
 
-const WikiEntry = ({ entry, entries, variant, onToggle, onOpen, onBack, onEdit, onDelete }) => {
+const WikiEntry = ({ entry, entries, variant, onToggle, onOpen, onBack, onEdit, onDelete, withAbility }) => {
   const text = entry[VARIANTS[variant].field] || '';
   return (
     <article data-testid="library-wiki-entry">
@@ -174,6 +183,12 @@ const WikiEntry = ({ entry, entries, variant, onToggle, onOpen, onBack, onEdit, 
         <h3 className="text-2xl text-amber-200 font-bold tracking-wide" style={cinzel} data-testid="library-wiki-entry-name">{entry.name}</h3>
         <VariantToggle variant={variant} onToggle={onToggle} />
       </div>
+      {withAbility && (
+        <div className="mb-3 rounded border border-amber-500/70 bg-gradient-to-r from-[#3a2208] to-red-950 px-4 py-2" data-testid="library-wiki-entry-ability">
+          <div className="text-amber-300 text-[10px] font-bold uppercase tracking-[0.2em]" style={cinzel}>Besondere Fähigkeit</div>
+          <div className="text-amber-100 text-sm whitespace-pre-wrap">{entry.ability || <span className="italic text-amber-200/40">Keine</span>}</div>
+        </div>
+      )}
       <div className={`rounded border-2 p-5 text-[16px] leading-relaxed text-stone-900 whitespace-pre-wrap max-h-[50vh] overflow-y-auto ${VARIANTS[variant].box}`}
         data-testid="library-wiki-entry-content">
         {text ? <WikiLinkText text={text} entries={entries} onOpen={onOpen} /> : <span className="italic text-stone-400">Kein Text</span>}
@@ -215,13 +230,14 @@ const WikiList = ({ entries, onOpen, onAdd }) => {
   );
 };
 
-export const LibraryWiki = ({ sessionId }) => {
+export const LibraryWiki = ({ sessionId, kind = 'wiki' }) => {
+  const withAbility = kind === 'patron';
   const [entries, setEntries] = useState([]);
   const [view, setView] = useState({ mode: 'list' });
   const [variant, setVariant] = useState('dm');
   const toggleVariant = () => setVariant(v => (v === 'dm' ? 'public' : 'dm'));
 
-  const load = () => fetch(`${API}/api/sessions/${sessionId}/library/wiki`)
+  const load = () => fetch(`${API}/api/sessions/${sessionId}/library/wiki?kind=${kind}`)
     .then(r => r.json()).then(d => setEntries(sortByName(d.entries || []))).catch(() => setEntries([]));
 
   useEffect(() => { if (sessionId) load(); }, [sessionId]);
@@ -237,7 +253,7 @@ export const LibraryWiki = ({ sessionId }) => {
   const save = async (fields) => {
     try {
       const isNew = view.mode === 'new';
-      const e = await request(isNew ? '' : `/${view.id}`, isNew ? 'POST' : 'PUT', fields);
+      const e = await request(isNew ? '' : `/${view.id}`, isNew ? 'POST' : 'PUT', isNew ? { ...fields, kind } : fields);
       const renamed = !isNew && current && current.name !== e.name;
       setEntries(prev => sortByName(isNew ? [...prev, e] : prev.map(x => x.id === e.id ? e : x)));
       setView({ mode: 'entry', id: e.id });
@@ -260,7 +276,7 @@ export const LibraryWiki = ({ sessionId }) => {
 
   const open = (id) => setView({ mode: 'entry', id });
   const current = entries.find(e => e.id === view.id);
-  const variantProps = { variant, onToggle: toggleVariant, entries };
+  const variantProps = { variant, onToggle: toggleVariant, entries, withAbility };
 
   if (view.mode === 'new') return <WikiForm {...variantProps} onSave={save} onCancel={() => setView({ mode: 'list' })} />;
   if (view.mode === 'edit' && current) return <WikiForm key={current.id} {...variantProps} initial={current} onSave={save} onCancel={() => open(current.id)} />;

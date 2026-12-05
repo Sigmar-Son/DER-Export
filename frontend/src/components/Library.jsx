@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { LibraryBig, BookOpen, Users, ScrollText, FolderOpen, Gem } from 'lucide-react';
 import { LibraryWiki } from './LibraryWiki';
 import { LibraryCharacters } from './LibraryCharacters';
+import { LibraryFiles } from './LibraryFiles';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 
 const cinzel = { fontFamily: 'Cinzel, serif' };
@@ -38,7 +39,8 @@ const CategoryWindow = ({ cat, onClose, sessionId }) => (
           </DialogHeader>
           {cat.key === 'wikipedia' && <LibraryWiki sessionId={sessionId} />}
           {cat.key === 'charaktere' && <LibraryCharacters sessionId={sessionId} />}
-          {!['wikipedia', 'charaktere'].includes(cat.key) && <p className="text-amber-200/40 italic text-sm text-center py-16">Noch keine Inhalte.</p>}
+          {cat.key === 'dateien' && <LibraryFiles sessionId={sessionId} />}
+          {!['wikipedia', 'charaktere', 'dateien'].includes(cat.key) && <p className="text-amber-200/40 italic text-sm text-center py-16">Noch keine Inhalte.</p>}
         </>
       )}
     </DialogContent>
