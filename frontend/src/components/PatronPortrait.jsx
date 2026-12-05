@@ -3,6 +3,13 @@ import { Upload } from 'lucide-react';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
+// Frame dimensions: outer 130x162, inner image area 108x138 → ratio 4:5
+const FRAME_W = 130;
+const FRAME_H = 162;
+const BORDER = 11;
+const IMG_W = FRAME_W - BORDER * 2; // 108
+const IMG_H = FRAME_H - BORDER * 2; // 140
+
 const PatronPortrait = ({ sessionData }) => {
   const isDM = sessionData?.role === 'dm';
   const sessionId = sessionData?.sessionId;
@@ -10,7 +17,6 @@ const PatronPortrait = ({ sessionData }) => {
   const [loading, setLoading] = useState(false);
   const fileRef = useRef(null);
 
-  // Load portrait on mount
   React.useEffect(() => {
     if (!sessionId) return;
     fetch(`${API}/api/sessions/${sessionId}/patron`)
@@ -41,52 +47,102 @@ const PatronPortrait = ({ sessionData }) => {
 
   return (
     <div className="relative" data-testid="patron-portrait">
-      {/* Frame — ornate LotR style */}
-      <div className="relative"
-        style={{
-          width: '120px',
-          height: '150px',
-          background: 'linear-gradient(145deg, #5a3a10, #3d2212)',
-          borderRadius: '6px',
-          padding: '6px',
-          boxShadow: '0 4px 16px rgba(0,0,0,0.5), inset 0 1px 2px rgba(212,168,68,0.2)',
-        }}>
+      {/* === WOODEN FRAME with LotR carvings === */}
+      <div className="relative" style={{ width: FRAME_W, height: FRAME_H }}>
 
-        {/* Ornate border layers */}
-        <div className="absolute inset-0 rounded-md"
+        {/* Wood base — dark oak grain */}
+        <div className="absolute inset-0 rounded"
           style={{
-            border: '3px solid #8b6914',
-            borderRadius: '6px',
-          }} />
-        <div className="absolute inset-[3px] rounded-[4px]"
-          style={{
-            border: '1px solid #c4944a40',
+            background: `
+              linear-gradient(170deg, #5c3d1e 0%, #4a3015 25%, #3d2610 50%, #4a3015 75%, #5c3d1e 100%)
+            `,
+            boxShadow: '0 4px 20px rgba(0,0,0,0.6), inset 0 1px 1px rgba(255,220,160,0.1)',
           }} />
 
-        {/* Corner ornaments */}
+        {/* Wood grain texture overlay */}
+        <div className="absolute inset-0 rounded opacity-20"
+          style={{
+            background: `repeating-linear-gradient(
+              95deg,
+              transparent, transparent 4px,
+              rgba(80,50,20,0.3) 4px, rgba(80,50,20,0.3) 5px,
+              transparent 5px, transparent 11px,
+              rgba(60,35,10,0.2) 11px, rgba(60,35,10,0.2) 12px
+            )`,
+          }} />
+
+        {/* Outer carved ridge */}
+        <div className="absolute inset-[2px] rounded"
+          style={{
+            border: '2px solid transparent',
+            borderImage: 'linear-gradient(180deg, #8b6e3c, #5c3d1e 30%, #8b6e3c 50%, #5c3d1e 70%, #8b6e3c) 1',
+            boxShadow: 'inset 0 0 3px rgba(0,0,0,0.4)',
+          }} />
+
+        {/* Inner carved channel — the carved "groove" */}
+        <div className="absolute rounded-sm"
+          style={{
+            top: BORDER - 2, left: BORDER - 2,
+            right: BORDER - 2, bottom: BORDER - 2,
+            border: '2px solid #2a1a0a',
+            boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.5), 0 1px 1px rgba(139,110,60,0.2)',
+          }} />
+
+        {/* Carved vine/leaf ornaments — top center */}
+        <svg className="absolute" style={{ top: 1, left: '50%', transform: 'translateX(-50%)' }} width="50" height="10" viewBox="0 0 50 10">
+          <path d="M10,8 Q15,2 25,5 Q35,2 40,8" fill="none" stroke="#8b6e3c" strokeWidth="1.2" opacity="0.6"/>
+          <path d="M15,7 Q20,3 25,6 Q30,3 35,7" fill="none" stroke="#a8884a" strokeWidth="0.8" opacity="0.4"/>
+          <circle cx="25" cy="4" r="1.5" fill="#8b6e3c" opacity="0.5"/>
+        </svg>
+
+        {/* Carved vine — bottom center */}
+        <svg className="absolute" style={{ bottom: 1, left: '50%', transform: 'translateX(-50%) scaleY(-1)' }} width="50" height="10" viewBox="0 0 50 10">
+          <path d="M10,8 Q15,2 25,5 Q35,2 40,8" fill="none" stroke="#8b6e3c" strokeWidth="1.2" opacity="0.6"/>
+          <path d="M15,7 Q20,3 25,6 Q30,3 35,7" fill="none" stroke="#a8884a" strokeWidth="0.8" opacity="0.4"/>
+          <circle cx="25" cy="4" r="1.5" fill="#8b6e3c" opacity="0.5"/>
+        </svg>
+
+        {/* Carved leaves — left side */}
+        <svg className="absolute" style={{ left: 0, top: '50%', transform: 'translateY(-50%)' }} width="10" height="50" viewBox="0 0 10 50">
+          <path d="M8,10 Q2,15 5,25 Q2,35 8,40" fill="none" stroke="#8b6e3c" strokeWidth="1.2" opacity="0.5"/>
+          <ellipse cx="4" cy="18" rx="2" ry="4" fill="#6b5a2e" opacity="0.3" transform="rotate(-15 4 18)"/>
+          <ellipse cx="4" cy="32" rx="2" ry="4" fill="#6b5a2e" opacity="0.3" transform="rotate(15 4 32)"/>
+        </svg>
+
+        {/* Carved leaves — right side */}
+        <svg className="absolute" style={{ right: 0, top: '50%', transform: 'translateY(-50%) scaleX(-1)' }} width="10" height="50" viewBox="0 0 10 50">
+          <path d="M8,10 Q2,15 5,25 Q2,35 8,40" fill="none" stroke="#8b6e3c" strokeWidth="1.2" opacity="0.5"/>
+          <ellipse cx="4" cy="18" rx="2" ry="4" fill="#6b5a2e" opacity="0.3" transform="rotate(-15 4 18)"/>
+          <ellipse cx="4" cy="32" rx="2" ry="4" fill="#6b5a2e" opacity="0.3" transform="rotate(15 4 32)"/>
+        </svg>
+
+        {/* Corner carvings — Rohan-style horse knot */}
         {[
-          { top: '-3px', left: '-3px' },
-          { top: '-3px', right: '-3px' },
-          { bottom: '-3px', left: '-3px' },
-          { bottom: '-3px', right: '-3px' },
+          { top: 2, left: 2 },
+          { top: 2, right: 2 },
+          { bottom: 2, left: 2 },
+          { bottom: 2, right: 2 },
         ].map((pos, i) => (
-          <div key={`corner-${i}`} className="absolute w-3 h-3"
+          <div key={`carve-${i}`} className="absolute"
             style={{
-              ...pos,
-              background: 'radial-gradient(circle at 40% 40%, #d4a844, #8b6914 60%, #5a3a10)',
+              ...pos, width: 8, height: 8,
+              background: 'radial-gradient(circle at 40% 40%, #a8884a, #6b5a2e 70%)',
               borderRadius: '50%',
-              boxShadow: 'inset 0 -1px 2px rgba(0,0,0,0.5), 0 1px 2px rgba(212,168,68,0.3)',
-              zIndex: 10,
+              boxShadow: 'inset 0 -1px 1px rgba(0,0,0,0.4), 0 0 2px rgba(0,0,0,0.3)',
+              zIndex: 5,
             }} />
         ))}
 
-        {/* Inner frame with portrait or empty parchment */}
-        <div className="relative w-full h-full overflow-hidden rounded-sm"
+        {/* === INNER IMAGE AREA === */}
+        <div className="absolute overflow-hidden"
           style={{
+            top: BORDER, left: BORDER,
+            width: IMG_W, height: IMG_H,
+            borderRadius: '2px',
             background: portraitUrl
               ? 'transparent'
-              : 'linear-gradient(180deg, #e8d5b0 0%, #d4bc8a 50%, #c4a86a 100%)',
-            boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.3)',
+              : 'linear-gradient(180deg, #e8d5b0 0%, #dcc8a0 40%, #d0ba88 100%)',
+            boxShadow: 'inset 0 2px 8px rgba(0,0,0,0.4)',
           }}>
 
           {portraitUrl ? (
@@ -98,14 +154,16 @@ const PatronPortrait = ({ sessionData }) => {
               data-testid="patron-portrait-img"
             />
           ) : (
-            /* Empty parchment with subtle texture */
-            <div className="w-full h-full flex items-center justify-center">
-              <div className="absolute inset-0 opacity-10"
-                style={{ background: 'repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(90,58,16,0.15) 3px, rgba(90,58,16,0.15) 4px)' }} />
+            /* Empty parchment with aging texture */
+            <div className="w-full h-full relative">
+              <div className="absolute inset-0 opacity-[0.07]"
+                style={{ background: 'repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(90,58,16,0.2) 3px, rgba(90,58,16,0.2) 4px)' }} />
+              <div className="absolute inset-0 opacity-[0.04]"
+                style={{ background: 'repeating-linear-gradient(90deg, transparent, transparent 5px, rgba(90,58,16,0.15) 5px, rgba(90,58,16,0.15) 6px)' }} />
             </div>
           )}
 
-          {/* DM Upload overlay */}
+          {/* DM Upload overlay with dimension hint */}
           {isDM && (
             <>
               <input
@@ -118,12 +176,14 @@ const PatronPortrait = ({ sessionData }) => {
               />
               <button
                 onClick={() => fileRef.current?.click()}
-                className="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity duration-200"
-                style={{ background: 'rgba(42,21,9,0.6)' }}
+                className="absolute inset-0 flex flex-col items-center justify-center gap-1 opacity-0 hover:opacity-100 transition-opacity duration-200"
+                style={{ background: 'rgba(30,18,8,0.75)' }}
                 disabled={loading}
                 data-testid="patron-upload-btn"
               >
-                <Upload className="w-6 h-6 text-amber-300" />
+                <Upload className="w-5 h-5 text-amber-300" />
+                <span className="text-amber-300/90 text-[9px] font-semibold">4 : 5</span>
+                <span className="text-amber-400/60 text-[8px]">{IMG_W} × {IMG_H} px</span>
               </button>
             </>
           )}
