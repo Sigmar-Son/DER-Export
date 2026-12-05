@@ -1,0 +1,22 @@
+{
+  "summary": "Frontend-only test of the new DM-only Bibliothek tab in session 31d4e5c9 at 1920x1080. As DM Julius, the tab bar order is Logbuch, Charakterbogen, Event, Regeln, Die Story, Bibliothek. Clicking library-tab-btn shows library-tab with h2 'Bibliothek' and the subtitle 'Nur für den Spielleiter sichtbar'. The 4 category buttons (wikipedia, charaktere, heldenbogen, dateien) appear in that order. Clicking each one shows library-panel-<key> with the right title (WIKIPEDIA/CHARAKTERE/HELDENBOGEN/DATEIEN, uppercase via CSS) and the placeholder 'Noch keine Inhalte.'. Only one button is highlighted at a time, checked with computed styles: amber bg/border on the active button, transparent on the others. As player Umbra, library-tab-btn, 'Die Story' and any 'Bibliothek' text are absent. Regression: Logbuch, Charakterbogen, Regeln, Die Story and Event all switch correctly and unmount the library. scrollWidth=1920 and there were no page errors.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "The nav testid 'library-category-nav' shares the 'library-category-' prefix with the category buttons, so a [data-testid^=library-category-] selector also matches the nav. Optional: rename it to 'library-nav'.",
+    "The category selection is local state and resets to Wikipedia every time the tab is remounted. That is fine for an empty shell; consider persisting it later.",
+    "The tab is hidden for non-DM users only on the client (role from the URL query). That is acceptable while the tab has no content, but any future library data must be protected on the backend by DM auth."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100%"},
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "DM URL: /session/{sid}?role=dm&dmName=Julius&partyName=Bilbos%20Bluthunde ; player: ?role=player&playerName=Umbra. Library testids: library-tab-btn, library-tab, library-category-nav, library-category-{wikipedia|charaktere|heldenbogen|dateien}, library-panel-{key}. Active class is bg-amber-600/20 border-amber-400."
+}

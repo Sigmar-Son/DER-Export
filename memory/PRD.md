@@ -219,3 +219,7 @@ A tabletop RPG session management tool for a **Lord of the Rings RPG** ("Herr de
 - GET/PUT /api/sessions/{sid}/traits/{profileId}, SSE `traits_updated`; Spieler (eigener Charakter) und DM (ausgewählter) dürfen bearbeiten
 - Backlog: Einträge später aus einer Datenbank (Katalog) auswählen
 - 2026-12: Titel/Icons entfernt, Heldenname-Eingabe oben (PUT /traits/{pid}/name, SSE hero_name_updated), Spalte einklappbar über mittigen Toggle (localStorage traitsOpen)
+
+## 2026-12 Bibliothek (DM-only Reiter)
+- Neuer Reiter „Bibliothek“ hinter „Die Story“, nur für DM sichtbar (Library.jsx)
+- Vier leere Kategorien: Wikipedia, Charaktere, Heldenbogen, Dateien — Inhalte folgen im nächsten Schritt
