@@ -35,6 +35,7 @@ const S21PlayerProfileEditor = ({ onNavigate }) => {
         'Ein Elb aus Lindon',
         'Ein Hobbit aus dem Auenland',
         'Ein Mensch aus Bree',
+        'Ein Rohirrim',
         'Ein Waldläufer des Nordens',
         'Ein Zwerg aus Durins Volk'
       ],
@@ -43,6 +44,7 @@ const S21PlayerProfileEditor = ({ onNavigate }) => {
         'Eine Elbin aus Lindon',
         'Eine Hobbitine aus dem Auenland',
         'Eine Frau aus Bree',
+        'Eine Rohirra',
         'Eine Waldläuferin des Nordens',
         'Eine Zwergin aus Durins Volk'
       ],
@@ -51,6 +53,7 @@ const S21PlayerProfileEditor = ({ onNavigate }) => {
         'Ein Elb aus Lindon',
         'Ein Hobbit aus dem Auenland',
         'Ein Mensch aus Bree',
+        'Ein Rohirrim',
         'Ein Waldläufer des Nordens',
         'Ein Zwerg aus Durins Volk'
       ]
