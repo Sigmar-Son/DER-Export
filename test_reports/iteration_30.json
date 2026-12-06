@@ -1,0 +1,20 @@
+{
+  "summary": "Tested the Protokoll-Los follow-up (only the DM can draw, statistics, new texts) in the backend and the UI. Backend: 6/6 pytest passed (tests/test_protocol_draw.py rewritten). A player profileId (Umbra), a missing profileId and an unknown profileId all return 403 'Nur der Spielleiter darf auslosen'. 35 DM draws in a row never gave the same winner twice. GET /protocol-draw/stats returns exactly 30 draws, newest first and matching the last 30 drawIds, with no _id or sessionId; the counts add up to 30 and are sorted from most to fewest. Unknown session -> 404. Frontend: for the player (Umbra) the toggle only cycles FREI/STANDARD and there is no protocol-draw-btn. For the DM (Julius) it cycles Standard -> Frei -> Los. The Los panel shows 'Wer darf heute Protokoll schreiben?', 'Protokollant auslosen' and 'Statistik (letzte 30)'. During the animation the card label is 'Wer darf heute Protokoll schreiben?'. Afterwards it shows 'Das Los ist gefallen', the winner name, 'Danke, dass du heute das Protokoll schreibst.' and 'ausgelost von Julius'. The player, who was in Frei mode, received the same card live via SSE and saw the same winner. The stats panel showed the counts with bars and the history with dates (6.12.2026), and refreshed right after a new draw (still 30 entries, newest at the top). After cleanup the empty state 'Noch keine Auslosungen.' shows, and the button toggles between 'Statistik ausblenden' and 'Statistik (letzte 30)'.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/sessions/{sid}/protocol-draw", "issue": "The DM check (403) runs after the 'Niemand ist online' check (400), so a player can get 400 instead of 403 when nobody is online. Move the drawer/role check before the candidate checks."},
+      {"endpoint": "POST /api/sessions/{sid}/protocol-draw", "issue": "The 'DM only' rule is based only on the profileId the client sends. Anyone who knows the DM profile id can draw. This matches the app's existing trust model (no auth), so it is low priority."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_protocol_draw.py", "/app/test_reports/pytest/pytest_protocol_draw.xml"],
+  "action_items": ["Optional: in draw_protocol_writer, run the DM check before the online-candidate checks so non-DMs always get 403"],
+  "critical_code_review_comments": ["DrawStats: a failed fetch silently falls back to the empty state. Acceptable, but no error is shown to the user."],
+  "updated_files": ["/app/backend/tests/test_protocol_draw.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Test draws (36 in total) were added to protocol_draws. As instructed, all protocol_draws for session 31d4e5c9-e1fe-4a67-a8da-0508c1f48462 were deleted afterwards, so stats are empty. lastProtocolWriterId was unset to restore its earlier state (it was null before testing). Heartbeats were sent for all 5 profiles, which marked them online for about 45s.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run: REACT_APP_BACKEND_URL=https://reise-kampf.preview.emergentagent.com pytest tests/test_protocol_draw.py -p no:xdist. The test leaves draws in protocol_draws; delete them for the session afterwards if a clean state is needed. DM URL: /session/{sid}?role=dm&dmName=Julius; click dice-mode-toggle twice to reach Los mode. Player URL: ?role=player&playerName=Umbra. A spin takes about 3-4s."
+}

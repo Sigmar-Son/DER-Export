@@ -664,14 +664,14 @@ async def draw_protocol_writer(session_id: str, data: Dict[str, Any], db: AsyncI
         doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "profiles": 1, "onlineUsers": 1, "heartbeats": 1, "lastProtocolWriterId": 1})
         if not doc:
             raise HTTPException(status_code=404, detail="Session nicht gefunden")
+        drawer = next((p for p in doc.get("profiles", []) if p.get("id") == data.get("profileId")), None)
+        if not drawer or drawer.get("role") != "dm":
+            raise HTTPException(status_code=403, detail="Nur der Spielleiter darf auslosen")
         heartbeats = doc.get("heartbeats", {})
         online = {uid for uid in doc.get("onlineUsers", []) if _is_fresh(heartbeats.get(uid))}
         candidates = [p for p in doc.get("profiles", []) if p.get("id") in online or p.get("isBot")]
         if not candidates:
             raise HTTPException(status_code=400, detail="Niemand ist online")
-        drawer = next((p for p in doc.get("profiles", []) if p.get("id") == data.get("profileId")), None)
-        if not drawer or drawer.get("role") != "dm":
-            raise HTTPException(status_code=403, detail="Nur der Spielleiter darf auslosen")
         last_id = doc.get("lastProtocolWriterId")
         eligible = [p for p in candidates if p["id"] != last_id]
         if not eligible:
