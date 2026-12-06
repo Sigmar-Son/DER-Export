@@ -1,0 +1,23 @@
+{
+  "summary": "Frontend-only retest of the PatronPortrait fellowship tooltip at 1920x1080 for DM Julius and player Umbra. Everything passed. 1) Fully on screen: the badge is at x=75..103 and y=168..196. The tooltip now opens to its right at x=111..351, y=166..277.5, inside the 1920x1080 viewport. The header 'Gemeinschaftswert' is not clipped (scrollWidth equals clientWidth, 212px) and is readable in the screenshot. 2) Painted on top: elementFromPoint at the centre, the 4 corners, the middle-left point and the header, plus 176 grid samples, all returned the tooltip or its children. In this layout the HuntBar token is at y=386..530 and no longer overlaps the tooltip. So I also forced an overlap by moving the tooltip over jagd-token-img (keeping the same stacking contexts). All 208 overlap samples returned the tooltip, so the z-[60] badge now paints above the HuntBar, for both DM and player. 3) Regression: patron-name is '' with no patron and 'TEST_Gandalf' with a temporary patron. The ability tooltip is absent after 1s of hovering the portrait and appears at 2.5s with the correct text. Moving onto the badge hides it and shows the fellowship tooltip, and after 3s on the badge the ability tooltip is still not shown. Moving the mouse away hides the fellowship tooltip. DM editing: clicking the value opens the input with '32', the tooltip is hidden while editing, and Enter saved and persisted 33, which was then restored to 32. For the player, clicking does not open the input.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Session header / PatronPortrait", "issues": ["Minor, cosmetic only: while open, the fellowship tooltip covers the right part of the patron name (e.g. 'TEST_GAND…'), the 'Aktive Spieler' heading and the DM crown on the Dungeonmaster card. This is acceptable for a hover tooltip."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "saveField still ignores a failed PUT for fellowship (.catch(() => {})), so the user gets no error toast.",
+    "The fellowship tooltip opens to the right at a fixed position, with no viewport collision handling. This is fine for the current top-left placement, but it would clip if the portrait were moved near the right edge."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped)", "frontend": "100%"},
+  "seed_data_creation": "Created a temporary patron wiki entry TEST_Gandalf (id 40c04e1b-7b55-4f3b-9912-5ee612a1ebfc) and set it active, then deleted it. activePatronId was restored to null and fellowship to '32'. Verified with GET /patron -> {portraitUrl:null, fellowship:'32', activePatron:null}; the patron list is empty.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "DM URL: /session/{sid}?role=dm&dmName=Julius; player URL: ?role=player&playerName=Umbra. The tooltip is pointer-events-none, so set pointer-events:auto on it temporarily before calling elementFromPoint. The HuntBar does not overlap the tooltip in the current layout; to check stacking, move the tooltip temporarily over jagd-token-img by changing its top/left style."
+}
