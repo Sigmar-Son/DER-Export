@@ -1,0 +1,27 @@
+{
+  "summary": "Frontend-only test of PatronPortrait for DM Julius and player Umbra. 1) Working: with no active patron (activePatronId null), patron-name is empty ('') and 'Kein Gönner' appears nowhere on the page. With an active TEST_Gandalf patron, the name shows for both DM and player. 2) Partly working: hovering patron-fellowship-badge shows patron-fellowship-tooltip with the header 'Gemeinschaftswert' and the exact text, for both DM and player. Leaving the badge hides it. While hovering the badge for 3s, the ability tooltip does not show. When moving from the portrait (ability tooltip open) onto the badge, the ability tooltip hides and the fellowship tooltip shows. FAILED: the tooltip is NOT fully visible. Its bounding box is x=-31..209, so about 31px are cut off at the left edge of the screen ('GEMEINSCHAFTSWERT' shows as 'MEINSCHAFTSWERT' and the start of each body line is missing). On top of that, in the DM view (and wherever the HuntBar sits below the portrait) the HuntBar's Jagdwert tree token (jagd-token-img) is drawn on top of the lower-left and middle part of the tooltip, hiding the text. 3) Working: the DM clicking patron-fellowship-display opens patron-fellowship-input with the current value. The tooltip is hidden while editing. Saving with Enter persisted 33, and the value was then restored to 32. For the player, clicking does not open the input.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "PatronPortrait fellowship tooltip", "issue": "The tooltip is centred under the 28px badge (left:50%, translateX(-50%), width 240). The badge sits about 89px from the viewport's left edge, so the tooltip starts at x=-31 and its left part is cut off by the screen edge. Happens for both DM and player at 1920x1080.", "selector": "[data-testid='patron-fellowship-tooltip']", "priority": "HIGH"},
+      {"component": "PatronPortrait fellowship tooltip vs HuntBar", "issue": "The HuntBar token row (HuntBar.jsx line 374, 'relative z-20') comes later in the DOM with the same z-index as the badge (z-20). So the Jagdwert tree token (jagd-token-img) paints above the tooltip. elementFromPoint at the tooltip's centre and bottom-right returns jagd-token-img / the HuntBar z-20 div.", "selector": "[data-testid='patron-fellowship-badge'] z-20", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Fix the tooltip position so it stays on screen: anchor it to the left of the frame (for example left: -(badge offset) / left 0 of the portrait), or open it to the right of the badge like the ability tooltip (left: FRAME_W + 8). Do not centre a 240px box under a badge 89px from the edge.",
+    "Raise the stacking order above the HuntBar: give the PatronPortrait root wrapper 'relative z-50' (or the badge z-50 and the wrapper z-40), so the tooltip renders above the jagd-token. Then re-check that the tooltip does not cover the ActiveUsers/HuntBar in an unwanted way."
+  ],
+  "critical_code_review_comments": [
+    "The patron-name div is still rendered (mt-4, with height) when it is empty. That is fine visually, but you could render it conditionally to save space.",
+    "saveField ignores a failed PUT for fellowship (.catch(() => {})), so the user gets no feedback if saving fails."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped)", "frontend": "~75% (name and editing pass; tooltip visibility/clipping fails)"},
+  "seed_data_creation": "A temporary patron wiki entry TEST_Gandalf (id dfbe6219-caec-46d1-8a25-11671a931208) was created and deleted again. activePatronId was restored to null and fellowship to '32' (it was temporarily 33). Verified: GET /patron -> {portraitUrl:null, fellowship:'32', activePatron:null}; the patron list is empty.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "DM URL: /session/{sid}?role=dm&dmName=Julius; player URL: ?role=player&playerName=Umbra. To check clipping, read the tooltip's bounding box (it must have x>=0). To check overlap, temporarily set pointer-events:auto on the tooltip and use document.elementFromPoint at its corners and centre (the tooltip itself is pointer-events-none, so elementFromPoint skips it otherwise). The ability tooltip appears after hovering the portrait image for 2s (patron-ability-display) and needs an active patron that has an ability."
+}

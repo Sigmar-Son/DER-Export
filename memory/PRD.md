@@ -235,3 +235,4 @@ A tabletop RPG session management tool for a **Lord of the Rings RPG** ("Herr de
 - 2026-12: Dateien: automatische Namen Funktion + fortlaufende Nummer (Gönner-Porträt / Bibliothek-Upload / Regelwiki-Bild, counters in file_counters), Umbenennen + Löschen; Regelwiki-Seiten erscheinen mit (Löschen entfernt Seite aus Regelwerk)
 - 2026-12: Würfeltool 3. Modus 'Los' (Protokoll-Los): Server lost unter frischen Online-Usern (Heartbeat ≤45s) + Bots, nie 2x hintereinander (lastProtocolWriterId, atomar), SSE protocol_draw → synchronisierte Namens-Animation (~2,6s) bei allen
 - 2026-12: Protokoll-Los nur für DM (UI + Backend 403), Texte 'Wer darf heute Protokoll schreiben?' / 'Danke, dass du heute das Protokoll schreibst.', Statistik letzte 30 (collection protocol_draws, GET /protocol-draw/stats)
+- 2026-12: Porträt: kein Text ohne Gönner; Tooltip am Gemeinschaftswert (Hoffnungspunkte/Gönner-Fähigkeiten)

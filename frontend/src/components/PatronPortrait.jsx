@@ -231,7 +231,7 @@ const PatronPortrait = ({ sessionData }) => {
         </div>
 
         {/* === FELLOWSHIP BADGE — bottom center of frame === */}
-        <div className="absolute z-20 flex items-center justify-center"
+        <div className={`absolute ${fellowshipTip ? 'z-[60]' : 'z-20'} flex items-center justify-center`}
           onMouseEnter={() => setFellowshipTip(true)} onMouseLeave={() => setFellowshipTip(false)}
           data-testid="patron-fellowship-badge"
           style={{
@@ -264,7 +264,7 @@ const PatronPortrait = ({ sessionData }) => {
             </button>
           )}
           {fellowshipTip && !editingFellowship && (
-            <div className="absolute pointer-events-none" style={{ top: 34, left: '50%', transform: 'translateX(-50%)', width: 240, animation: 'patronTooltipIn 0.2s ease-out' }}
+            <div className="absolute pointer-events-none" style={{ top: -4, left: 34, width: 240, animation: 'patronTooltipIn 0.2s ease-out' }}
               data-testid="patron-fellowship-tooltip">
               <div className="rounded-lg overflow-hidden" style={{ background: 'linear-gradient(145deg, #2a1a0a 0%, #1a0f05 100%)', border: '2px solid #8b6914', boxShadow: '0 4px 20px rgba(0,0,0,0.7)' }}>
                 <div className="px-3 py-1.5" style={{ background: 'linear-gradient(90deg, #5a3a10, #8b6914, #5a3a10)' }}>
