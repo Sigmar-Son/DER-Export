@@ -23,6 +23,7 @@ const PatronPortrait = ({ sessionData }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [editingFellowship, setEditingFellowship] = useState(false);
   const [showTooltip, setShowTooltip] = useState(false);
+  const [fellowshipTip, setFellowshipTip] = useState(false);
   const fileRef = useRef(null);
   const hoverTimer = useRef(null);
 
@@ -231,6 +232,8 @@ const PatronPortrait = ({ sessionData }) => {
 
         {/* === FELLOWSHIP BADGE — bottom center of frame === */}
         <div className="absolute z-20 flex items-center justify-center"
+          onMouseEnter={() => setFellowshipTip(true)} onMouseLeave={() => setFellowshipTip(false)}
+          data-testid="patron-fellowship-badge"
           style={{
             bottom: -10, left: '50%', transform: 'translateX(-50%)',
             width: 28, height: 28,
@@ -260,16 +263,29 @@ const PatronPortrait = ({ sessionData }) => {
               {fellowship || '—'}
             </button>
           )}
+          {fellowshipTip && !editingFellowship && (
+            <div className="absolute pointer-events-none" style={{ top: 34, left: '50%', transform: 'translateX(-50%)', width: 240, animation: 'patronTooltipIn 0.2s ease-out' }}
+              data-testid="patron-fellowship-tooltip">
+              <div className="rounded-lg overflow-hidden" style={{ background: 'linear-gradient(145deg, #2a1a0a 0%, #1a0f05 100%)', border: '2px solid #8b6914', boxShadow: '0 4px 20px rgba(0,0,0,0.7)' }}>
+                <div className="px-3 py-1.5" style={{ background: 'linear-gradient(90deg, #5a3a10, #8b6914, #5a3a10)' }}>
+                  <div className="text-[9px] uppercase tracking-wider font-bold" style={{ color: '#e8d5b0' }}>Gemeinschaftswert</div>
+                </div>
+                <div className="px-3 py-2 text-xs text-amber-200/90 text-left leading-snug">
+                  Gemeinschaftspunkte können in Hoffnungspunkte umgewandelt werden. Zudem werden sie benötigt, um die Fähigkeiten eines Gönners zu nutzen.
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
       <div className="mt-4 text-center text-amber-200 text-xs font-bold tracking-wide leading-tight break-words hyphens-auto" lang="de"
         style={{ width: FRAME_W, fontFamily: 'Cinzel, serif' }} data-testid="patron-name">
-        {activePatron?.name || (isDM ? <span className="text-amber-200/30 font-normal italic">Kein Gönner</span> : null)}
+        {activePatron?.name}
       </div>
 
       {/* === CK3-STYLE TOOLTIP — appears after 2s hover === */}
-      {showTooltip && activePatron?.ability && (
+      {showTooltip && !fellowshipTip && activePatron?.ability && (
         <div className="absolute z-50 pointer-events-none"
           style={{
             top: 10,
