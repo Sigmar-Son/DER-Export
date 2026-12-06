@@ -14,11 +14,16 @@ import CharacterSheet from './CharacterSheet';
 import Wiki from './Wiki';
 import Story from './Story';
 import Library from './Library';
+import { ProtocolDraw } from './ProtocolDraw';
 import Arena from './Arena';
 import EventHub from './EventHub';
 import MusicPlayer from './MusicPlayer';
 import HuntBar from './HuntBar';
 import PatronPortrait from './PatronPortrait';
+
+const NEXT_DICE_MODE = { standard: 'frei', frei: 'zufall', zufall: 'standard' };
+const DICE_MODE_LABELS = { standard: 'Standard', frei: 'Frei', zufall: 'Los' };
+const DICE_MODE_TITLES = { standard: 'Würfelkonfiguration', frei: 'Freies Würfeln', zufall: 'Protokoll-Los' };
 
 const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const [numD6, setNumD6] = useState(2);
@@ -27,7 +32,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
   const [isDesperate, setIsDesperate] = useState(false);
   const [isExhausted, setIsExhausted] = useState(false);
   const [isSecretRoll, setIsSecretRoll] = useState(false); // Verdecktes Würfeln für DM
-  const [diceMode, setDiceMode] = useState('standard'); // 'standard' | 'frei'
+  const [diceMode, setDiceMode] = useState('standard'); // 'standard' | 'frei' | 'zufall'
   const [freeD6, setFreeD6] = useState(1);
   const [freeD12, setFreeD12] = useState(0);
   const [freeResult, setFreeResult] = useState(null);
@@ -604,23 +609,25 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
           <CardHeader className="relative pb-2">
             {/* Mode toggle — top right */}
             <button
-              onClick={() => { setDiceMode(m => m === 'standard' ? 'frei' : 'standard'); setFreeResult(null); }}
+              onClick={() => { setDiceMode(m => NEXT_DICE_MODE[m]); setFreeResult(null); }}
               className="absolute top-3 right-3 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded transition-colors"
               style={{
-                background: diceMode === 'frei' ? '#b45309' : '#92400e40',
-                color: diceMode === 'frei' ? '#fff' : '#92400e',
+                background: diceMode !== 'standard' ? '#b45309' : '#92400e40',
+                color: diceMode !== 'standard' ? '#fff' : '#92400e',
                 border: '1px solid #b4530980',
               }}
               data-testid="dice-mode-toggle"
             >
-              {diceMode === 'standard' ? 'Frei' : 'Standard'}
+              {DICE_MODE_LABELS[NEXT_DICE_MODE[diceMode]]}
             </button>
             <CardTitle className="text-amber-900 text-lg">
-              {diceMode === 'standard' ? 'Würfelkonfiguration' : 'Freies Würfeln'}
+              {DICE_MODE_TITLES[diceMode]}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {diceMode === 'standard' ? (
+            {diceMode === 'zufall' ? (
+              <ProtocolDraw sessionData={sessionData} showButton />
+            ) : diceMode === 'standard' ? (
               <>
                 <div>
                   <Label htmlFor="numD6" className="text-amber-800">Anzahl Fertigkeitswürfel (W6)</Label>
@@ -681,6 +688,8 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
             )}
           </CardContent>
         </Card>
+
+        {diceMode !== 'zufall' && <ProtocolDraw sessionData={sessionData} showButton={false} />}
 
         {/* Free Roll Result */}
         {diceMode === 'frei' && freeResult && (

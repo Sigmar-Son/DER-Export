@@ -11,6 +11,7 @@ import logging
 from datetime import datetime, timezone
 import uuid
 import re
+import secrets
 import asyncio
 from routes.wiki_routes import WIKI_IMAGES_DIR
 from services.storage_service import put_object, get_object, APP_NAME as STORAGE_APP
@@ -650,6 +651,31 @@ async def update_hunt_values(session_id: str, payload: Dict[str, Any], db: Async
 # =============================
 # Online User Management (Heartbeat-basiert)
 # =============================
+
+@router.post("/{session_id}/protocol-draw")
+async def draw_protocol_writer(session_id: str, data: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
+    doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "profiles": 1, "onlineUsers": 1, "lastProtocolWriterId": 1})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Session nicht gefunden")
+    online = set(doc.get("onlineUsers", []))
+    candidates = [p for p in doc.get("profiles", []) if p.get("id") in online or p.get("isBot")]
+    if not candidates:
+        raise HTTPException(status_code=400, detail="Niemand ist online")
+    last_id = doc.get("lastProtocolWriterId")
+    eligible = [p for p in candidates if p["id"] != last_id]
+    if not eligible:
+        raise HTTPException(status_code=400, detail="Nur der letzte Protokollant ist online – niemand anderes kann gezogen werden")
+    winner = secrets.choice(eligible)
+    await db.sessions.update_one({"id": session_id}, {"$set": {"lastProtocolWriterId": winner["id"]}})
+    result = {
+        "drawId": str(uuid.uuid4()),
+        "winnerId": winner["id"],
+        "winnerName": winner.get("ingameName") or "Unbekannt",
+        "candidates": [p.get("ingameName") or "Unbekannt" for p in candidates],
+        "drawnBy": str(data.get("drawnBy") or "")[:80],
+    }
+    await sse_service.broadcast_to_session(session_id, {"type": "protocol_draw", "data": result})
+    return result
 
 @router.post("/{session_id}/heartbeat")
 async def user_heartbeat(session_id: str, data: dict, db: AsyncIOMotorDatabase = Depends(get_database)):
