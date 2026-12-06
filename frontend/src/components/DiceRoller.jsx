@@ -22,6 +22,7 @@ import HuntBar from './HuntBar';
 import PatronPortrait from './PatronPortrait';
 
 const NEXT_DICE_MODE = { standard: 'frei', frei: 'zufall', zufall: 'standard' };
+const nextDiceMode = (mode, isDM) => (isDM ? NEXT_DICE_MODE[mode] : mode === 'standard' ? 'frei' : 'standard');
 const DICE_MODE_LABELS = { standard: 'Standard', frei: 'Frei', zufall: 'Los' };
 const DICE_MODE_TITLES = { standard: 'Würfelkonfiguration', frei: 'Freies Würfeln', zufall: 'Protokoll-Los' };
 
@@ -609,7 +610,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
           <CardHeader className="relative pb-2">
             {/* Mode toggle — top right */}
             <button
-              onClick={() => { setDiceMode(m => NEXT_DICE_MODE[m]); setFreeResult(null); }}
+              onClick={() => { setDiceMode(m => nextDiceMode(m, sessionData?.role === 'dm')); setFreeResult(null); }}
               className="absolute top-3 right-3 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded transition-colors"
               style={{
                 background: diceMode !== 'standard' ? '#b45309' : '#92400e40',
@@ -618,14 +619,14 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
               }}
               data-testid="dice-mode-toggle"
             >
-              {DICE_MODE_LABELS[NEXT_DICE_MODE[diceMode]]}
+              {DICE_MODE_LABELS[nextDiceMode(diceMode, sessionData?.role === 'dm')]}
             </button>
             <CardTitle className="text-amber-900 text-lg">
               {DICE_MODE_TITLES[diceMode]}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {diceMode === 'zufall' ? (
+            {diceMode === 'zufall' && sessionData?.role === 'dm' ? (
               <ProtocolDraw sessionData={sessionData} showButton />
             ) : diceMode === 'standard' ? (
               <>

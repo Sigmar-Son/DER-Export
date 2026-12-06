@@ -669,6 +669,9 @@ async def draw_protocol_writer(session_id: str, data: Dict[str, Any], db: AsyncI
         candidates = [p for p in doc.get("profiles", []) if p.get("id") in online or p.get("isBot")]
         if not candidates:
             raise HTTPException(status_code=400, detail="Niemand ist online")
+        drawer = next((p for p in doc.get("profiles", []) if p.get("id") == data.get("profileId")), None)
+        if not drawer or drawer.get("role") != "dm":
+            raise HTTPException(status_code=403, detail="Nur der Spielleiter darf auslosen")
         last_id = doc.get("lastProtocolWriterId")
         eligible = [p for p in candidates if p["id"] != last_id]
         if not eligible:
@@ -686,8 +689,19 @@ async def draw_protocol_writer(session_id: str, data: Dict[str, Any], db: AsyncI
         "candidates": [p.get("ingameName") or "Unbekannt" for p in candidates],
         "drawnBy": str(data.get("drawnBy") or "")[:80],
     }
+    await db.protocol_draws.insert_one({"sessionId": session_id, "drawId": result["drawId"], "winnerId": winner["id"],
+                                        "winnerName": result["winnerName"], "createdAt": datetime.now(timezone.utc).isoformat()})
     await sse_service.broadcast_to_session(session_id, {"type": "protocol_draw", "data": result})
     return result
+
+@router.get("/{session_id}/protocol-draw/stats")
+async def protocol_draw_stats(session_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
+    draws = await db.protocol_draws.find({"sessionId": session_id}, {"_id": 0, "sessionId": 0}).sort("createdAt", -1).to_list(30)
+    counts: Dict[str, Dict[str, Any]] = {}
+    for d in draws:
+        c = counts.setdefault(d["winnerId"], {"winnerId": d["winnerId"], "winnerName": d["winnerName"], "count": 0})
+        c["count"] += 1
+    return {"draws": draws, "counts": sorted(counts.values(), key=lambda c: (-c["count"], c["winnerName"].lower()))}
 
 @router.post("/{session_id}/heartbeat")
 async def user_heartbeat(session_id: str, data: dict, db: AsyncIOMotorDatabase = Depends(get_database)):
