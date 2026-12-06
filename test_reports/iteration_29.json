@@ -1,0 +1,35 @@
+{
+  "summary": "Tested the Protokoll-Los feature in the dice tool, backend and frontend. Backend: 3/3 pytest passed (new tests/test_protocol_draw.py). 15 draws in a row in the real session never gave the same winner twice, and every winner was online. An unknown session returns 404. On a temporary TEST_ session: with nobody online -> 400 'Niemand ist online'; with only the last writer online -> 400 'Nur der letzte Protokollant ist online ...'; with 2 users online the draws alternate strictly. Frontend: the toggle cycles Standard -> Frei -> Los -> Standard and the button label shows the next mode (FREI / LOS / STANDARD). In Los mode the title is 'Protokoll-Los' and the button is 'Protokollant auslosen'. Clicking it shows 5 different names cycling, then 'Protokoll schreibt <name>' and 'ausgelost von <name>'. The close button works. Real-time: with DM + Umbra + Cirion online (Cirion in Frei mode), all three saw the same animation and the same final winner. Draws started by the player also reached the DM, who was in Frei mode, where the card appears below the Frei box. 3 draws in a row by a player gave Umbra, Julius, Umbra, with no repeat. An error response (mocked with page.route) shows the red toast 'Auslosung nicht möglich' with the German detail, and the button becomes clickable again. Regression: Standard roll (result 8) and Frei roll (2xW6 + 1xW12 = 17) still work.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/sessions/{sid}/protocol-draw", "issue": "Reading lastProtocolWriterId and then writing it are two separate steps. Two draws at the same moment can both pass the no-repeat check, so the same person can still be drawn twice in a row. Fix: a conditional update_one with filter {'id': sid, 'lastProtocolWriterId': last_id}, retried if it fails."},
+      {"endpoint": "POST /api/sessions/{sid}/protocol-draw", "issue": "Uses the onlineUsers list as stored and never removes stale users (no heartbeat for more than 45s). Stale users are only removed inside /heartbeat. Someone who closed the tab can still be drawn until another client's heartbeat triggers the cleanup. Low impact while other clients are sending heartbeats."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ProtocolDraw", "issue": "When the DM draws, drawnBy is hardcoded to 'Dungeonmaster', so the card says 'ausgelost von Dungeonmaster'. It should use sessionData.dmName (Julius). The winner list uses the profile name 'Julius', so the two names do not match.", "selector": "[data-testid='protocol-draw-result']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Protokoll-Los animation", "issues": ["The animation runs for about 5.9s (24 steps, delay 60 + step^2 * 0.9 ms), not the ~3s in the spec. Fine if intended; to shorten it, lower SPIN_STEPS or the quadratic factor."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_protocol_draw.py", "/app/test_reports/pytest/pytest_protocol_draw.xml"],
+  "action_items": [
+    "Optional: use sessionData.dmName instead of 'Dungeonmaster' for drawnBy in ProtocolDraw.jsx",
+    "Optional: make the no-repeat check atomic (conditional update on lastProtocolWriterId)",
+    "Optional: remove stale onlineUsers (heartbeat older than 45s) inside protocol-draw before choosing candidates"
+  ],
+  "critical_code_review_comments": [
+    "The DM profile (Julius) is a candidate. This matches 'alle User'; confirm with the user if the DM should be excluded.",
+    "The session has no isBot profiles, so the bot-candidate path was only checked in code, not live."
+  ],
+  "updated_files": ["/app/backend/tests/test_protocol_draw.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "A temporary TEST_Los session with TEST_Solo/TEST_Duo profiles was created and deleted. The UI regression added 2 rolls by Umbra (a Standard roll of 8 and a Frei roll of 17) to the real session's Würfelhistorie. Several draws changed lastProtocolWriterId, which was left as-is as instructed. Heartbeats were sent for all 5 profiles, which marked them online for about 45s.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: REACT_APP_BACKEND_URL=... pytest tests/test_protocol_draw.py -p no:xdist. Player URL: /session/{sid}?role=player&playerName=Umbra. Click dice-mode-toggle twice to reach Los mode. A full spin takes about 6s; wait at least 7s before reading the final name."
+}

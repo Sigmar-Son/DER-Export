@@ -652,21 +652,33 @@ async def update_hunt_values(session_id: str, payload: Dict[str, Any], db: Async
 # Online User Management (Heartbeat-basiert)
 # =============================
 
+def _is_fresh(last_hb: Optional[str], max_age: int = 45) -> bool:
+    try:
+        return bool(last_hb) and (datetime.now(timezone.utc) - datetime.fromisoformat(last_hb.replace('Z', '+00:00'))).total_seconds() <= max_age
+    except ValueError:
+        return False
+
 @router.post("/{session_id}/protocol-draw")
 async def draw_protocol_writer(session_id: str, data: Dict[str, Any], db: AsyncIOMotorDatabase = Depends(get_database)):
-    doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "profiles": 1, "onlineUsers": 1, "lastProtocolWriterId": 1})
-    if not doc:
-        raise HTTPException(status_code=404, detail="Session nicht gefunden")
-    online = set(doc.get("onlineUsers", []))
-    candidates = [p for p in doc.get("profiles", []) if p.get("id") in online or p.get("isBot")]
-    if not candidates:
-        raise HTTPException(status_code=400, detail="Niemand ist online")
-    last_id = doc.get("lastProtocolWriterId")
-    eligible = [p for p in candidates if p["id"] != last_id]
-    if not eligible:
-        raise HTTPException(status_code=400, detail="Nur der letzte Protokollant ist online – niemand anderes kann gezogen werden")
-    winner = secrets.choice(eligible)
-    await db.sessions.update_one({"id": session_id}, {"$set": {"lastProtocolWriterId": winner["id"]}})
+    for _ in range(5):
+        doc = await db.sessions.find_one({"id": session_id}, {"_id": 0, "profiles": 1, "onlineUsers": 1, "heartbeats": 1, "lastProtocolWriterId": 1})
+        if not doc:
+            raise HTTPException(status_code=404, detail="Session nicht gefunden")
+        heartbeats = doc.get("heartbeats", {})
+        online = {uid for uid in doc.get("onlineUsers", []) if _is_fresh(heartbeats.get(uid))}
+        candidates = [p for p in doc.get("profiles", []) if p.get("id") in online or p.get("isBot")]
+        if not candidates:
+            raise HTTPException(status_code=400, detail="Niemand ist online")
+        last_id = doc.get("lastProtocolWriterId")
+        eligible = [p for p in candidates if p["id"] != last_id]
+        if not eligible:
+            raise HTTPException(status_code=400, detail="Nur der letzte Protokollant ist online – niemand anderes kann gezogen werden")
+        winner = secrets.choice(eligible)
+        res = await db.sessions.update_one({"id": session_id, "lastProtocolWriterId": last_id}, {"$set": {"lastProtocolWriterId": winner["id"]}})
+        if res.modified_count:
+            break
+    else:
+        raise HTTPException(status_code=409, detail="Gleichzeitige Auslosung – bitte erneut versuchen")
     result = {
         "drawId": str(uuid.uuid4()),
         "winnerId": winner["id"],

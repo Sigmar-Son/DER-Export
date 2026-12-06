@@ -5,7 +5,7 @@ import { sseManager } from '../services/diceService';
 import { toast } from '../hooks/use-toast';
 
 const API = process.env.REACT_APP_BACKEND_URL;
-const SPIN_STEPS = 24;
+const SPIN_STEPS = 20;
 
 const useDrawAnimation = (sessionId) => {
   const [draw, setDraw] = useState(null);
@@ -26,7 +26,7 @@ const useDrawAnimation = (sessionId) => {
       if (step >= SPIN_STEPS) { setShown(d.winnerName); setSpinning(false); return; }
       setShown(names[(step + Math.floor(Math.random() * names.length)) % names.length]);
       step += 1;
-      timer.current = setTimeout(tick, 60 + step * step * 0.9);
+      timer.current = setTimeout(tick, 60 + step * step * 0.5);
     };
     tick();
   }, []);
@@ -50,7 +50,7 @@ export const ProtocolDraw = ({ sessionData, showButton }) => {
     try {
       const r = await fetch(`${API}/api/sessions/${sessionId}/protocol-draw`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ drawnBy: sessionData?.role === 'dm' ? 'Dungeonmaster' : (sessionData?.playerName || '') }),
+        body: JSON.stringify({ drawnBy: sessionData?.role === 'dm' ? (sessionData?.dmName || 'Spielleiter') : (sessionData?.playerName || '') }),
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.detail);
