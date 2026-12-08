@@ -278,11 +278,12 @@ const Wiki = ({ sessionData }) => {
               createdDoc = doc;
             } else {
               // Append pages to first doc
-              await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/wiki/documents/${createdDoc.id}/pages`, {
+              const mergeRes = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/wiki/documents/${createdDoc.id}/pages`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ sourceDocId: doc.id })
               });
+              if (!mergeRes.ok) throw new Error('Seiten konnten nicht zusammengeführt werden');
             }
           }
         }

@@ -439,6 +439,7 @@ const DiceRoller = ({ onNavigate, sessionData, setSessionData }) => {
                   ? 'text-amber-200 border-b-2 border-amber-400 bg-amber-900/30'
                   : 'text-amber-300 hover:text-amber-200 hover:bg-amber-900/20'
               }`}
+              data-testid="wiki-tab-btn"
             >
               <BookOpen className="w-4 h-4" />
               Regeln

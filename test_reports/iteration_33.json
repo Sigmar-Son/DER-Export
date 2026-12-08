@@ -1,0 +1,36 @@
+{
+  "summary": "Tested the fix that moves Regelwiki images to object storage (OOM fix), on both backend and frontend. Backend: 8 of 9 pytest cases pass (tests/test_wiki_object_storage.py). 1) GET /api/wiki/documents was called 20x: 1522 B, average 0.17 s, maximum 0.245 s, no image_data in the response. 2) The DB has 0 pages with image_data and 0 pages without storage_path. 3) All 7 'Reisen' images return 200 image/jpeg as valid JPEGs (800 KB to 1 MB). An unknown filename returns 404. 4) A TEST rulebook upload with 2 PNGs works and the bytes come back unchanged. Merging a second TEST doc (POST /documents/{id}/pages) gives 3 pages and removes the source doc. All 3 images still serve the correct bytes. Library files list the 3 rules entries with the correct byte sizes. After delete, the document is gone and its image returns 404. 5) Session export returns 200 at 107 KB, with no image_data and storage_path on every Reisen page. 6) Import was tested only against a temporary TEST_ session in merge mode, never against the real session. The payload held one legacy page with base64 image_data. It was re-uploaded to storage: the DB page has storage_path and no image_data, the image serves the identical bytes, and Reisen is still intact with 7 pages. 7) A library upload streamed /library/files/{id}/content (200, identical bytes); after delete it returns 404. Frontend (DM Julius, 1920x1080): in the Regeln tab, Reisen shows 'Seite 1-7 von 7'. Every image loads at 2481x3509 and every /api/wiki/images response was 200 image/jpeg. Next is disabled on the last page and Zurück works. A UI upload of TEST_UI_Rulebook with 2 images showed the success toast and both pages display (64x90). UI delete via the confirm dialog removed it and Reisen stays. In Bibliothek > Dateien, the 7 'Regelwiki-Bild' tiles show 'Reisen · 954 KB' etc., the thumbnails load and the preview opens at full resolution. There is no patron portrait set (portraitUrl null), so the portrait path could only be checked through the shared library content endpoint.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/wiki/rulebooks", "issue": "Uploading only non-image files returns 500 'Fehler beim Upload: 400: Keine gültigen Bilder hochgeladen' instead of 400. The HTTPException(400) raised inside the try block is caught by the generic `except Exception`. Fix: add `except HTTPException: raise` before it."},
+      {"endpoint": "DELETE /api/wiki/documents/{id} and DELETE /library/files/{rules page id}", "issue": "Only the local disk file and the Mongo doc are removed; the object-storage file under middleearth-rpg/wiki/ is never deleted, so storage fills with orphans. This may be acceptable if the storage API has no delete."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Wiki chunked upload (>1.5 MB total)", "issue": "The merge call POST /documents/{id}/pages is not checked for res.ok. If a merge fails, the user gets a success toast and the leftover '__append__<id>' document stays in the list.", "affected_selectors": ["button[title='Neues Regelwerk']"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_wiki_object_storage.py", "/app/test_reports/pytest/pytest_wiki_storage.xml"],
+  "action_items": [
+    "create_rulebook: re-raise HTTPException so an upload with no valid images returns 400 instead of 500",
+    "Optional: delete storage objects (or mark them as orphaned) when a rulebook or rules page is deleted",
+    "Optional: add data-testids to the Wiki upload title input, file input, Upload button and the rulebook list items, rename and delete buttons"
+  ],
+  "critical_code_review_comments": [
+    "get_wiki_image / get_library_file: if storage GET fails (404/timeout), raise_for_status raises inside to_thread and the request returns 500 instead of a clean 404/502. The streamed requests.Response is also never closed explicitly; consider wrapping it in a generator with try/finally resp.close().",
+    "merge_pages loads the whole source document without NO_IMAGE_DATA. This is fine now that image_data is gone, but legacy source docs would be loaded with their base64 data.",
+    "Export includes storage_path, so an import into another environment or storage key will reference objects that may not exist there. Images from another environment cannot be moved by export/import alone.",
+    "Import sets wdoc.createdAt but keeps created_at as an ISO string (from the export), which mixes types with datetime created_at in the $sort of _rule_files. This is cosmetic.",
+    "The backend error log has an old AttributeError ('list' object has no attribute 'get') in update_traits. It is unrelated to this change, probably from an earlier test with a bad payload: the endpoint does not validate that traits is a dict."
+  ],
+  "updated_files": ["/app/frontend/src/components/DiceRoller.jsx (added data-testid='wiki-tab-btn' to the Regeln tab button)", "/app/backend/tests/test_wiki_object_storage.py (new)"],
+  "success_rate": {"backend": "89% (8/9; the only failure is the 400->500 minor bug)", "frontend": "100%"},
+  "seed_data_creation": "All of it was temporary and has been cleaned up. TEST_Rulebook_A/B (merged, then deleted), TEST_ImportedRulebook (deleted), TEST_ImportParty session (deleted with its password), TEST_UI_Rulebook (deleted through the UI), and a TEST_lib.png library upload (deleted; this is a soft delete with isDeleted=true, as the app is designed). The DB check showed no TEST_ wiki docs or sessions left. Reisen was untouched. The library counter seq moved forward to 10 for 'Bibliothek-Upload'.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run with: REACT_APP_BACKEND_URL=<url> pytest tests/test_wiki_object_storage.py -p no:xdist. The import test creates its own TEST_ session and uses mode=merge; never import into session 31d4e5c9 (replace mode archives its data). The Regeln tab now has data-testid wiki-tab-btn. The rulebook buttons have no testids: use get_by_role('button', name=<title>); the delete button is title='Löschen' and opens a window.confirm dialog (import asyncio for the dialog handler)."
+}

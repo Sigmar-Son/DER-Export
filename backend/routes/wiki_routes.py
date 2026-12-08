@@ -93,6 +93,8 @@ async def create_rulebook(
         }
         return resp
         
+    except HTTPException:
+        raise
     except Exception as e:
         print(f"Upload error: {e}")
         raise HTTPException(status_code=500, detail=f"Fehler beim Upload: {str(e)}")
