@@ -1,3 +1,4 @@
+from fastapi.responses import StreamingResponse
 from fastapi import APIRouter, HTTPException, Depends, Response, Request, UploadFile, File
 from fastapi.responses import Response as FastAPIResponse
 from typing import List, Dict, Any, Optional
@@ -14,7 +15,7 @@ import re
 import secrets
 import asyncio
 from routes.wiki_routes import WIKI_IMAGES_DIR
-from services.storage_service import put_object, get_object, APP_NAME as STORAGE_APP
+from services.storage_service import put_object, get_object_stream, APP_NAME as STORAGE_APP
 import json
 import base64
 from pathlib import Path
@@ -479,7 +480,7 @@ async def _rule_files(db) -> List[Dict[str, Any]]:
         {"$sort": {"created_at": 1}},
         {"$project": {"_id": 0, "id": 1, "title": 1, "created_at": 1, "pages": {"$map": {"input": {"$ifNull": ["$pages", []]}, "as": "p", "in": {
             "id": "$$p.id", "file_path": "$$p.file_path", "order": "$$p.order", "displayName": "$$p.displayName", "fileSeq": "$$p.fileSeq",
-            "content_type": "$$p.content_type", "b64len": {"$strLenBytes": {"$ifNull": ["$$p.image_data", ""]}}}}}}},
+            "content_type": "$$p.content_type", "size": "$$p.size", "b64len": {"$strLenBytes": {"$ifNull": ["$$p.image_data", ""]}}}}}}},
     ]
     files = []
     async for doc in db.wiki_documents.aggregate(pipeline):
@@ -491,7 +492,7 @@ async def _rule_files(db) -> List[Dict[str, Any]]:
                                                    {"$set": {"pages.$.fileSeq": page["fileSeq"], "pages.$.displayName": page["displayName"]}})
             files.append({
                 "id": page["id"], "displayName": page["displayName"], "source": "rules", "seq": page["fileSeq"],
-                "contentType": page.get("content_type") or "image/jpeg", "size": page["b64len"] * 3 // 4,
+                "contentType": page.get("content_type") or "image/jpeg", "size": page.get("size") or page["b64len"] * 3 // 4,
                 "url": f"/api/wiki/images/{page['file_path']}", "context": doc.get("title", ""),
                 "createdAt": doc["created_at"].isoformat() if hasattr(doc.get("created_at"), "isoformat") else doc.get("created_at"),
             })
@@ -528,8 +529,8 @@ async def get_library_file(session_id: str, file_id: str, db: AsyncIOMotorDataba
     record = await db.library_files.find_one({"sessionId": session_id, "id": file_id, "isDeleted": False}, {"_id": 0})
     if not record:
         raise HTTPException(status_code=404, detail="Datei nicht gefunden")
-    data, _ = await asyncio.to_thread(get_object, record["storagePath"])
-    return Response(content=data, media_type=record["contentType"], headers={"Cache-Control": "public, max-age=86400"})
+    chunks, _ = await asyncio.to_thread(get_object_stream, record["storagePath"])
+    return StreamingResponse(chunks, media_type=record["contentType"], headers={"Cache-Control": "public, max-age=86400"})
 
 @router.delete("/{session_id}/library/files/{file_id}")
 async def delete_library_file(session_id: str, file_id: str, db: AsyncIOMotorDatabase = Depends(get_database)):
@@ -908,26 +909,9 @@ async def export_session(session_id: str, db: AsyncIOMotorDatabase = Depends(get
     # Include Global Wiki Content in Export
     wiki_topics = await db.wiki_topics.find({}).to_list(length=None)
     wiki_articles = await db.wiki_articles.find({}).to_list(length=None)
-    wiki_documents = await db.wiki_documents.find({}).to_list(length=None)
-
-    # Encode wiki images as base64 for portable export
-    wiki_images_dir = Path("/app/backend/uploads/wiki/images")
-    serialized_wiki_docs = []
-    for doc in wiki_documents:
-        sdoc = await _serialize_doc(doc)
-        pages_with_data = []
-        for page in sdoc.get("pages", []):
-            fp = page.get("file_path", "")
-            img_path = wiki_images_dir / fp
-            img_b64 = None
-            if img_path.exists():
-                try:
-                    img_b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
-                except Exception:
-                    pass
-            pages_with_data.append({**page, "image_data": img_b64})
-        sdoc["pages"] = pages_with_data
-        serialized_wiki_docs.append(sdoc)
+    wiki_documents = await db.wiki_documents.find({}, {"pages.image_data": 0}).to_list(length=None)
+    # Images stay in object storage; the export only references them (storage_path)
+    serialized_wiki_docs = [await _serialize_doc(doc) for doc in wiki_documents]
 
     payload: Dict[str, Any] = {
         "meta": {
@@ -1266,8 +1250,6 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
                 await db.wiki_articles.update_one({"id": article_id}, {"$set": article}, upsert=True)
 
         # Import Wiki Documents (Rulebooks with images)
-        wiki_images_dir = Path("/app/backend/uploads/wiki/images")
-        wiki_images_dir.mkdir(parents=True, exist_ok=True)
         wiki_documents = payload.get("wikiDocuments", [])
         for wdoc in wiki_documents:
             doc_id = wdoc.get("id")
@@ -1278,9 +1260,12 @@ async def import_session(session_id: str, payload: Dict[str, Any], mode: str = "
             for page in wdoc.get("pages", []):
                 img_data = page.pop("image_data", None)
                 fp = page.get("file_path", "")
-                if img_data and fp:
+                if img_data and fp and not page.get("storage_path"):
                     try:
-                        (wiki_images_dir / fp).write_bytes(base64.b64decode(img_data))
+                        raw = base64.b64decode(img_data)
+                        del img_data
+                        stored = await asyncio.to_thread(put_object, f"{STORAGE_APP}/wiki/{fp}", raw, page.get("content_type") or "image/jpeg")
+                        page["storage_path"], page["size"] = stored["path"], stored.get("size", len(raw))
                     except Exception as e:
                         logger.warning(f"Failed to restore image {fp}: {e}")
                 clean_pages.append(page)

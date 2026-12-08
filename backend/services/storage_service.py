@@ -36,3 +36,8 @@ def put_object(path: str, data: bytes, content_type: str) -> dict:
 def get_object(path: str) -> tuple:
     resp = _request("GET", path, timeout=60)
     return resp.content, resp.headers.get("Content-Type", "application/octet-stream")
+
+
+def get_object_stream(path: str, chunk_size: int = 256 * 1024):
+    resp = _request("GET", path, timeout=60, stream=True)
+    return resp.iter_content(chunk_size=chunk_size), resp.headers.get("Content-Type", "application/octet-stream")

@@ -108,6 +108,12 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+@app.on_event("startup")
+async def migrate_wiki_images():
+    import asyncio
+    from routes.wiki_routes import migrate_all_wiki_images
+    asyncio.create_task(migrate_all_wiki_images(db))
+
 @app.on_event("shutdown")
 async def shutdown_db_client():
     client.close()
